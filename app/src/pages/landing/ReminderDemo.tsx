@@ -7,7 +7,11 @@ const KINDS: { label: string; salon: string; client: string; services: string[] 
   { label: 'Barbearia', salon: 'Barbearia do Rui', client: 'Tiago', services: ['Corte', 'Corte + barba', 'Barba'] },
   { label: 'Cabeleireiro', salon: 'Cabeleireiro Ana', client: 'Marta', services: ['Corte e brushing', 'Madeixas', 'Coloração'] },
   { label: 'Unhas', salon: 'Unhas da Sofia', client: 'Inês', services: ['Manicure gel', 'Verniz gel', 'Pedicure'] },
-  { label: 'Estética', salon: 'Estética Bela', client: 'Rita', services: ['Depilação a laser', 'Limpeza de pele', 'Sobrancelhas'] },
+  { label: 'Estética', salon: 'Estética Bela', client: 'Rita', services: ['Tratamento de rosto', 'Limpeza de pele', 'Peeling'] },
+  { label: 'Depilação', salon: 'Depil Studio', client: 'Joana', services: ['Buço', 'Pernas completas', 'Laser axilas'] },
+  { label: 'Massagens', salon: 'Mãos de Seda', client: 'Pedro', services: ['Massagem 30 min', 'Massagem relaxante 60 min', 'Drenagem linfática'] },
+  { label: 'Spa', salon: 'Spa Alfama', client: 'Carla', services: ['Ritual de relaxamento', 'Massagem com pedras', 'Ritual a dois'] },
+  { label: 'Sobrancelhas', salon: 'Olhar Studio', client: 'Beatriz', services: ['Design de sobrancelhas', 'Manutenção de pestanas', 'Laminação'] },
 ]
 const TIMES = ['10:00', '14:30', '18:30']
 const TZ = 'Europe/Lisbon'
@@ -24,11 +28,12 @@ function tomorrowAt(hm: string): Date {
  * "Veja o lembrete que o seu cliente recebe": the visitor picks a name, service and time and sees
  * the exact text the app writes (lib/reminders.ts). Honest about how it is sent: one tap by the salon.
  */
-export default function ReminderDemo() {
-  const [kind, setKind] = useState(KINDS[0])
-  const [name, setName] = useState(KINDS[0].client)
-  const [salon, setSalon] = useState(KINDS[0].salon)
-  const [service, setService] = useState(KINDS[0].services[1])
+export default function ReminderDemo({ initial }: { initial?: string }) {
+  const first = KINDS.find(k => k.label === initial) ?? KINDS[0]
+  const [kind, setKind] = useState(first)
+  const [name, setName] = useState(first.client)
+  const [salon, setSalon] = useState(first.salon)
+  const [service, setService] = useState(first.services[1])
   const pickKind = (label: string) => {
     const k = KINDS.find(x => x.label === label)!
     setKind(k); setName(k.client); setSalon(k.salon); setService(k.services[1])
@@ -46,8 +51,8 @@ export default function ReminderDemo() {
   return (
     <div className="rd">
       <div className="rd-controls">
-        <p className="rd-label">Tipo de salão</p>
-        {chips(KINDS.map(k => k.label), kind.label, pickKind, 'Tipo de salão')}
+        <p className="rd-label">Tipo de negócio</p>
+        {chips(KINDS.map(k => k.label), kind.label, pickKind, 'Tipo de negócio')}
         <label>Nome do cliente<input value={name} maxLength={30} onChange={e => setName(e.target.value)} /></label>
         <label>Nome do salão<input value={salon} maxLength={40} onChange={e => setSalon(e.target.value)} /></label>
         <p className="rd-label">Serviço</p>

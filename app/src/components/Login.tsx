@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { authError, MIN_PASSWORD } from '../lib/auth'
 import { track } from '../lib/track'
+import { industryById, saveSector } from '../lib/industries'
 
 type Mode = 'entrar' | 'criar' | 'link' | 'esqueci'
 /**
@@ -17,6 +18,12 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
   const back = location.origin + '/painel'
+  // ?setor=unhas: the kind of business picked on the site; the salon wizard starts there (lib/industries.ts).
+  const [sector] = useState(() => {
+    const ind = industryById(new URLSearchParams(location.search).get('setor'))
+    if (ind) saveSector(ind.id)
+    return ind
+  })
   useEffect(() => { if (mode === 'criar') track('registo_aberto', { page: 'registo', key: 'registo_aberto' }) }, [mode])
 
   async function submit(e: React.FormEvent) {
@@ -44,7 +51,7 @@ export default function Login() {
   const needsPassword = mode === 'entrar' || mode === 'criar'
   return (
     <main className="page">
-      <h1>{mode === 'criar' ? 'Crie o seu salão' : 'Painel do salão'}</h1>
+      <h1>{mode === 'criar' ? (sector?.signup ?? 'Crie o seu salão') : 'Painel do salão'}</h1>
       {mode === 'criar' && <>
         <p className="muted" style={{ marginTop: -4 }}>30 dias grátis, sem cartão e sem fidelização.</p>
         <ol className="signup-steps" aria-label="Como funciona">

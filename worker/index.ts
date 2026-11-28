@@ -30,7 +30,7 @@ import { remindNow, remindScheduled } from './reminders'
 import { sendRequest } from './requests'
 import { track } from './track'
 import { demoRequest } from './demo'
-import { withMeta } from './meta'
+import { prerenderedPath, withMeta } from './meta'
 import { opsDaily, opsEveryFiveMinutes } from './ops'
 import { announceBooking, announceOrder, announceRequest, pushFromPanel, pushKey, pushTest } from './push'
 
@@ -80,8 +80,8 @@ export default {
     if (url.pathname === '/api/manifest') return clientManifest(url)
     if (url.pathname.startsWith('/api/ai/')) return handleAi(request, env, url.pathname.slice('/api/ai/'.length))
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 })
-    // Only /, /s/*, /painel* and /app* reach here (run_worker_first). / and /s/* get link previews (meta.ts).
-    if (url.pathname === '/' || url.pathname.startsWith('/s/')) return withMeta(request, env)
+    // Only /, the sector pages, /s/*, /painel* and /app* reach here (run_worker_first). They get link previews (meta.ts).
+    if (url.pathname.startsWith('/s/') || prerenderedPath(url.pathname)) return withMeta(request, env)
     return env.ASSETS.fetch(request)
   },
   async scheduled(event: { cron: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {

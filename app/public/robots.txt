@@ -4,3 +4,5 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /m/
 Allow: /
+
+Sitemap: https://cortecerto.pt/sitemap.xml

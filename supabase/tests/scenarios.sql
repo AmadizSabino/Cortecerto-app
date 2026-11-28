@@ -774,4 +774,17 @@ select pg_temp.check((f->'cta'->>'hero')::int = 1 and (f->'cta'->>'fixo')::int =
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$ begin perform admin_funnel(30); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
 reset role; reset request.jwt.claim.sub;
+-- 0038: funnel per sector
+insert into site_events (name, page, detail, visitor, sector) values
+  ('setor', 'site', 'unhas', 'f000000000000003', 'unhas'), ('visita', 'site', null, 'f000000000000003', 'unhas'),
+  ('cta', 'site', 'hero', 'f000000000000003', 'unhas'), ('passo', 'registo', 'no_ar', 'f000000000000003', 'unhas'),
+  ('visita', 'site', null, 'f000000000000004', 'spa');
+do $$ begin insert into site_events (name, page, sector) values ('visita', 'site', 'Não!'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sector%' then raise; end if; end $$;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check((f->'sectors'->'unhas'->>'escolheu')::int = 1 and (f->'sectors'->'unhas'->>'no_ar')::int = 1
+  and (f->'sectors'->'spa'->>'visita')::int = 1 and (f->'sectors'->'spa'->>'cta')::int = 0, 'the admin sees the funnel of every sector')
+  from (select admin_funnel(30) as f) x;
+select pg_temp.check((f->'stages'->1->>'n')::int = 1 and (f->'stages'->5->>'n')::int = 1 and f->>'sector' = 'unhas', 'the admin filters the funnel by sector')
+  from (select admin_funnel(30, 'unhas') as f) x;
+reset role; reset request.jwt.claim.sub;
 \echo All database checks passed

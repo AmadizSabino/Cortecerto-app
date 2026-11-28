@@ -81,6 +81,17 @@ export interface FunnelStats {
   cta: Record<string, number>
   steps: Record<string, number>
   calculator: number
+  /** Migration 0038: the funnel of each kind of business, and the one picked (null = all). */
+  sector?: string | null
+  sectors?: Record<string, SectorRow>
+}
+
+export interface SectorRow { visita: number; escolheu: number; cta: number; conta_criada: number; no_ar: number }
+
+/** Sectors with any activity, busiest first. */
+export function sectorRows(f: FunnelStats): (SectorRow & { id: string })[] {
+  return Object.entries(f.sectors ?? {}).map(([id, r]) => ({ id, ...r }))
+    .sort((a, b) => (b.visita + b.escolheu) - (a.visita + a.escolheu) || a.id.localeCompare(b.id))
 }
 
 const STAGE_LABEL: Record<string, string> = {

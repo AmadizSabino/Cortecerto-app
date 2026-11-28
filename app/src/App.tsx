@@ -21,6 +21,7 @@ import WeekPage from './pages/WeekPage'
 import PricesPage from './pages/PricesPage'
 import StatsPage from './pages/StatsPage'
 import LandingPage from './pages/LandingPage'
+import { INDUSTRY_IDS } from './lib/industries'
 import TeamPage from './pages/TeamPage'
 import InvitePage from './pages/InvitePage'
 import ClubPage from './pages/ClubPage'
@@ -54,6 +55,7 @@ export default function App() {
       )}
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        {INDUSTRY_IDS.map(id => <Route key={id} path={`/${id}`} element={<LandingPage industry={id} />} />)}
         <Route path="/s/:slug" element={<BookingPage />} />
         <Route path="/s/:slug/pacote/:id" element={<PackagePage />} />
         <Route path="/pedido/:id" element={<RequestPage />} />

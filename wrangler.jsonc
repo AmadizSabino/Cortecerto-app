@@ -44,6 +44,8 @@
     // Send /api/* to the Worker before the single-page fallback catches it, and the home page and
     // salon booking pages too, so their link previews (WhatsApp, Instagram) are filled in (worker/meta.ts).
     // /painel and /app also go first so that old addresses redirect to cortecerto.pt there as well.
-    "run_worker_first": ["/api/*", "/", "/s/*", "/painel*", "/app*"]
+    "run_worker_first": ["/api/*", "/", "/s/*", "/painel*", "/app*",
+      // The page of each kind of business (worker/meta.ts SECTOR_PAGES), served pre-rendered.
+      "/barbearias", "/cabeleireiros", "/unhas", "/estetica", "/depilacao", "/massagens", "/spa", "/sobrancelhas", "/varios-servicos"]
   }
 }

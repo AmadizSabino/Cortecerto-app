@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { EXAMPLE_SLUG, PLAN } from '../lib/plan'
@@ -7,24 +7,28 @@ import { GRACE_DAYS } from '../lib/billing'
 import { noShowCost, parseNumber } from '../lib/landing'
 import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
+import { INDUSTRIES, industryById, industryPath, saveSector, savedSector, signupFor, type Industry, type IndustryId, type Palette } from '../lib/industries'
 import Icon, { WhatsAppIcon } from '../components/Icon'
 import { MockAssistant, MockChat, Shot } from './landing/Mockups'
 import ReminderDemo from './landing/ReminderDemo'
 import './landing/landing.css'
 
-/** Who the app is for. Photos are AI-generated atmosphere (no faces); swap by replacing public/landing/tipo-*.webp. */
-const TYPES: [string, string, string][] = [['scissors', 'Barbearias', 'barbearia'], ['spark', 'Cabeleireiros', 'cabeleireiro'], ['star', 'Unhas', 'unhas'], ['crown', 'Estética e depilação', 'estetica']]
+/** The sector's colours on the page: the landing CSS reads these variables (landing.css). */
+function paletteStyle(p: Palette): React.CSSProperties {
+  return { '--rust': p.accent, '--rust-dark': p.accentDark, '--rust-soft': p.soft, '--paper': p.paper, '--paper-2': p.paper2, '--line': p.line } as React.CSSProperties
+}
+
+/** The hero's "Nova marcação" card on the home page: one example per kind of business, in turn. */
+const HOME_BOOKINGS = INDUSTRIES.filter(i => i.id !== 'varios-servicos').map(i => i.booking)
 
 /** Before/after examples in the AI section: [file key, style as picked in the app]. Fictional people; the "after" is real app output (scripts in PR). */
 const BEFORE_AFTER: [string, string][] = [['barba', 'Barba curta desenhada'], ['fade', 'Mid fade'], ['bob', 'Long bob']]
 
-/** Every "start" button: the panel's login screen, opened on "Criar conta". */
-const SIGNUP = '/painel?conta=nova'
 
 const TRUST: string[] = ['Sem cartão', 'Sem fidelização', 'Pronto em 15 minutos', 'Dados guardados na UE']
 
 const STEPS: [string, string, string][] = [
-  ['settings', 'Crie o salão em 15 minutos', 'Serviços, preços, horários e a equipa. Se preferir, fazemos isso consigo.'],
+  ['settings', 'Crie o seu espaço em 15 minutos', 'Serviços, preços, horários e a equipa. Se preferir, fazemos isso consigo.'],
   ['qr', 'Partilhe o seu link', 'Na bio do Instagram, no Google e no poster com QR que imprime para o balcão.'],
   ['calendar', 'Os clientes marcam sozinhos', 'A qualquer hora, sem ligar. Tudo aparece no ecrã Hoje, no seu telemóvel.'],
 ]
@@ -39,7 +43,7 @@ const TOUR: Tour[] = [
   },
   {
     kicker: 'O seu dia', title: 'O dia inteiro num ecrã, no bolso',
-    text: 'Abra o ecrã Hoje entre dois cortes: quem vem, a que horas, o que vai fazer e quanto vai faturar.',
+    text: 'Abra o ecrã Hoje entre dois clientes: quem vem, a que horas, o que vai fazer e quanto vai faturar.',
     points: ['Confirmar, concluir e registar faltas com um toque', 'Marcações de telefone ou ao balcão em segundos', 'Horário, pausas e folgas de cada profissional'],
     mock: <Shot src="hoje" label="Ecrã Hoje da app: marcações do dia, lembretes e assistente" />,
   },
@@ -51,8 +55,8 @@ const TOUR: Tour[] = [
   },
   {
     kicker: 'Clientes que voltam', title: 'Lembra-se de cada cliente, mesmo dos que vêm uma vez por mês',
-    text: 'Cada marcação fica na ficha do cliente. Antes de pegar na máquina, já sabe o que ele gosta.',
-    points: ['Histórico de visitas e notas de cada corte', 'Aniversários da semana e quem não vem há mais de 45 dias', 'Próxima visita sugerida ao fechar o corte'],
+    text: 'Cada marcação fica na ficha do cliente. Antes de começar, já sabe do que ele gosta.',
+    points: ['Histórico de visitas e notas de cada serviço', 'Aniversários da semana e quem não vem há mais de 45 dias', 'Próxima visita sugerida ao fechar o serviço'],
     mock: <Shot src="cliente" label="Ficha de um cliente na app: visitas, notas e aniversário" />,
   },
 ]
@@ -128,9 +132,9 @@ const FAQ_OPEN = 3
 const WITH_VAT = Math.round(PLAN.priceCents * (1 + PLAN.vatRate))
 
 /** "Quanto lhe custam as faltas?": two numbers in, the month's loss out. */
-function NoShowCalculator() {
-  const [perWeek, setPerWeek] = useState('3')
-  const [avg, setAvg] = useState('15')
+function NoShowCalculator({ signup, start }: { signup: string; start: { perWeek: number; avg: number } }) {
+  const [perWeek, setPerWeek] = useState(String(start.perWeek))
+  const [avg, setAvg] = useState(String(start.avg))
   const used = () => track('calculadora', { page: 'site', key: 'calculadora' })
   const r = noShowCost(parseNumber(perWeek), Math.round(parseNumber(avg) * 100), WITH_VAT)
   const valid = !isNaN(parseNumber(perWeek)) && !isNaN(parseNumber(avg))
@@ -141,7 +145,7 @@ function NoShowCalculator() {
           <input type="range" min={0} max={15} step={1} value={perWeek} onChange={e => { setPerWeek(e.target.value); used() }} /></label>
         <label className="lp-slider"><span className="lp-slider-top">Preço médio de um serviço<output>{avg} €</output></span>
           <input type="range" min={5} max={80} step={1} value={avg} onChange={e => { setAvg(e.target.value); used() }} /></label>
-        <p className="lp-small-print">Arraste para os números do seu salão. Fica só no seu ecrã, não guardamos nada.</p>
+        <p className="lp-small-print">Arraste para os números do seu negócio. Fica só no seu ecrã, não guardamos nada.</p>
       </div>
       <div className="lp-calc-out" aria-live="polite">
         {valid ? <>
@@ -149,7 +153,7 @@ function NoShowCalculator() {
           <p className="lp-calc-big huge">{euros(r.lostCents)}</p>
           <p className="lp-calc-year">ou {euros(r.lostCents * 12)} por ano.</p>
           <p>Se os lembretes e a troca de horário evitarem metade, recupera <strong>{euros(r.savedCents)}</strong> por mês{r.paysFor >= 1 ? `, ${r.paysFor >= 2 ? `${Math.floor(r.paysFor)} vezes` : 'mais do que'} o que custa a CorteCerto (${euros(WITH_VAT)} com IVA).` : '.'}</p>
-          <Link to={SIGNUP} className="lp-cta" onClick={() => track('cta', { page: 'site', detail: 'calculadora' })}>Quero recuperar este dinheiro</Link>
+          <Link to={signup} className="lp-cta" onClick={() => track('cta', { page: 'site', detail: 'calculadora' })}>Quero recuperar este dinheiro</Link>
         </> : <p>Escreva dois números, por exemplo 3 faltas e 15 €.</p>}
       </div>
     </div>
@@ -212,15 +216,15 @@ function TourTabs() {
 }
 
 /** The three AI tools salons ask about first, as tabs. */
-function AiTabs() {
+function AiTabs({ styles }: { styles: boolean }) {
   const [i, setI] = useState(0)
-  const tabs: [string, React.ReactNode][] = [
+  const all: [string, React.ReactNode][] = [
     ['Antes e depois', (
         <article className="lp-ai-card lp-ai-wide">
           <div>
             <span className="lp-ai-tag">Antes e depois</span>
             <h3>Mostre o resultado antes de pegar na tesoura</h3>
-            <p>Tire uma foto ao cliente na cadeira, escolha o estilo e em cerca de 10 segundos vê o novo visual ao lado da foto original. Fades, barba, cor ou unhas. Menos dúvidas, clientes mais seguros, e serviços extra que se vendem sozinhos.</p>
+            <p>Tire uma foto ao cliente, escolha o estilo e em cerca de 10 segundos vê o novo visual ao lado da foto original. Fades, barba, cor ou unhas. Menos dúvidas, clientes mais seguros, e serviços extra que se vendem sozinhos.</p>
           </div>
           <div className="lp-ba">
             <ul>{BEFORE_AFTER.map(([k, style]) => (
@@ -261,6 +265,8 @@ function AiTabs() {
           </article>
     )],
   ]
+  // "Antes e depois" is for hair, beards, nails and brows: other sectors start on the posts.
+  const tabs = styles ? all : all.slice(1)
   return <>
     <div className="lp-tabs" role="tablist" aria-label="Ferramentas de IA">
       {tabs.map(([label], n) => <button key={label} type="button" role="tab" aria-selected={n === i} className={n === i ? 'sel' : ''} onClick={() => setI(n)}>{label}</button>)}
@@ -269,26 +275,95 @@ function AiTabs() {
   </>
 }
 
-/** Public home page: what CorteCerto does for a salon, the price, and how to start. */
-export default function LandingPage() {
+/** "Ver para:" on every page: switch to another kind of business at any time (nothing is saved to an account). */
+function SectorSwitch({ current }: { current?: IndustryId }) {
+  const nav = useNavigate()
+  return (
+    <label className="lp-switch">
+      <span>Ver para</span>
+      <select value={current ?? ''} onChange={e => { const id = e.target.value as IndustryId | ''; if (id) saveSector(id); nav(id ? industryPath(id) : '/'); window.scrollTo(0, 0) }}>
+        <option value="">Todos os negócios</option>
+        {INDUSTRIES.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+      </select>
+    </label>
+  )
+}
+
+/** Home page: "Que tipo de negócio tem?", one photo card per sector page. */
+function SectorPicker() {
+  return (
+    <section className="lp-pick" id="negocio" aria-labelledby="lp-pick-title">
+      <h2 id="lp-pick-title">Que tipo de negócio tem?</h2>
+      <p className="lp-sub">Escolha o seu e veja a CorteCerto como a vai usar.</p>
+      <ul>{INDUSTRIES.map(i => (
+        <li key={i.id} className={i.id === 'varios-servicos' ? 'wide' : ''}>
+          <Link to={industryPath(i.id)} onClick={() => { saveSector(i.id); track('setor', { page: 'site', detail: i.id }); window.scrollTo(0, 0) }}>
+            <img src={`/setores/${i.id}-sm.webp`} alt="" width={480} height={600} loading="lazy" decoding="async" />
+            <span>{i.name}<Icon name="chevronRight" size={18} /></span>
+          </Link>
+        </li>
+      ))}</ul>
+    </section>
+  )
+}
+
+/** Sector pages: three pains in the owner's words, the hook, then the three things that matter most. */
+function SectorPains({ ind }: { ind: Industry }) {
+  return (
+    <section className="lp-section lp-pains">
+      <div className="lp-head center">
+        <p className="lp-kicker">Conhece isto?</p>
+        <h2>Se isto lhe soa familiar, a CorteCerto foi feita para si.</h2>
+      </div>
+      <ul className="lp-pain-list">{ind.pains.map(p => <li key={p}>“{p}”</li>)}</ul>
+      <p className="lp-hook">{ind.hook}</p>
+      <ul className="lp-features lp-sector-features">
+        {ind.features.map(([i, t, d]) => <li key={t}><span className="lp-ico"><Icon name={i} size={22} /></span><h3>{t}</h3><p>{d}</p></li>)}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * Public site: the home page ("/", every kind of business) and one page per sector (/unhas, /spa, ...,
+ * lib/industries.ts). Same layout, price and sign-up; the sector changes the words, photo, colours and demo.
+ */
+export default function LandingPage({ industry }: { industry?: IndustryId }) {
+  const ind = industryById(industry)
+  const signup = signupFor(ind?.id)
   const price = euros(PLAN.priceCents).replace(/,00(?=\s?€)/, '')
   const perDay = euros(Math.round(WITH_VAT / 30))
   // A salon that is signed in goes straight to its panel.
   const [signedIn, setSignedIn] = useState(false)
   // Phones: the bottom "Experimentar" bar shows once the hero's own button has scrolled away.
   const [pastHero, setPastHero] = useState(false)
+  // Home page: a visitor who picked a sector before gets a way back to it; the hero card shows each sector in turn.
+  const [remembered, setRemembered] = useState<Industry | undefined>()
+  const [tick, setTick] = useState(0)
   useEffect(() => {
     const el = document.getElementById('lp-hero-cta')
     if (!el || !('IntersectionObserver' in window)) { setPastHero(true); return }
     const io = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting && e.boundingClientRect.top < 0))
     io.observe(el)
     return () => io.disconnect()
-  }, [signedIn])
-  useEffect(() => { supabase.auth.getSession().then(({ data }) => { setSignedIn(Boolean(data.session)); if (!data.session) track('visita', { page: 'site', key: 'site' }) }) }, [])
+  }, [signedIn, industry])
+  useEffect(() => {
+    if (ind) saveSector(ind.id)
+    else setRemembered(industryById(savedSector()))
+    supabase.auth.getSession().then(({ data }) => { setSignedIn(Boolean(data.session)); if (!data.session) track('visita', { page: 'site', key: `site-${industry ?? 'inicio'}` }) })
+  }, [industry, ind])
+  useEffect(() => {
+    if (ind || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => setTick(n => n + 1), 3200)
+    return () => clearInterval(t)
+  }, [ind])
   if (signedIn) return <Navigate to="/painel" replace />
   const trial = `Experimentar ${PLAN.trialDays} dias grátis`
+  const booking = ind?.booking ?? HOME_BOOKINGS[tick % HOME_BOOKINGS.length]
+  // Try-on and cut suggestions are for hair, beards, nails and brows.
+  const aiMore = ind && !ind.styles ? AI_MORE.filter(([i]) => i !== 'camera' && i !== 'scissors') : AI_MORE
   return (
-    <div className="lp">
+    <div className="lp" style={ind ? paletteStyle(ind.palette) : undefined}>
       <header className="lp-nav-wrap">
         <div className="lp-nav">
           <Link to="/" className="lp-brand"><img src="/icon.svg" alt="" width={30} height={30} />CorteCerto</Link>
@@ -299,58 +374,58 @@ export default function LandingPage() {
           </nav>
           <div className="lp-nav-actions">
             <Link to="/painel" className="lp-login">Entrar</Link>
-            <Link to={SIGNUP} className="lp-cta sm lp-nav-cta" onClick={() => track('cta', { page: 'site', detail: 'menu' })}>Começar grátis</Link>
+            <Link to={signup} className="lp-cta sm lp-nav-cta" onClick={() => track('cta', { page: 'site', detail: 'menu' })}>Começar grátis</Link>
           </div>
         </div>
       </header>
 
       <section className="lp-hero">
-        {/* Atmosphere photo (AI-generated, faces not shown); to swap, replace public/landing/hero-salao.webp */}
-        <div className="lp-photo" aria-hidden="true" />
+        {/* Atmosphere photo (AI-generated). Home: public/landing/hero-salao.webp; sectors: public/setores/<id>.webp */}
+        <div className="lp-photo" aria-hidden="true" style={ind ? { backgroundImage: `url(/setores/${ind.id}.webp)` } : undefined} />
         <div className="lp-hero-copy">
-          <p className="lp-pill"><span className="lp-flag" aria-hidden="true" />Feito em Portugal · {PLAN.trialDays} dias grátis</p>
-          <h1>Menos faltas. <span>Mais cadeiras ocupadas.</span></h1>
-          <p className="lp-lead">Os clientes marcam online a qualquer hora e recebem o lembrete no WhatsApp do salão. Se não puderem vir, mudam a hora sozinhos. Menos mensagens, menos faltas, mais tempo para cortar.</p>
+          <SectorSwitch current={ind?.id} />
+          <p className="lp-pill"><span className="lp-flag" aria-hidden="true" />{ind ? ind.pill : 'Feito em Portugal'} · {PLAN.trialDays} dias grátis</p>
+          {ind
+            ? <h1>{ind.title[0]} <span>{ind.title[1]}</span></h1>
+            : <h1>A agenda que trabalha <span>enquanto cuida dos seus clientes.</span></h1>}
+          <p className="lp-lead">{ind ? ind.lead : 'Marcações online a qualquer hora, lembretes do WhatsApp do seu negócio e menos faltas. Para barbearias, cabeleireiros, unhas, estética, depilação, massagens e spas.'}</p>
           <div className="lp-cta-row">
-            <Link to={SIGNUP} className="lp-cta lg" id="lp-hero-cta" onClick={() => track('cta', { page: 'site', detail: 'hero' })}>{trial}</Link>
-            <a href={`/s/${EXAMPLE_SLUG}?src=site-exemplo`} target="_blank" rel="noreferrer" className="lp-ghost">Ver uma página de marcação a funcionar ›</a>
+            <Link to={signup} className="lp-cta lg" id="lp-hero-cta" onClick={() => track('cta', { page: 'site', detail: 'hero' })}>{trial}</Link>
+            {!ind ? <a href="#negocio" className="lp-ghost">Escolher o meu negócio ›</a>
+              // The example salon is a barbershop: other sectors see the reminder demo instead.
+              : ind.id === 'barbearias' ? <a href={`/s/${EXAMPLE_SLUG}?src=site-exemplo`} target="_blank" rel="noreferrer" className="lp-ghost">Ver uma página de marcação a funcionar ›</a>
+              : <a href="#experimentar" className="lp-ghost">Ver como funciona ›</a>}
           </div>
+          {remembered && <p className="lp-remembered"><Link to={industryPath(remembered.id)}>Continuar em {remembered.name} ›</Link></p>}
           <ul className="lp-trust">{TRUST.map(t => <li key={t}><Check />{t}</li>)}</ul>
         </div>
-        <div className="lp-hero-art">
-          <Shot src="marcacao" label="Página de marcação de um salão na CorteCerto" />
-          <MockChat />
-          <p className="lp-float f1" aria-hidden="true"><span className="lp-dot" />Nova marcação · 23:47<small>Corte + barba, amanhã 10:00</small></p>
-          <p className="lp-float f2" aria-hidden="true"><WhatsAppIcon size={16} />Lembrete enviado<small>do WhatsApp do salão</small></p>
+        {/* The booking-page screenshot is a barbershop: other pages show the reminder over their own photo. */}
+        <div className={`lp-hero-art${ind?.id === 'barbearias' ? '' : ' solo'}`}>
+          {ind?.id === 'barbearias' && <Shot src="marcacao" label="Página de marcação de um salão na CorteCerto" />}
+          <MockChat sample={ind?.sample ?? ['Salão Central', 'Marta', 'Corte e brushing']} />
+          <p className="lp-float f1" aria-hidden="true"><span className="lp-dot" />Nova marcação · 23:47<small>{booking}</small></p>
+          <p className="lp-float f2" aria-hidden="true"><WhatsAppIcon size={16} />Lembrete enviado<small>do seu WhatsApp</small></p>
         </div>
       </section>
 
-      <section className="lp-types" aria-label="Para quem é">
-        <p>Software de marcações para</p>
-        <ul>{TYPES.map(([i, t, img]) => (
-          <li key={t}>
-            <img src={`/landing/tipo-${img}.webp`} alt="" width={560} height={700} loading="lazy" decoding="async" />
-            <span><Icon name={i} size={18} />{t}</span>
-          </li>
-        ))}</ul>
-      </section>
+      {ind ? <SectorPains ind={ind} /> : <SectorPicker />}
 
       <section className="lp-section lp-demo-try" id="experimentar">
         <div className="lp-head">
           <p className="lp-kicker">Experimente aqui</p>
-          <h2>O lembrete sai do WhatsApp do salão. Por isso o cliente responde.</h2>
-          <p className="lp-sub">Escolha o tipo de salão, o serviço e a hora. É este o texto que a CorteCerto escreve para cada cliente, com o link para mudar de hora. O salão só toca em enviar.</p>
+          <h2>O lembrete sai do seu WhatsApp. Por isso o cliente responde.</h2>
+          <p className="lp-sub">Escolha o tipo de negócio, o serviço e a hora. É este o texto que a CorteCerto escreve para cada cliente, com o link para mudar de hora. O salão só toca em enviar.</p>
         </div>
-        <ReminderDemo />
+        <ReminderDemo initial={ind?.demo} />
       </section>
 
       <section className="lp-section lp-problem">
         <div className="lp-head">
           <p className="lp-kicker">A conta que ninguém faz</p>
           <h2>Quanto lhe custam as faltas?</h2>
-          <p className="lp-sub">Uma cadeira vazia não se recupera. Ponha os seus números e veja o que perde por mês.</p>
+          <p className="lp-sub">Uma {ind && ind.place !== 'lugar' ? `${ind.place} vazia` : 'hora vazia'} não se recupera. Ponha os seus números e veja o que perde por mês.</p>
         </div>
-        <NoShowCalculator />
+        <NoShowCalculator key={ind?.id ?? 'inicio'} signup={signup} start={ind?.calc ?? { perWeek: 3, avg: 20 }} />
       </section>
 
       <section className="lp-section" id="como-funciona">
@@ -370,14 +445,14 @@ export default function LandingPage() {
       <section className="lp-section lp-ai" id="ia">
         <div className="lp-head">
           <p className="lp-kicker"><Icon name="spark" size={16} />Inteligência artificial incluída</p>
-          <h2>Um assistente que conhece o seu salão</h2>
-          <p className="lp-sub">Dez ferramentas de IA em português, incluídas no preço. Estas são as que os salões mais usam.</p>
+          <h2>Um assistente que conhece o seu negócio</h2>
+          <p className="lp-sub">Dez ferramentas de IA em português, incluídas no preço. Estas são as que mais se usam.</p>
         </div>
-        <AiTabs />
+        <AiTabs key={ind?.id ?? 'inicio'} styles={ind?.styles ?? true} />
         <details className="lp-more">
-          <summary>Ver as outras {AI_MORE.length} ferramentas de IA</summary>
+          <summary>Ver as outras {aiMore.length} ferramentas de IA</summary>
           <ul className="lp-ai-more">
-            {AI_MORE.map(([i, t, d]) => <li key={t}><span className="lp-ico"><Icon name={i} size={20} /></span><h3>{t}</h3><p>{d}</p></li>)}
+            {aiMore.map(([i, t, d]) => <li key={t}><span className="lp-ico"><Icon name={i} size={20} /></span><h3>{t}</h3><p>{d}</p></li>)}
           </ul>
         </details>
         <p className="lp-ai-privacy"><Icon name="shield" size={18} />Os telemóveis e emails dos clientes nunca vão para a IA, os nomes são trocados por códigos e as fotos não são guardadas. Os dados não são usados para treinar modelos.</p>
@@ -386,7 +461,7 @@ export default function LandingPage() {
       <section className="lp-section" id="tudo">
         <div className="lp-head center">
           <p className="lp-kicker">Uma só app</p>
-          <h2>Tudo o que o salão precisa, de ponta a ponta</h2>
+          <h2>Tudo o que o seu negócio precisa, de ponta a ponta</h2>
           <p className="lp-sub">Da marcação ao post no Instagram, do lembrete às contas do mês. Uma app, um login, um preço.</p>
         </div>
         <div className="lp-all">
@@ -436,10 +511,10 @@ export default function LandingPage() {
           <ul className="lp-perks">
             {FOUNDERS.perks.map(p => <li key={p.title}><span className="lp-ico"><Icon name={p.icon} size={20} /></span><span><b>{p.title}</b><small>{p.text}</small></span></li>)}
           </ul>
-          <Link to={SIGNUP} className="lp-cta lg" onClick={() => track('cta', { page: 'site', detail: 'construir' })}>Quero construir convosco</Link>
+          <Link to={signup} className="lp-cta lg" onClick={() => track('cta', { page: 'site', detail: 'construir' })}>Quero construir convosco</Link>
         </div>
         <figure className="lp-promise">
-          <blockquote>“{FOUNDER.quote}”</blockquote>
+          <blockquote>“{ind?.id === 'barbearias' ? FOUNDER.quote : FOUNDER.quoteAll}”</blockquote>
           <ul>{FOUNDER.promises.map(p => <li key={p}><Check />{p}</li>)}</ul>
           <figcaption><span className="lp-av lg">{FOUNDER.initials}</span><span><b>{FOUNDER.name}</b><small>{FOUNDER.role}</small></span></figcaption>
         </figure>
@@ -458,7 +533,7 @@ export default function LandingPage() {
           <ul className="lp-points">
             {['Marcações, clientes e profissionais sem limite', 'Página de marcação e poster com QR', 'Lembretes por WhatsApp sem custo por mensagem', 'Fila de espera, sinais por MB Way e estatísticas', '10 ferramentas de IA incluídas', 'Ajuda em português, por pessoas'].map(p => <li key={p}><Check />{p}</li>)}
           </ul>
-          <Link to={SIGNUP} className="lp-cta lg block" onClick={() => track('cta', { page: 'site', detail: 'preco' })}>Criar o meu salão grátis</Link>
+          <Link to={signup} className="lp-cta lg block" onClick={() => track('cta', { page: 'site', detail: 'preco' })}>Criar o meu salão grátis</Link>
           <p className="lp-guarantee"><Icon name="shield" size={16} />Sem fidelização. Cancela quando quiser e leva os seus dados.</p>
         </div>
         <div className="lp-price-side">
@@ -498,21 +573,21 @@ export default function LandingPage() {
       <section className="lp-section" id="perguntas">
         <div className="lp-head center"><p className="lp-kicker">Perguntas frequentes</p><h2>Tudo o que costumam perguntar</h2></div>
         <div className="lp-faq">
-          {FAQ.map(([q, a], i) => <details key={q} open={i < FAQ_OPEN}><summary>{q}</summary><p>{a}</p></details>)}
+          {[...(ind?.faq ?? []), ...FAQ].map(([q, a], i) => <details key={q} open={i < FAQ_OPEN}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
       </section>
 
       <section className="lp-final">
-        <h2>A próxima cadeira vazia pode ser a última.</h2>
-        <p>Crie o seu salão em 15 minutos e partilhe o link ainda hoje.</p>
+        <h2>{ind?.final ?? 'A próxima hora vazia pode ser a última.'}</h2>
+        <p>Crie o seu espaço em 15 minutos e partilhe o link ainda hoje.</p>
         <div className="lp-cta-row center">
-          <Link to={SIGNUP} className="lp-cta lg light" onClick={() => track('cta', { page: 'site', detail: 'final' })}>{trial}</Link>
+          <Link to={signup} className="lp-cta lg light" onClick={() => track('cta', { page: 'site', detail: 'final' })}>{trial}</Link>
           <a href="#demonstracao" className="lp-ghost light">Pedir demonstração</a>
         </div>
         <p className="lp-final-note">Sem cartão · Sem fidelização · {price} + IVA por mês depois</p>
       </section>
 
-      <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><Link to={SIGNUP} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
+      <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><Link to={signup} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
 
       <footer className="lp-foot">
         <div>
