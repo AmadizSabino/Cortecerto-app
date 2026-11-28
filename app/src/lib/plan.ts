@@ -6,6 +6,8 @@
 export const PLAN = {
   name: 'CorteCerto',
   priceCents: 1990, // before IVA
+  /** Each extra salon on the same account (Francisco, 2026-11-28). Same value in migration 0040's salon_price_cents(). */
+  extraPriceCents: 990,
   vatRate: 0.23,
   trialDays: 30,
   provisional: false,

@@ -1,3 +1,4 @@
+import { chosenSalonId } from './mySalon'
 import { supabase } from './supabase'
 
 /**
@@ -33,7 +34,8 @@ export async function runAi(feature: AiFeature, input: Record<string, unknown>, 
   try {
     const res = await fetch(`/api/ai/${feature}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      // X-Salon: the salon chosen in the panel, for owners with several (migration 0040).
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(token && chosenSalonId() ? { 'X-Salon': chosenSalonId()! } : {}) },
       body: JSON.stringify({ salon: salonId, input, ...(token ? {} : { device: deviceId() }) }),
     })
     const body = await res.json().catch(() => null) as AiResult | null

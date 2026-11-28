@@ -87,12 +87,32 @@ export interface Kpis {
   trialConversion: number | null
 }
 
+/**
+ * Salons that are an owner's extra salon (migration 0040): the owner (same email) has an older one
+ * that is not cancelled. Same rule as salon_price_cents() in the database.
+ */
+export function extraSalonIds(salons: Pick<AdminSalonRow, 'id' | 'created_at' | 'owner_email' | 'subscription'>[]): Set<string> {
+  const out = new Set<string>()
+  for (const s of salons) {
+    if (!s.owner_email) continue
+    const older = salons.some(o => o.id !== s.id && o.owner_email === s.owner_email && o.subscription !== 'cancelada'
+      && (o.created_at < s.created_at || (o.created_at === s.created_at && o.id < s.id)))
+    if (older) out.add(s.id)
+  }
+  return out
+}
+
+/** Monthly price before IVA: 9,90 € for an extra salon, 19,90 € otherwise. */
+export const priceOf = (id: string, extra: Set<string>) => extra.has(id) ? PLAN.extraPriceCents : PLAN.priceCents
+
 export function kpis(salons: AdminSalonRow[], now = new Date()): Kpis {
   const month = now.toISOString().slice(0, 7)
+  const extra = extraSalonIds(salons)
+  let mrrCents = 0
   let paying = 0, trial = 0, trialsEnding7 = 0, unpaid = 0, locked = 0, ended = 0, converted = 0
   for (const s of salons) {
     const b = billingState(s, now)
-    if (b.kind === 'ativa') paying++
+    if (b.kind === 'ativa') { paying++; mrrCents += priceOf(s.id, extra) }
     if (b.kind === 'experimental') { trial++; if (b.daysLeft <= 7) trialsEnding7++ }
     if (b.kind === 'terminou' || b.kind === 'em_atraso') unpaid++
     if (lockState(s, now).locked) locked++
@@ -100,7 +120,7 @@ export function kpis(salons: AdminSalonRow[], now = new Date()): Kpis {
   }
   const sum = (f: (s: AdminSalonRow) => number) => salons.reduce((t, s) => t + (Number(f(s)) || 0), 0)
   return {
-    salons: salons.length, paying, mrrCents: paying * PLAN.priceCents, trial, trialsEnding7, unpaid, locked,
+    salons: salons.length, paying, mrrCents, trial, trialsEnding7, unpaid, locked,
     signupsThisMonth: salons.filter(s => s.created_at.slice(0, 7) === month).length,
     bookings30: sum(s => s.bookings_30d), online30: sum(s => s.online_30d), value30Cents: sum(s => s.value_30d_cents),
     activeOwners7: salons.filter(s => { const d = daysSince(s.last_sign_in_at, now); return d !== null && d <= 7 }).length,

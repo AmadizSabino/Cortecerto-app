@@ -107,7 +107,8 @@ export async function announceBooking(env: PushEnv, bookingId: string, by: strin
   if (!subs.length) return 0
   const keys = await vapidKeys(env)
   if (!keys) return 0
-  const sent = await Promise.all(subs.map(s => sendPush(env, keys, s, bookingMessage(b, s.user_id === b.owner_id))))
+  const label = await salonLabel(env, b.salon_id)
+  const sent = await Promise.all(subs.map(s => sendPush(env, keys, s, label(bookingMessage(b, s.user_id === b.owner_id)))))
   return sent.filter(Boolean).length
 }
 
@@ -125,7 +126,7 @@ export async function announceRequest(request: Request, env: PushEnv): Promise<R
   const res = await rest(env, `push_subscriptions?select=endpoint,p256dh,auth,user_id&salon_id=eq.${r.salon_id}`)
   const keys = res.ok ? await vapidKeys(env) : null
   if (!res.ok || !keys) return new Response(null, { status: 204 })
-  const msg = requestMessage(r)
+  const msg = (await salonLabel(env, r.salon_id))(requestMessage(r))
   const sent = await Promise.all(((await res.json()) as Subscription[]).map(s => sendPush(env, keys, s, msg)))
   return new Response(null, { status: sent.some(Boolean) ? 202 : 204 })
 }
@@ -144,7 +145,8 @@ export async function announceOrder(request: Request, env: PushEnv): Promise<Res
   const res = await rest(env, `push_subscriptions?select=endpoint,p256dh,auth,user_id&salon_id=eq.${o.salon_id}`)
   const keys = res.ok ? await vapidKeys(env) : null
   if (!res.ok || !keys) return new Response(null, { status: 204 })
-  const sent = await Promise.all(((await res.json()) as Subscription[]).map(s => sendPush(env, keys, s, orderMessage(o, s.user_id === o.owner_id))))
+  const label = await salonLabel(env, o.salon_id)
+  const sent = await Promise.all(((await res.json()) as Subscription[]).map(s => sendPush(env, keys, s, label(orderMessage(o, s.user_id === o.owner_id)))))
   return new Response(null, { status: sent.some(Boolean) ? 202 : 204 })
 }
 
@@ -242,6 +244,26 @@ async function vapidKeys(env: PushEnv): Promise<Vapid | null> {
   const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey) as JsonWebKey
   await rest(env, 'push_vapid', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ public_key: b64url(raw), private_jwk: jwk }) })
   return read()
+}
+
+/** Opens the right salon on tap, and names it when the owner has several (migration 0040). */
+export function withSalon(msg: PushMessage, salonId: string, name: string | null): PushMessage {
+  const [path, hash] = msg.url.split('#')
+  const url = `${path}${path.includes('?') ? '&' : '?'}salao=${salonId}${hash ? `#${hash}` : ''}`
+  return { ...msg, url, title: name ? `${msg.title} · ${name}` : msg.title }
+}
+
+async function salonLabel(env: PushEnv, salonId: string): Promise<(m: PushMessage) => PushMessage> {
+  let name: string | null = null
+  try {
+    const one = await rest(env, `salons?select=name,owner_id&id=eq.${salonId}`)
+    const s = one.ok ? ((await one.json()) as { name: string; owner_id: string }[])[0] : undefined
+    if (s) {
+      const many = await rest(env, `salons?select=id&owner_id=eq.${s.owner_id}&limit=2`)
+      if (many.ok && ((await many.json()) as unknown[]).length > 1) name = s.name
+    }
+  } catch { /* the notification still goes, without the name */ }
+  return m => withSalon(m, salonId, name)
 }
 
 function rest(env: PushEnv, path: string, init: RequestInit = {}) {

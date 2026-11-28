@@ -193,7 +193,12 @@ async function signedIn(request: Request, env: AiEnv): Promise<{ userId: string;
   const user = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers })
   if (!user.ok) return null
   const { id } = await user.json() as { id: string }
-  const mine = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/my_salon`, { method: 'POST', headers, body: '{}' })
+  // The salon chosen in the panel (X-Salon, migration 0040: an owner can have several). my_salon answers
+  // with that one only if the person has access to it, else their first. Before 0040: no parameter.
+  const chosen = request.headers.get('X-Salon') ?? ''
+  const body = UUID.test(chosen) ? JSON.stringify({ p_salon: chosen }) : '{}'
+  let mine = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/my_salon`, { method: 'POST', headers, body })
+  if (!mine.ok && body !== '{}') mine = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/my_salon`, { method: 'POST', headers, body: '{}' })
   if (!mine.ok) return null
   const row = (await mine.json() as { salon_id: string; role: string }[])[0]
   if (!row) return null

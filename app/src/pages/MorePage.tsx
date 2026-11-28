@@ -3,7 +3,9 @@ import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import Icon from '../components/Icon'
 import { initials, supabase, type Salon } from '../lib/supabase'
-import { loadMySalon, type Role } from '../lib/mySalon'
+import { chooseSalon, loadMySalon, type Role, type SalonChoice } from '../lib/mySalon'
+import { PLAN } from '../lib/plan'
+import { euros } from '../lib/supabase'
 import { can, levelLabel, NEED } from '../lib/access'
 import InstallCard from '../InstallCard'
 import { themeById, themeStyle } from '../lib/themes'
@@ -45,11 +47,12 @@ export default function MorePage() {
   const [salon, setSalon] = useState<Salon | null>()
   const [role, setRole] = useState<Role>('dono')
   const [admin, setAdmin] = useState(false)
+  const [all, setAll] = useState<SalonChoice[]>([])
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => {
     if (!session) return
-    loadMySalon(session.user.id).then(m => { setSalon(m.salon); setRole(m.role) })
+    loadMySalon(session.user.id).then(m => { setSalon(m.salon); setRole(m.role); setAll(m.all) })
     supabase.rpc('is_platform_admin').then(({ data }) => setAdmin(data === true))
   }, [session])
 
@@ -72,6 +75,15 @@ export default function MorePage() {
           <button className="sm" onClick={() => navigator.clipboard?.writeText(link)}><Icon name="copy" size={16} />Copiar</button>
         </div>
       </div>
+      {(all.length > 1 || role === 'dono') && <section id="saloes">
+        <h2>{all.length > 1 ? 'Os seus salões' : 'Tem outro salão?'}</h2>
+        <div className="card menu">
+          {all.length > 1 && all.map(x => x.id === salon.id
+            ? <div key={x.id} className="menu-row current"><Icon name="check" size={22} /><span>{x.name}<small>Está a ver este · acesso {levelLabel(x.role)}</small></span></div>
+            : <button key={x.id} onClick={() => { chooseSalon(x.id); location.assign('/painel') }}><Icon name="home" size={22} /><span>{x.name}<small>Mudar para este salão · acesso {levelLabel(x.role)}</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></button>)}
+          {role === 'dono' && <Link to="/registar?novo=1"><Icon name="plus" size={22} /><span>Acrescentar outro salão<small>Na mesma conta, com link, agenda e equipa próprios. {euros(PLAN.extraPriceCents)} + IVA por mês depois dos {PLAN.trialDays} dias grátis.</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></Link>}
+        </div>
+      </section>}
       {GROUPS.map(g => {
         const items = g.items.filter(i => can(role, i.need) && (!i.show || i.show(salon)))
         if (!items.length) return null
