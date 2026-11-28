@@ -596,8 +596,6 @@
 .lp-scard-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); }
 .lp-scard:hover, .lp-scard:focus-visible { transform: translateY(-3px); border-color: var(--rust); box-shadow: 0 16px 30px -14px rgba(29,27,24,.5); }
 .lp-scard.sel { border: 2px solid var(--rust); background: var(--rust-soft); box-shadow: 0 10px 24px -12px var(--rust); }
-.lp-sbar:not(.on-sector) li { animation: lp-float-card 5s ease-in-out var(--d, 0s) infinite; }
-@keyframes lp-float-card { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .lp-sbar li { animation: none !important; } }
 @media (max-width: 800px) {
   .lp-sbar { padding: 14px 0 12px; }
@@ -625,3 +623,15 @@
 .lp-sbar:not(.on-sector) .lp-scard img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
 @media (max-width: 1000px) { .lp-sbar:not(.on-sector) ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .lp-sbar:not(.on-sector) ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .lp-sbar:not(.on-sector) .lp-scard { font-size: .82rem; padding: 4px 4px 8px; } }
+/* Movement (Francisco, 2026-11-28): the cards come in one after another, then drift gently out of step,
+   and each photo zooms in slowly. Hover lifts and tilts. Off for people who ask for less motion. */
+.lp-sbar li { animation: lp-card-in .55s cubic-bezier(.2,.8,.3,1.2) calc(var(--d, 0s) * .25) both, lp-card-drift 6s ease-in-out calc(.6s + var(--d, 0s)) infinite; }
+.lp-sbar.on-sector li { animation: lp-card-in .45s ease-out calc(var(--d, 0s) * .15) both; }
+@keyframes lp-card-in { from { opacity: 0; transform: translateY(18px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes lp-card-drift { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-7px) rotate(-.8deg); } 65% { transform: translateY(3px) rotate(.6deg); } }
+.lp-scard { overflow: hidden; }
+.lp-sbar:not(.on-sector) .lp-scard img { animation: lp-photo-zoom 9s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes lp-photo-zoom { from { transform: scale(1); } to { transform: scale(1.12); } }
+.lp-scard:hover, .lp-scard:focus-visible { transform: translateY(-6px) rotate(-1deg) scale(1.04); }
+.lp-sbar:not(.on-sector) .lp-scard:hover img { transform: scale(1.15); animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .lp-sbar li, .lp-sbar .lp-scard img { animation: none !important; } }
