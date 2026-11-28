@@ -22,13 +22,18 @@ export interface ReminderClaim {
   invoice_number: string | null; amount_cents: number | null; issued_on: string | null; due_on: string | null
   payments: { mbway?: string; iban?: string; titular?: string; nota?: string }
   doc_kind?: 'fatura' | 'pedido' | null
+  price_cents?: number | null // migration 0040
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KINDS = ['gratis_7', 'gratis_3', 'gratis_0', 'atraso_5', 'atraso_10']
 const TEST_SENDER = 'CorteCerto <onboarding@resend.dev>'
 const LIVE_URL = 'https://cortecerto.pt'
-const PRICE = '24,48 € (19,90 € + IVA)'
+/** "24,48 € (19,90 € + IVA)": the salon's own price (migration 0040: 9,90 € for an extra salon on the same account). */
+export function priceText(netCents = 1990): string {
+  const f = (c: number) => (c / 100).toFixed(2).replace('.', ',') + ' €'
+  return `${f(Math.round(netCents * 1.23))} (${f(netCents)} + IVA)`
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const day = (iso: string) => new Date(iso.length === 10 ? iso + 'T12:00:00Z' : iso).toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon', day: 'numeric', month: 'long' })
@@ -45,8 +50,8 @@ export function reminderEmail(r: ReminderClaim, appUrl: string): { subject: stri
     ? [`${doc} ${r.invoice_number} de ${euros(r.amount_cents ?? 0)}, ${r.doc_kind === 'pedido' ? 'emitido' : 'emitida'} a ${day(r.issued_on!)}, venceu a ${day(r.due_on!)} e ainda não recebemos o pagamento.`,
        'Se já pagou, ignore este email, ou responda com o comprovativo para atualizarmos.']
     : r.kind === 'gratis_0'
-      ? [`O período grátis terminou a ${day(r.trial_ends_at)}. Para continuar a usar a CorteCerto, a assinatura custa ${PRICE} por mês.`]
-      : [`O período grátis acaba a ${day(r.trial_ends_at)}. Para continuar sem interrupções, a assinatura custa ${PRICE} por mês.`]
+      ? [`O período grátis terminou a ${day(r.trial_ends_at)}. Para continuar a usar a CorteCerto, a assinatura custa ${priceText(r.price_cents ?? undefined)} por mês.`]
+      : [`O período grátis acaba a ${day(r.trial_ends_at)}. Para continuar sem interrupções, a assinatura custa ${priceText(r.price_cents ?? undefined)} por mês.`]
   if (r.lock_on) lines.push(`Sem pagamento, a conta fica só de leitura a ${day(r.lock_on)} e as marcações online ficam em pausa. Nada se perde: tudo volta assim que o pagamento chegar.`)
   const p = r.payments ?? {}
   const pay = [

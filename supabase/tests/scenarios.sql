@@ -815,4 +815,25 @@ select pg_temp.check('spa' = any(enum_range(null::salon_type)::text[]), 'spa is 
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin insert into resources (salon_id, name) values (current_setting('t.salon')::uuid, 'Intrusa'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%row-level security%' then raise; end if; end $$;
 reset role; reset request.jwt.claim.sub;
+-- 0040: several salons on one account
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select create_salon('{"slug":"barb-dois","name":"Barb Dois","type":"spa","theme":"d7","deposit_cents":0,
+  "services":[{"name":"Massagem","duration_min":60,"price_cents":4000}],"professionals":["Marta"],
+  "hours":[{"weekday":1,"opens":"09:00","closes":"18:00"}]}'::jsonb) as dois \gset
+select pg_temp.check(count(*) = 2, 'the owner sees both salons') from my_salons() where role = 'dono';
+select pg_temp.check(salon_id = :'salon', 'without a choice the first salon is used') from my_salon();
+select pg_temp.check(salon_id = :'dois', 'the chosen salon is used') from my_salon(:'dois');
+select pg_temp.check(salon_price_cents(:'salon') = 1990 and salon_price_cents(:'dois') = 990, 'the first salon pays 19,90, the extra one 9,90');
+select save_push_subscription('https://web.push.apple.com/x1', 'k', 'a', :'salon');
+select save_push_subscription('https://web.push.apple.com/x1', 'k', 'a', :'dois');
+select pg_temp.check(count(*) = 2, 'one phone gets the notifications of both salons') from push_subscriptions where endpoint = 'https://web.push.apple.com/x1';
+do $$ begin perform admin_salon_prices(); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+select pg_temp.check(salon_id = :'colega', 'someone else cannot pick a salon that is not theirs') from my_salon(:'dois');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check(extra and price_cents = 990, 'the admin sees which salons are extra') from admin_salon_prices() where salon_id = :'dois';
+reset role; reset request.jwt.claim.sub;
+update salons set subscription = 'cancelada' where id = :'salon';
+select pg_temp.check(salon_price_cents(:'dois') = 1990, 'if the first salon is cancelled, the other one pays the full price');
+update salons set subscription = 'experimental' where id = :'salon';
 \echo All database checks passed

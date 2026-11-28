@@ -47,6 +47,7 @@ const DISMISS_KEY = 'cortecerto-newclient-dismissed'
 export default function AgendaPage() {
   const [session, setSession] = useState<Session | null>()
   const [role, setRole] = useState<Role>('dono')
+  const [manySalons, setManySalons] = useState(false)
   const [salon, setSalon] = useState<Salon | null>()
   const [services, setServices] = useState<Record<string, Service>>({})
   const [pros, setPros] = useState<Record<string, Professional>>({})
@@ -88,6 +89,7 @@ export default function AgendaPage() {
       const mine = await loadMySalon(session.user.id)
       const s = mine.salon
       setRole(mine.role)
+      setManySalons(mine.all.length > 1)
       setSalon(s)
       if (!s) return
       // The terms are the owner's to accept, for the salon.
@@ -225,7 +227,7 @@ export default function AgendaPage() {
     <div className="themed" style={themeStyle(themeById(salon.theme))}><main className="page wide with-fab">
       <header className="greet">
         <div>
-          <p className="eyebrow">{salon.name} · {new Date().toLocaleDateString('pt-PT', { timeZone: tz, day: 'numeric', month: 'short' }).replace('.', '')}</p>
+          <p className="eyebrow">{manySalons ? <Link to="/mais#saloes" className="salon-switch" aria-label={`${salon.name}: mudar de salão`}>{salon.name} ▾</Link> : salon.name} · {new Date().toLocaleDateString('pt-PT', { timeZone: tz, day: 'numeric', month: 'short' }).replace('.', '')}</p>
           <h1>{greeting}<HelpLink screen="/painel" /></h1>
         </div>
         <span className="avatar">{initials(salon.name)}</span>
