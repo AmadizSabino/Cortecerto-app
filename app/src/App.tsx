@@ -20,6 +20,7 @@ import SchedulePage from './pages/SchedulePage'
 import WeekPage from './pages/WeekPage'
 import PricesPage from './pages/PricesPage'
 import RoomsPage from './pages/RoomsPage'
+import VouchersPage from './pages/VouchersPage'
 import StatsPage from './pages/StatsPage'
 import LandingPage from './pages/LandingPage'
 import { INDUSTRY_IDS } from './lib/industries'
@@ -84,6 +85,7 @@ export default function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/precos" element={<PricesPage />} />
         <Route path="/salas" element={<RoomsPage />} />
+        <Route path="/vales" element={<VouchersPage />} />
         <Route path="/estatisticas" element={<StatsPage />} />
         <Route path="/equipa" element={<TeamPage />} />
         <Route path="/acessos" element={<TeamPage />} />

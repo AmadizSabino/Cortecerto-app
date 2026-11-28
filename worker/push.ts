@@ -92,6 +92,17 @@ export function orderMessage(o: PushOrder, money: boolean): PushMessage {
   return { title: '🛍️ Nova reserva na loja', body: `${o.client_name} reservou ${what}${cash}.\n${pay}`, url: '/loja#reservas', tag: 'loja' }
 }
 
+/** A client asked for a gift voucher on the salon's page (migration 0042). Money only for the owner. */
+export interface PushVoucher {
+  salon_id: string; owner_id: string; buyer_name: string; kind: 'valor' | 'servico'; service_name: string | null; amount_cents: number; pay: 'salao' | 'mbway'
+}
+
+export function voucherMessage(v: PushVoucher, money: boolean): PushMessage {
+  const what = v.kind === 'servico' && v.service_name ? `um vale de ${v.service_name}${money ? ` (${euros(v.amount_cents)})` : ''}` : money ? `um vale de ${euros(v.amount_cents)}` : 'um vale-presente'
+  const pay = v.pay === 'mbway' ? 'Vai pagar por MB WAY: confirme em Vales-presente quando receber.' : 'Vai pagar no salão.'
+  return { title: '🎁 Pedido de vale-presente', body: `${v.buyer_name} pediu ${what}.\n${pay}`, url: '/vales', tag: 'vale' }
+}
+
 // ---------------------------------------------------------------------------- sending
 
 /** Tells everyone in the salon who switched notifications on, except the person who made the booking. */
@@ -128,6 +139,25 @@ export async function announceRequest(request: Request, env: PushEnv): Promise<R
   if (!res.ok || !keys) return new Response(null, { status: 204 })
   const msg = (await salonLabel(env, r.salon_id))(requestMessage(r))
   const sent = await Promise.all(((await res.json()) as Subscription[]).map(s => sendPush(env, keys, s, msg)))
+  return new Response(null, { status: sent.some(Boolean) ? 202 : 204 })
+}
+
+/** POST /api/notify-voucher { id }: a new gift voucher request, from the salon's page. Announced once (claim_voucher_push). */
+export async function announceVoucher(request: Request, env: PushEnv): Promise<Response> {
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return new Response(null, { status: 204 })
+  let id = ''
+  try { id = String(((await request.json()) as { id?: unknown }).id ?? '') } catch { /* bad body */ }
+  if (!UUID.test(id)) return new Response('Bad request', { status: 400 })
+  const claim = await rest(env, 'rpc/claim_voucher_push', { method: 'POST', body: JSON.stringify({ p_voucher: id }) })
+  if (!claim.ok) return new Response(null, { status: 204 })
+  const v = ((await claim.json()) as PushVoucher[])[0]
+  if (!v) return new Response(null, { status: 204 })
+  const res = await rest(env, `push_subscriptions?select=endpoint,p256dh,auth,user_id&salon_id=eq.${v.salon_id}`)
+  const keys = res.ok ? await vapidKeys(env) : null
+  if (!res.ok || !keys) return new Response(null, { status: 204 })
+  const label = await salonLabel(env, v.salon_id)
+  const sent = await Promise.all(((await res.json()) as Subscription[]).map(s => sendPush(env, keys, s, label(voucherMessage(v, s.user_id === v.owner_id)))))
   return new Response(null, { status: sent.some(Boolean) ? 202 : 204 })
 }
 
