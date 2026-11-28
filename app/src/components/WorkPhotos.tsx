@@ -54,7 +54,7 @@ export default function WorkPhotos({ salonId, role, booking, phoneKey, styleName
         Tire a foto do antes ao começar e a do depois no fim. Ficam na ficha do cliente, só a equipa as vê. Não é IA: é o seu trabalho.
       </p>}
       {missing
-        ? <p className="muted small">As fotos reais ficam disponíveis depois de atualizar a base de dados (migração 0040).</p>
+        ? <p className="muted small">As fotos reais ficam disponíveis depois de atualizar a base de dados (migração 0041).</p>
         : booking
           ? <Pair salonId={salonId} role={role} w={rows[0]} urls={urls} styleName={styleName} bookingId={booking.id} onChange={put} onDelete={drop} />
           : rows.map(w => <Pair key={w.id} salonId={salonId} role={role} w={w} urls={urls} onChange={put} onDelete={drop} dated />)}

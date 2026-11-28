@@ -5,7 +5,7 @@ import { euros, supabase } from '../lib/supabase'
 import { billingState, lockState, type BillingFields } from '../lib/billing'
 import { addDaysIso, BUCKET, DUE_DAYS, invoicePath, listInvoices, openInvoice, parseAmount, type Invoice } from '../lib/invoices'
 import { PLAN } from '../lib/plan'
-import { health, since, HEALTH_LABEL, HEALTH_TAG, type AdminSalonRow, type Dashboard } from '../lib/adminStats'
+import { extraSalonIds, health, since, HEALTH_LABEL, HEALTH_TAG, type AdminSalonRow, type Dashboard } from '../lib/adminStats'
 import { AdminOverview, AdminSystem, SalonFacts } from './admin/AdminDashboard'
 import { AdminMoney, MarkPaid } from './admin/AdminMoney'
 import { AuditLog, BillingDetails, DemoAndHeard, SalonNotes } from './admin/SalonExtras'
@@ -75,6 +75,7 @@ export default function AdminPage() {
 
   const demoIds = new Set(salons.filter(s => s.is_demo).map(s => s.id))
   const rows = new Map<string, AdminSalonRow>((dash?.salons ?? []).map(r => [r.id, r]))
+  const extra = extraSalonIds(dash?.salons ?? []) // migration 0040: 9,90 € salons
   const counts = salons.reduce<Record<string, number>>((c, s) => { const k = billingState(s).kind; c[k] = (c[k] ?? 0) + 1; return c }, {})
   const matches = (s: AdminSalon) => {
     const k = billingState(s).kind, r = rows.get(s.id)
@@ -149,6 +150,7 @@ export default function AdminPage() {
                 {r && <small className="muted">Login {since(r.last_sign_in_at)} · {r.bookings_30d} {r.bookings_30d === 1 ? 'marcação' : 'marcações'} em 30 d{r.bookings_30d > 0 && ` · ${Math.round(100 * r.online_30d / r.bookings_30d)}% online`}</small>}</span>
               <span className="tags">
               {s.is_demo && <span className="tag cancelada">Demo</span>}
+              {extra.has(s.id) && <span className="tag pendente" title="O dono tem outro salão: 9,90 € + IVA">Salão extra</span>}
               {h && <span className={`tag ${HEALTH_TAG[h.level]}`}>{HEALTH_LABEL[h.level]}</span>}
               <span className={`tag ${b.kind === 'ativa' ? 'concluida' : b.kind === 'em_atraso' || b.kind === 'terminou' ? 'faltou' : 'pendente'}`}>
                 {locked ? 'Bloqueada' : KIND_LABEL[b.kind]}{!locked && b.kind === 'experimental' && ` · ${b.daysLeft} d`}

@@ -18,6 +18,8 @@ export default function BillingPage() {
   const [role, setRole] = useState<Role>('dono')
   const [invoices, setInvoices] = useState<Invoice[] | null>()
   const [openError, setOpenError] = useState('')
+  // This salon's price (migration 0040): 9,90 € when the account has an older salon. Before 0040: the plan price.
+  const [price, setPrice] = useState(PLAN.priceCents)
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => {
@@ -25,6 +27,7 @@ export default function BillingPage() {
     loadMySalon(session.user.id).then(r => {
       setRole(r.role); setSalon(r.salon)
       if (r.salon && r.role === 'dono') listInvoices(r.salon.id).then(setInvoices)
+      if (r.salon) supabase.rpc('salon_price_cents', { p_salon: r.salon.id }).then(({ data, error }) => { if (!error && typeof data === 'number') setPrice(data) })
     })
   }, [session])
 
@@ -51,7 +54,8 @@ export default function BillingPage() {
         <strong>{status}</strong>
         {b.kind === 'experimental' && salon.trial_ends_at && <p className="muted">Até {fmt(salon.trial_ends_at)}. Até lá pode usar tudo, sem pagar nada.</p>}
         {b.kind === 'ativa' && b.until && <p className="muted">Pago até {fmt(b.until)}.</p>}
-        <p>{PLAN.name}: {euros(PLAN.priceCents)} + IVA por mês ({euros(Math.round(PLAN.priceCents * (1 + PLAN.vatRate)))} com IVA), com tudo incluído e sem limites de marcações, clientes ou profissionais.</p>
+        <p>{PLAN.name}: {euros(price)} + IVA por mês ({euros(Math.round(price * (1 + PLAN.vatRate)))} com IVA), com tudo incluído e sem limites de marcações, clientes ou profissionais.</p>
+        {price < PLAN.priceCents && <p className="small muted">É o preço de um salão extra: esta conta tem outro salão a {euros(PLAN.priceCents)} + IVA.</p>}
       </section>
       <section className="card">
         <strong>Como pagar</strong>

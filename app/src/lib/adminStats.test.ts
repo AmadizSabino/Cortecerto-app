@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { attention, funnel, health, kpis, setupPct, weeklySignups, type AdminSalonRow } from './adminStats'
+import { attention, extraSalonIds, funnel, health, kpis, setupPct, weeklySignups, type AdminSalonRow } from './adminStats'
 
 const now = new Date('2026-11-23T12:00:00Z')
 const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString()
@@ -62,4 +62,13 @@ it('counts sign-ups per week', () => {
   expect(w[w.length - 1]).toEqual({ week: '2026-11-23', count: 1 })
   expect(w[w.length - 2]).toEqual({ week: '2026-11-16', count: 1 })
   expect(w.reduce((t, x) => t + x.count, 0)).toBe(2)
+})
+
+it('an owner\'s second salon is an extra salon at 9,90 € (migration 0040)', () => {
+  const first = salon({ id: 'a', created_at: ago(40) })
+  const second = salon({ id: 'b', created_at: ago(5) })
+  const other = salon({ id: 'c', created_at: ago(3), owner_email: 'outro@x.pt' })
+  expect([...extraSalonIds([first, second, other])]).toEqual(['b'])
+  expect(kpis([first, second, other], now).mrrCents).toBe(1990 + 990 + 1990)
+  expect([...extraSalonIds([{ ...first, subscription: 'cancelada' }, second])]).toEqual([])
 })

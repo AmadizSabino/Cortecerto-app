@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { b64url, b64urlDecode, bookingMessage, encryptPayload, vapidJwt, type PushBooking } from '../../../worker/push'
+import { b64url, b64urlDecode, bookingMessage, encryptPayload, vapidJwt, withSalon, type PushBooking } from '../../../worker/push'
+import { priceText } from '../../../worker/reminders'
 
 const enc = new TextEncoder()
 const concat = (...p: Uint8Array[]) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length } return o }
@@ -97,5 +98,17 @@ describe('shop reservation notification (migration 0032)', () => {
     expect(orderMessage(o, true).body).toBe('Tiago reservou 2 × Pomada mate · 30,00 €.\nVai pagar por MB WAY: confirme quando receber.')
     expect(orderMessage({ ...o, qty: 1, pay: 'salao' }, false).body).toBe('Tiago reservou Pomada mate.\nPaga no salão quando levantar.')
     expect(orderMessage(o, false).url).toBe('/loja#reservas')
+  })
+})
+
+describe('several salons (migration 0040)', () => {
+  it('a notification opens its own salon and names it when the owner has several', () => {
+    const m = { title: 'Nova marcação', body: 'x', url: '/painel#pedidos', tag: 't' }
+    expect(withSalon(m, 'abc', null)).toEqual({ ...m, url: '/painel?salao=abc#pedidos' })
+    expect(withSalon({ ...m, url: '/loja' }, 'abc', 'Barba Dois').title).toBe('Nova marcação · Barba Dois')
+  })
+  it('reminder emails say the salon\'s own price', () => {
+    expect(priceText()).toBe('24,48 € (19,90 € + IVA)')
+    expect(priceText(990)).toBe('12,18 € (9,90 € + IVA)')
   })
 })

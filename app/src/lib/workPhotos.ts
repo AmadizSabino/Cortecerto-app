@@ -4,7 +4,7 @@ import { BUCKET as PUBLIC_BUCKET, removeMedia, shrink } from './brand'
 export const hasCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 /**
- * Real photos of the work (migration 0040), not the AI simulation: the professional takes the "antes"
+ * Real photos of the work (migration 0041), not the AI simulation: the professional takes the "antes"
  * before starting and the "depois" at the end. They stay private on the client's card (bucket
  * "work-photos"); a manager can show a pair on the salon page once the client agreed.
  */

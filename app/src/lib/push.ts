@@ -1,3 +1,4 @@
+import { chosenSalonId } from './mySalon'
 import { supabase } from './supabase'
 
 /**
@@ -22,7 +23,14 @@ export async function pushState(): Promise<PushState> {
   if (Notification.permission === 'denied') return 'bloqueado'
   const reg = await navigator.serviceWorker.getRegistration()
   const sub = await reg?.pushManager.getSubscription()
-  return sub && Notification.permission === 'granted' ? 'ligado' : 'desligado'
+  if (!sub || Notification.permission !== 'granted') return 'desligado'
+  // With several salons (migration 0040) this device may be on for another salon only.
+  const salon = chosenSalonId()
+  if (salon) {
+    const { data, error } = await supabase.from('push_subscriptions').select('salon_id').eq('endpoint', sub.endpoint)
+    if (!error && data && data.length && !data.some(r => r.salon_id === salon)) return 'desligado'
+  }
+  return 'ligado'
 }
 
 function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
@@ -45,7 +53,11 @@ export async function turnOn(): Promise<PushState | string> {
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) })
     const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
-    const { error } = await supabase.rpc('save_push_subscription', { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth })
+    const args = { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth }
+    // For the salon chosen in the panel (migration 0040); before 0040 the function has no p_salon.
+    const salon = chosenSalonId()
+    let { error } = await supabase.rpc('save_push_subscription', salon ? { ...args, p_salon: salon } : args)
+    if (error && salon) ({ error } = await supabase.rpc('save_push_subscription', args))
     if (error) { await sub.unsubscribe(); return 'Não foi possível guardar. Tente de novo.' }
     return 'ligado'
   } catch {

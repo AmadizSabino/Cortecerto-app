@@ -33,6 +33,16 @@ export const SCREEN_LABEL: Record<string, string> = {
 export const HELP: HelpTopic[] = [
   // Começar
   {
+    id: 'varios-saloes', group: 'Gestão do salão', title: 'Ter mais do que um salão na mesma conta', screen: '/mais', need: 'assinatura', words: 'outro salão segundo loja filial mudar trocar conta vários',
+    steps: [
+      'Abra Mais e toque em "Acrescentar outro salão".',
+      'Preencha os 4 passos como fez no primeiro: nome, link, serviços, equipa e horário.',
+      'O novo salão abre logo. Tem link, agenda, equipa, clientes e definições próprios.',
+      'Para mudar de salão, toque no nome do salão no topo de Hoje, ou vá a Mais > Os seus salões.',
+    ],
+    tip: 'Cada salão extra custa 9,90 € + IVA por mês depois dos 30 dias grátis. Os avisos no telemóvel ligam-se em cada salão.',
+  },
+  {
     id: 'salas', group: 'Gestão do salão', title: 'Cabines, salas e máquinas partilhadas', screen: '/salas', need: 'salas', words: 'sala cabine equipamento máquina laser marquesa recurso sobreposição',
     steps: [
       'Abra Mais > Salas e equipamentos.',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import { euros, supabase } from '../lib/supabase'
 import { track } from '../lib/track'
 import { HEARD, type Heard } from '../lib/growth'
 import ThemePicker from '../ThemePicker'
@@ -12,6 +12,8 @@ import { parseEuros, slugify, SUGGESTED_SERVICES, WEEKDAYS, type SalonType } fro
 import BusinessProfile, { type Profile } from '../components/BusinessProfile'
 import { clearInvite, savedInvite } from '../lib/referral'
 import { industryById, savedSector } from '../lib/industries'
+import { chooseSalon } from '../lib/mySalon'
+import { PLAN } from '../lib/plan'
 
 interface ServiceRow { name: string; duration: string; price: string }
 interface DayRow { open: boolean; opens: string; closes: string }
@@ -19,6 +21,7 @@ interface DayRow { open: boolean; opens: string; closes: string }
 const ERRORS: Record<string, string> = {
   slug_ocupado: 'Esse link já está a ser usado por outro salão. Escolha outro.',
   ja_tem_salao: 'Esta conta já tem um salão.',
+  limite_saloes: 'Esta conta já tem 10 salões, o máximo. Fale connosco se precisar de mais.',
 }
 
 const toRows = (t: SalonType): ServiceRow[] =>
@@ -50,6 +53,8 @@ export default function OnboardingPage() {
   const [heardDetail, setHeardDetail] = useState('')
   // Invited by another salon (?convite=, migration 0034): who, to show it and record it after sign-up.
   const [invite] = useState(() => savedInvite())
+  // ?novo=1 from Mais > Os seus salões: an owner adding another salon to the same account (migration 0040).
+  const [another] = useState(() => new URLSearchParams(location.search).has('novo'))
   const [inviter, setInviter] = useState<string | null>(null)
   useEffect(() => {
     if (!invite) return
@@ -112,6 +117,8 @@ export default function OnboardingPage() {
       return
     }
     track('salao_criado', { page: 'registo', salon: typeof salonId === 'string' ? salonId : null })
+    // An owner adding another salon (migration 0040) goes straight to the new one.
+    if (typeof salonId === 'string') chooseSalon(salonId)
     // The rest of the business profile (migration 0022). Best effort: the salon can change it in Definições.
     if (salonId) await supabase.from('salons').update({ areas: [...new Set([profile.type, ...profile.areas])], booking_mode: profile.booking_mode, work_place: profile.work_place }).eq('id', salonId)
     // How they heard (migration 0028). Best effort, like the profile above.
@@ -132,7 +139,8 @@ export default function OnboardingPage() {
       <p className="muted">Passo {step} de 4</p>
       <form onSubmit={next}>
         {step === 1 && <>
-          <h1>O seu salão</h1>
+          <h1>{another ? 'Mais um salão' : 'O seu salão'}</h1>
+          {another && <p className="card soft small">Este salão fica na mesma conta, com link, agenda, equipa e clientes próprios. Muda de um para o outro em Mais › Os seus salões. Tem {PLAN.trialDays} dias grátis e depois custa {euros(PLAN.extraPriceCents)} + IVA por mês.</p>}
           {inviter && <p className="card soft small invite-note">🎁 <b>{inviter}</b> convidou-o para a CorteCerto. Quando pagar o primeiro mês, ganham os dois um mês grátis.</p>}
           <BusinessProfile value={profile} onChange={changeProfile} onMainChange={pickType} />
           <label>Nome do salão

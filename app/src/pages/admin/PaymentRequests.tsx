@@ -20,6 +20,14 @@ export function PaymentRequests({ payments, onSent }: { payments: Payments; onSe
   const [due, setDue] = useState<RequestSalon[] | null>()
   const [net, setNet] = useState<Record<string, string>>({})
   const [state, setState] = useState<Record<string, string>>({})
+  // Each salon's price (migration 0040: 9,90 € for an extra salon on the same account).
+  const [prices, setPrices] = useState<Record<string, number>>({})
+  useEffect(() => {
+    supabase.rpc('admin_salon_prices').then(({ data, error }) => {
+      if (!error) setPrices(Object.fromEntries(((data ?? []) as { salon_id: string; price_cents: number }[]).map(r => [r.salon_id, r.price_cents])))
+    })
+  }, [])
+  const defaultNet = (id: string) => prices[id] ?? PLAN.priceCents
 
   async function load(m = month) {
     const { data, error } = await supabase.rpc('admin_payment_requests_due', { p_month: m })
@@ -27,7 +35,7 @@ export function PaymentRequests({ payments, onSent }: { payments: Payments; onSe
   }
   useEffect(() => { load(month) }, [month]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const netCents = (s: RequestSalon) => { const v = parseAmount(net[s.salon_id] ?? netText(PLAN.priceCents)); return isNaN(v) ? NaN : v }
+  const netCents = (s: RequestSalon) => { const v = parseAmount(net[s.salon_id] ?? netText(defaultNet(s.salon_id))); return isNaN(v) ? NaN : v }
   const pdfInput = (s: RequestSalon, number: string) => {
     const issuedOn = today()
     return { number, issuedOn, dueOn: addDaysIso(issuedOn, DUE_DAYS), period: coveredPeriod(s)?.label ?? monthLabel(month), netCents: netCents(s), salon: s, payments }
@@ -85,7 +93,7 @@ export function PaymentRequests({ payments, onSent }: { payments: Payments; onSe
                 <span><b>{s.salon_name}</b><small className="muted"> · {coveredPeriod(s)?.label ?? ''} · {s.billing_email || s.owner_email}{!s.nif && ' · sem NIF'}</small></span>
               </div>
               <div className="row" style={{ alignItems: 'flex-end' }}>
-                <label className="grow">Valor sem IVA (€)<input inputMode="decimal" value={net[s.salon_id] ?? netText(PLAN.priceCents)} onChange={e => setNet({ ...net, [s.salon_id]: e.target.value })} /></label>
+                <label className="grow">Valor sem IVA (€)<input inputMode="decimal" value={net[s.salon_id] ?? netText(defaultNet(s.salon_id))} onChange={e => setNet({ ...net, [s.salon_id]: e.target.value })} /></label>
                 <span className="muted small">{isNaN(cents) ? '—' : `Total ${euros(amounts(cents).total)}`}</span>
                 <button className="link" onClick={() => preview(s)}>Ver PDF</button>
                 <button className="btn-inline small-btn" disabled={st === 'a_enviar'} onClick={() => send(s)}>{st === 'a_enviar' ? 'A enviar…' : 'Enviar'}</button>

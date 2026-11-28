@@ -168,7 +168,7 @@ export default function BookingPage() {
       const code = new URLSearchParams(location.search).get('promo')
       if (code) supabase.from('promotions').select('*').eq('salon_id', s.id).eq('code', code).eq('active', true).maybeSingle()
         .then(({ data, error }) => { if (!error && data) setPromo(data as Promo) })
-      loadGallery(s.id).then(g => setPhotos(g.photos)) // migrations 0019 and 0040 (real before/after pairs)
+      loadGallery(s.id).then(g => setPhotos(g.photos)) // migrations 0019 and 0041 (real before/after pairs)
       supabase.from('products').select('*').eq('salon_id', s.id).eq('active', true).order('position').order('created_at')
         .then(({ data, error }) => { if (!error) setProducts((data ?? []) as Product[]) }) // migration 0032
       supabase.rpc('product_stock_left', { p_salon: s.id })

@@ -51,11 +51,11 @@ export async function removeMedia(paths: (string | null | undefined)[]) {
 
 export interface Photo {
   id: string; path: string; caption: string | null; position: number; package_id?: string | null
-  /** A real before/after pair (migration 0040): path is the "depois", this the "antes". */
+  /** A real before/after pair (migration 0041): path is the "depois", this the "antes". */
   before_path?: string | null
 }
 
-/** The salon's gallery, pairs included. Works before migration 0040 too (no pairs then). */
+/** The salon's gallery, pairs included. Works before migration 0041 too (no pairs then). */
 export async function loadGallery(salonId: string): Promise<{ photos: Photo[]; missing: boolean }> {
   const q = (cols: string) => supabase.from('salon_photos').select(cols).eq('salon_id', salonId).order('position').order('created_at')
   let r = await q('id,path,caption,position,before_path')
