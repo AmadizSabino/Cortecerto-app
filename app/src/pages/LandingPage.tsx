@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { EXAMPLE_SLUG, PLAN } from '../lib/plan'
@@ -275,35 +275,36 @@ function AiTabs({ styles }: { styles: boolean }) {
   </>
 }
 
-/** "Ver para:" on every page: switch to another kind of business at any time (nothing is saved to an account). */
-function SectorSwitch({ current }: { current?: IndustryId }) {
-  const nav = useNavigate()
-  return (
-    <label className="lp-switch">
-      <span>Ver para</span>
-      <select value={current ?? ''} onChange={e => { const id = e.target.value as IndustryId | ''; if (id) saveSector(id); nav(id ? industryPath(id) : '/'); window.scrollTo(0, 0) }}>
-        <option value="">Todos os negócios</option>
-        {INDUSTRIES.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
-      </select>
-    </label>
-  )
-}
+/** Short chip names where the full one is long. */
+const SHORT: Partial<Record<IndustryId, string>> = { sobrancelhas: 'Sobrancelhas', 'varios-servicos': 'Vários serviços' }
 
-/** Home page: "Que tipo de negócio tem?", one photo card per sector page. */
-function SectorPicker() {
+/**
+ * The business-type bar under the menu, on every page: floating photo cards, one tap to the page of
+ * that kind of business (Francisco, 2026-11-28: "more prominent and easy to select"). Phones scroll it sideways.
+ */
+function SectorBar({ current }: { current?: IndustryId }) {
+  // Phones: the row scrolls sideways, so bring the current sector into view.
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const ul = list.current, sel = ul?.querySelector<HTMLElement>('.sel')
+    if (ul && sel && ul.scrollWidth > ul.clientWidth) ul.scrollLeft = sel.parentElement!.offsetLeft - ul.offsetLeft - 16
+  }, [current])
   return (
-    <section className="lp-pick" id="negocio" aria-labelledby="lp-pick-title">
-      <h2 id="lp-pick-title">Que tipo de negócio tem?</h2>
-      <p className="lp-sub">Escolha o seu e veja a CorteCerto como a vai usar.</p>
-      <ul>{INDUSTRIES.map(i => (
-        <li key={i.id} className={i.id === 'varios-servicos' ? 'wide' : ''}>
-          <Link to={industryPath(i.id)} onClick={() => { saveSector(i.id); track('setor', { page: 'site', detail: i.id }); window.scrollTo(0, 0) }}>
-            <img src={`/setores/${i.id}-sm.webp`} alt="" width={480} height={600} loading="lazy" decoding="async" />
-            <span>{i.name}<Icon name="chevronRight" size={18} /></span>
-          </Link>
-        </li>
-      ))}</ul>
-    </section>
+    <nav className={`lp-sbar${current ? ' on-sector' : ''}`} id="negocio" aria-label="Escolha o seu tipo de negócio">
+      <p className="lp-sbar-q">{current ? 'Ver para outro negócio' : <>Que tipo de negócio tem? <b>Toque no seu.</b></>}</p>
+      <ul ref={list}>
+        {current && <li><Link to="/" className="lp-scard all" onClick={() => window.scrollTo(0, 0)}><span className="lp-scard-ico"><Icon name="menu" size={20} /></span>Todos</Link></li>}
+        {INDUSTRIES.map((i, n) => (
+          <li key={i.id} style={{ '--d': `${n * 0.35}s` } as React.CSSProperties}>
+            <Link to={industryPath(i.id)} className={`lp-scard${i.id === current ? ' sel' : ''}`} aria-current={i.id === current ? 'page' : undefined}
+              onClick={() => { saveSector(i.id); if (!current) track('setor', { page: 'site', detail: i.id }); window.scrollTo(0, 0) }}>
+              <img src={`/setores/${i.id}-xs.webp`} alt="" width={240} height={180} decoding="async" />
+              {SHORT[i.id] ?? i.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 
@@ -379,11 +380,12 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         </div>
       </header>
 
+      <SectorBar current={ind?.id} />
+
       <section className="lp-hero">
         {/* Atmosphere photo (AI-generated). Home: public/landing/hero-salao.webp; sectors: public/setores/<id>.webp */}
         <div className="lp-photo" aria-hidden="true" style={ind ? { backgroundImage: `url(/setores/${ind.id}.webp)` } : undefined} />
         <div className="lp-hero-copy">
-          <SectorSwitch current={ind?.id} />
           <p className="lp-pill"><span className="lp-flag" aria-hidden="true" />{ind ? ind.pill : 'Feito em Portugal'} · {PLAN.trialDays} dias grátis</p>
           {ind
             ? <h1>{ind.title[0]} <span>{ind.title[1]}</span></h1>
@@ -408,7 +410,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         </div>
       </section>
 
-      {ind ? <SectorPains ind={ind} /> : <SectorPicker />}
+      {ind && <SectorPains ind={ind} />}
 
       <section className="lp-section lp-demo-try" id="experimentar">
         <div className="lp-head">

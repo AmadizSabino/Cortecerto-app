@@ -31,7 +31,7 @@ describe('sector pages', () => {
     const types = SALON_TYPES.map(t => t.id as string)
     for (const i of INDUSTRIES) {
       expect(existsSync(resolve(__dirname, `../../public/setores/${i.id}.webp`)), i.id).toBe(true)
-      expect(existsSync(resolve(__dirname, `../../public/setores/${i.id}-sm.webp`)), i.id).toBe(true)
+      expect(existsSync(resolve(__dirname, `../../public/setores/${i.id}-xs.webp`)), i.id).toBe(true)
       if (i.type) expect(types).toContain(i.type)
       for (const a of i.areas) expect(types).toContain(a)
       expect(i.pains).toHaveLength(3)
