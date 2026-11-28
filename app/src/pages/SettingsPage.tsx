@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase, type Salon } from '../lib/supabase'
 import BusinessProfile, { type Profile } from '../components/BusinessProfile'
 import type { SalonType } from '../lib/onboarding'
-import { parseEuros, WEEKDAYS } from '../lib/onboarding'
+import { parseEuros, PLACE_WORDS, placeWord, WEEKDAYS } from '../lib/onboarding'
 import ThemePicker from '../ThemePicker'
 import { themeById, themeStyle } from '../lib/themes'
 import { CHANGE_OPTIONS } from '../lib/clientChanges'
@@ -13,7 +13,7 @@ import { loadMySalon } from '../lib/mySalon'
 import HelpLink from '../HelpLink'
 import PushToggle from '../components/PushToggle'
 
-interface SvcRow { id?: string; name: string; duration: string; price: string; active: boolean; packagesOnly?: boolean }
+interface SvcRow { id?: string; name: string; duration: string; price: string; active: boolean; packagesOnly?: boolean; gap?: string }
 interface DayRow { open: boolean; opens: string; closes: string }
 
 const centsToText = (c: number) => (c / 100).toFixed(2).replace('.', ',')
@@ -22,7 +22,7 @@ export default function SettingsPage() {
   const [session, setSession] = useState<Session | null>()
   const [salon, setSalon] = useState<Salon | null>()
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [info, setInfo] = useState({ name: '', whatsapp: '', mbway: '', deposit: '0', theme: '', change: '2', address: '', news: '', review: '' })
+  const [info, setInfo] = useState({ name: '', whatsapp: '', mbway: '', deposit: '0', theme: '', change: '2', address: '', news: '', review: '', place: '' })
   const [allThemes, setAllThemes] = useState(false)
   const [services, setServices] = useState<SvcRow[]>([])
   const [days, setDays] = useState<DayRow[]>([])
@@ -41,12 +41,12 @@ export default function SettingsPage() {
     setSalon(s)
     if (!s || mine.role !== 'dono') return
     setProfile(s.areas ? { type: s.type as SalonType, areas: s.areas, booking_mode: s.booking_mode ?? 'ambos', work_place: s.work_place ?? 'salao' } : null)
-    setInfo({ name: s.name, whatsapp: s.whatsapp ?? '', mbway: s.mbway_number ?? '', deposit: centsToText(s.deposit_cents), theme: s.theme, change: s.client_change_hours == null ? '' : String(s.client_change_hours), address: s.address ?? '', news: s.news ?? '', review: s.google_review_url ?? '' })
+    setInfo({ name: s.name, whatsapp: s.whatsapp ?? '', mbway: s.mbway_number ?? '', deposit: centsToText(s.deposit_cents), theme: s.theme, change: s.client_change_hours == null ? '' : String(s.client_change_hours), address: s.address ?? '', news: s.news ?? '', review: s.google_review_url ?? '', place: s.place_word ?? '' })
     const [sv, hr] = await Promise.all([
       supabase.from('services').select('*').eq('salon_id', s.id).order('name'),
       supabase.from('opening_hours').select('weekday,opens,closes').eq('salon_id', s.id),
     ])
-    setServices((sv.data ?? []).map(x => ({ id: x.id, name: x.name, duration: String(x.duration_min), price: centsToText(x.price_cents), active: x.active, packagesOnly: x.packages_only })))
+    setServices((sv.data ?? []).map(x => ({ id: x.id, name: x.name, duration: String(x.duration_min), price: centsToText(x.price_cents), active: x.active, packagesOnly: x.packages_only, gap: x.gap_min === undefined ? undefined : String(x.gap_min) })))
     setDays(WEEKDAYS.map((_, i) => {
       const h = (hr.data ?? []).find(x => x.weekday === i)
       return h ? { open: true, opens: h.opens.slice(0, 5), closes: h.closes.slice(0, 5) } : { open: false, opens: '09:00', closes: '19:00' }
@@ -70,6 +70,7 @@ export default function SettingsPage() {
     const svc = services.filter(s => s.name.trim())
     if (!svc.some(s => s.active)) return 'Mantenha pelo menos um serviço ativo.'
     if (svc.some(s => isNaN(parseEuros(s.price)) || !(Number(s.duration) >= 5))) return 'Verifique o preço e a duração (mínimo 5 min) de cada serviço.'
+    if (svc.some(s => s.gap !== undefined && !(Number(s.gap) >= 0 && Number(s.gap) <= 120))) return 'O intervalo depois de cada serviço vai de 0 a 120 minutos.'
     if (days.some(d => d.open && d.closes <= d.opens)) return 'A hora de fecho tem de ser depois da abertura.'
     return ''
   }
@@ -96,11 +97,13 @@ export default function SettingsPage() {
         // Profile shown on the booking page (migration 0016); skipped if the columns aren't there yet.
         ...('address' in s ? { address: info.address.trim() || null, news: info.news.trim() || null, google_review_url: info.review.trim() || null } : {}),
         // Business profile (migration 0022).
+        // The word for the place of work (migration 0039).
+        ...('place_word' in s ? { place_word: info.place || null } : {}),
         ...(profile ? { type: profile.type, areas: [...new Set([profile.type, ...profile.areas])], booking_mode: profile.booking_mode, work_place: profile.work_place } : {}),
       }).eq('id', s.id).select('id'),
       // Services are switched off rather than deleted, so past bookings keep their history.
       ...services.filter(x => x.name.trim()).map(x => {
-        const row = { salon_id: s.id, name: x.name.trim(), duration_min: Number(x.duration), price_cents: parseEuros(x.price), active: x.active, ...(x.packagesOnly !== undefined ? { packages_only: x.packagesOnly } : {}) }
+        const row = { salon_id: s.id, name: x.name.trim(), duration_min: Number(x.duration), price_cents: parseEuros(x.price), active: x.active, ...(x.packagesOnly !== undefined ? { packages_only: x.packagesOnly } : {}), ...(x.gap !== undefined ? { gap_min: Number(x.gap) || 0 } : {}) }
         return x.id ? supabase.from('services').update(row).eq('id', x.id) : supabase.from('services').insert(row)
       }),
     ])
@@ -146,6 +149,15 @@ export default function SettingsPage() {
         <h2>Perfil do negócio</h2>
         <p className="muted small">Define o que a app lhe mostra: estilos, serviços sugeridos, fila de espera, visitas ao domicílio e ideias de posts.</p>
         <BusinessProfile value={profile} onChange={setProfile} />
+        {'place_word' in salon! && (
+          <label>Como chama ao lugar onde atende?
+            <select value={info.place} onChange={e => setInfo({ ...info, place: e.target.value })}>
+              <option value="">{placeWord({ type: profile.type })} (o habitual para o seu tipo)</option>
+              {PLACE_WORDS.map(w => <option key={w} value={w}>{w}</option>)}
+            </select>
+          </label>
+        )}
+        <p className="muted small"><Link to="/salas">Salas e equipamentos</Link>: cabines, salas ou máquinas que só dão para uma marcação de cada vez.</p>
       </>}
 
       <h2>Estilo da página</h2>
@@ -158,16 +170,18 @@ export default function SettingsPage() {
 
       <h2>Serviços e preços</h2>
       <p className="muted"><Link to="/precos">Preços e durações diferentes por profissional</Link></p>
+      {services.some(x => x.gap !== undefined) && <p className="muted small">"Intervalo" são minutos livres depois de cada marcação desse serviço, por exemplo para mudar a marquesa ou limpar a cabine. Os clientes não conseguem marcar nesse tempo.</p>}
       {services.map((s, i) => (
-        <div key={s.id ?? 'new' + i} className={s.active ? 'card svc-row' : 'card svc-row off'}>
+        <div key={s.id ?? 'new' + i} className={`card svc-row${s.gap !== undefined ? ' svc-gap' : ''}${s.active ? '' : ' off'}`}>
           <input aria-label="Serviço" placeholder="Serviço" value={s.name} onChange={e => setSvc(i, { name: e.target.value })} />
           <label>Min<input inputMode="numeric" value={s.duration} onChange={e => setSvc(i, { duration: e.target.value })} /></label>
           <label>€<input inputMode="decimal" value={s.price} onChange={e => setSvc(i, { price: e.target.value })} /></label>
+          {s.gap !== undefined && <label title="Minutos livres depois de cada marcação deste serviço, para arrumar ou preparar">Intervalo<input inputMode="numeric" value={s.gap} onChange={e => setSvc(i, { gap: e.target.value.replace(/\D/g, '') })} /></label>}
           <label className="check"><input type="checkbox" checked={s.active} onChange={e => setSvc(i, { active: e.target.checked })} />Ativo</label>
           {s.packagesOnly !== undefined && <label className="check svc-pack-only"><input type="checkbox" checked={s.packagesOnly} onChange={e => setSvc(i, { packagesOnly: e.target.checked })} />Só em pacotes (não aparece sozinho na página de marcação)</label>}
         </div>
       ))}
-      <button type="button" onClick={() => setServices(r => [...r, { name: '', duration: '30', price: '', active: true, packagesOnly: r.some(x => x.packagesOnly !== undefined) ? false : undefined }])}>+ Adicionar serviço</button>
+      <button type="button" onClick={() => setServices(r => [...r, { name: '', duration: '30', price: '', active: true, packagesOnly: r.some(x => x.packagesOnly !== undefined) ? false : undefined, gap: r.some(x => x.gap !== undefined) ? '0' : undefined }])}>+ Adicionar serviço</button>
 
       <h2>Equipa</h2>
       <p className="muted">Profissionais, comissões e acessos ao painel estão em <Link to="/equipa">Mais &gt; Equipa</Link>.</p>

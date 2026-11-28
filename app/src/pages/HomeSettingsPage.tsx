@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { placeWord } from '../lib/onboarding'
 import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { euros, supabase, type Salon } from '../lib/supabase'
@@ -152,7 +153,7 @@ export default function HomeSettingsPage() {
         <h2>Regras</h2>
         <label>Pedido mínimo em serviços (€)<input inputMode="decimal" value={settings.min} onChange={e => setSettings({ ...settings, min: e.target.value })} /></label>
         <label className="check"><input type="checkbox" checked={settings.deposit} onChange={e => setSettings({ ...settings, deposit: e.target.checked })} />Pedir sempre o sinal ({euros(salon.deposit_cents)}) nas visitas ao domicílio</label>
-        {salon.deposit_cents === 0 && <p className="muted small">O sinal do salão está a 0 €. Mude-o em <Link to="/definicoes">Definições</Link>: uma falta em casa do cliente custa mais do que uma cadeira vazia.</p>}
+        {salon.deposit_cents === 0 && <p className="muted small">O sinal do salão está a 0 €. Mude-o em <Link to="/definicoes">Definições</Link>: uma falta em casa do cliente custa mais do que {placeWord(salon) === 'lugar' ? 'um lugar vazio' : `uma ${placeWord(salon)} vazia`}.</p>}
 
         <h2>Serviços que faz ao domicílio</h2>
         {services.map((x, i) => <label key={x.id} className="check"><input type="checkbox" checked={x.at_home} onChange={e => setServices(ss => ss.map((y, j) => j === i ? { ...y, at_home: e.target.checked } : y))} />{x.name}</label>)}

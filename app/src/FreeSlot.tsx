@@ -8,6 +8,7 @@ import { publicOrigin } from './lib/publicOrigin'
 
 const ERRORS: Record<string, string> = {
   horario_ocupado: 'Esse horário já voltou a estar ocupado.',
+  sala_ocupada: 'A sala ou o equipamento desse serviço já está ocupado a essa hora. Escolha outra hora.',
   horario_passado: 'Essa vaga já passou.',
   sem_permissao: 'O seu acesso não permite oferecer vagas.',
 }

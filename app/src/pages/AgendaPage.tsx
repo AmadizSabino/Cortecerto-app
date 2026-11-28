@@ -177,6 +177,7 @@ export default function AgendaPage() {
     if (error || !data?.length) {
       setActionError(isLockedError(error) ? LOCKED_MESSAGE : error?.message.includes('no_overlap')
         ? 'Não foi possível: esse profissional já tem outra marcação a essa hora.'
+        : error?.message.includes('sala_ocupada') ? 'Não foi possível: a sala ou o equipamento deste serviço já está ocupado a essa hora.'
         : 'Não foi possível guardar a alteração. Verifique a ligação e tente de novo.')
       return
     }

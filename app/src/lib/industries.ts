@@ -154,7 +154,7 @@ export const INDUSTRIES: Industry[] = [
     ],
     sample: ['Estética Bela', 'Rita', 'Limpeza de pele'], demo: 'Estética', calc: { perWeek: 2, avg: 35 }, styles: false,
     faq: [
-      ['Tenho cabines e equipamentos. A agenda sabe?', 'Hoje a agenda organiza-se por profissional. A reserva de cabines e equipamentos está a ser feita e vai chegar em breve, sem custo extra.'],
+      ['Tenho cabines e equipamentos. A agenda sabe?', 'Sim. Em Salas e equipamentos diz que cabines e máquinas tem e que serviços precisam de cada uma. A agenda só marca quando há uma livre, sem custo extra.'],
       ['Posso guardar notas sobre a pele da cliente?', 'Pode guardar notas de cada visita na ficha da cliente. Não pedimos dados de saúde, e o consentimento fica registado com data.'],
     ],
     final: 'A próxima sessão perdida pode ser a última.',
@@ -181,7 +181,7 @@ export const INDUSTRIES: Industry[] = [
     sample: ['Depil Studio', 'Joana', 'Pernas completas'], demo: 'Depilação', calc: { perWeek: 5, avg: 12 }, styles: false,
     faq: [
       ['Faço serviços de 10 minutos. A agenda aguenta?', 'Sim. Cada serviço tem a sua duração e a cliente pode marcar vários seguidos. A agenda só mostra horas onde tudo cabe.'],
-      ['Tenho uma máquina de laser para duas pessoas.', 'Hoje a agenda organiza-se por profissional. A reserva de equipamentos está a ser feita e vai chegar em breve, sem custo extra.'],
+      ['Tenho uma máquina de laser para duas pessoas.', 'Junte a máquina em Salas e equipamentos e ligue-a aos serviços de laser. Nunca ficam duas marcações na mesma máquina à mesma hora, sem custo extra.'],
     ],
     final: 'O próximo buraco na agenda pode ser o último.',
     meta: { title: 'CorteCerto para depilação e laser · Marcações online', description: 'Serviços curtos bem encaixados, packs de laser e lembrete da próxima sessão do seu WhatsApp. 30 dias grátis, sem cartão.' },
@@ -207,13 +207,13 @@ export const INDUSTRIES: Industry[] = [
     sample: ['Mãos de Seda', 'Pedro', 'Massagem relaxante'], demo: 'Massagens', calc: { perWeek: 2, avg: 45 }, styles: false,
     faq: [
       ['Trabalho sozinho e às vezes ao domicílio.', 'A CorteCerto serve para os dois. Escolhe se trabalha no espaço, ao domicílio ou nos dois, e define a taxa de deslocação.'],
-      ['Preciso de tempo entre sessões.', 'Pode ajustar a duração de cada serviço para incluir esse tempo. Um intervalo automático entre sessões está a ser feito e chega em breve.'],
+      ['Preciso de tempo entre sessões.', 'Cada serviço tem um campo Intervalo. Diga quantos minutos precisa para arrumar a sala e a agenda guarda esse tempo depois de cada sessão.'],
     ],
     final: 'A próxima hora vazia pode ser a última.',
     meta: { title: 'CorteCerto para massagens · Marcações online e domicílio', description: 'Marcações online, lembretes do seu WhatsApp, domicílio com taxa de deslocação e packs de sessões. 30 dias grátis, sem cartão.' },
   },
   {
-    id: 'spa', name: 'Spa', signup: 'Crie o seu spa', type: 'massagem', areas: ['estetica'], place: 'sala',
+    id: 'spa', name: 'Spa', signup: 'Crie o seu spa', type: 'spa', areas: ['massagem', 'estetica'], place: 'sala',
     palette: P('#3b6683', '#30546c', '#e0ebf2', '#f7f8f8', '#eaeeef', '#dbe2e5'),
     pill: 'Para spas e wellness',
     title: ['Cada terapeuta, cada ritual,', 'no lugar certo.'],
@@ -232,7 +232,7 @@ export const INDUSTRIES: Industry[] = [
     ],
     sample: ['Spa Alfama', 'Carla', 'Ritual de relaxamento'], demo: 'Spa', calc: { perWeek: 2, avg: 60 }, styles: false,
     faq: [
-      ['Tenho várias salas. A agenda sabe?', 'Hoje a agenda organiza-se por terapeuta. A reserva de salas está a ser feita e vai chegar em breve, sem custo extra.'],
+      ['Tenho várias salas. A agenda sabe?', 'Sim. Junte as salas em Salas e equipamentos e diga que serviços usam cada uma. A agenda só marca quando há uma sala livre, sem custo extra.'],
       ['Vendo vales de oferta.', 'Os vales de oferta pela página do spa estão a ser preparados. Até lá, pode vender pacotes e packs com link próprio.'],
     ],
     final: 'O próximo ritual por marcar pode ser o último.',

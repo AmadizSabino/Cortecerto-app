@@ -32,5 +32,7 @@ export function saveErrorText(message: string): string {
   if (message.includes('no_overlap') || message.includes('exclusion') || message.includes('conflicting key')) {
     return 'Esse profissional já tem uma marcação a essa hora. Escolha outra hora.'
   }
+  // Rooms and machines (migration 0039): none of the ones this service needs is free.
+  if (message.includes('sala_ocupada')) return 'A sala ou o equipamento deste serviço já está ocupado a essa hora. Escolha outra hora ou mude a sala em Mais > Salas e equipamentos.'
   return 'Não foi possível guardar. Tente de novo.'
 }

@@ -27,6 +27,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   ] },
   { title: 'Gestão', items: [
     { to: '/estatisticas', icon: 'chart', label: 'Estatísticas', hint: 'Faturação, serviços, clientes e comissões', need: 'estatisticas' },
+    { to: '/salas', icon: 'home', label: 'Salas e equipamentos', hint: 'Cabines, salas ou máquinas: uma marcação de cada vez', need: 'salas', show: s => s.work_place !== 'domicilio' },
     { to: '/domicilio', icon: 'home', label: 'Ao domicílio', hint: 'Zonas, deslocação, taxas e serviços que vão a casa', need: 'domicilio', show: s => s.work_place !== 'salao' },
     { to: '/horarios', icon: 'clock', label: 'Horários e folgas', hint: 'Por profissional, pausas e férias', need: 'horarios' },
     { to: '/precos', icon: 'tag', label: 'Preços por profissional', hint: 'Preços e durações diferentes', need: 'precos' },
