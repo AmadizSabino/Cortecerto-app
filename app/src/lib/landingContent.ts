@@ -29,4 +29,6 @@ export const FOUNDER = {
   initials: 'F',
   promises: ['Respondo a cada salão, em português', 'Os dados são sempre seus', 'Sem fidelização nem letras pequenas'],
   quote: 'Criei a CorteCerto depois de ver um amigo barbeiro, em Azeitão, passar o dia a responder a mensagens e a noite a remarcar clientes. As plataformas que existiam cobravam por cada pessoa e ficavam com os clientes. Fiz o contrário: um preço para toda a equipa, os clientes são seus e quem responde sou eu.',
+  /** The same promise for every other kind of business (the barber story stays on /barbearias). Francisco approved 2026-11-28. */
+  quoteAll: 'Criei a CorteCerto depois de ver de perto quanto tempo um negócio pequeno perde a responder a mensagens e a remarcar clientes. As plataformas que existiam cobravam por cada pessoa e ficavam com os clientes. Fiz o contrário: um preço para toda a equipa, os clientes são seus e quem responde sou eu. Construímos isto com os primeiros salões, e queremos construí-lo consigo.',
 }

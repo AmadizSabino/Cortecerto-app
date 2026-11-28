@@ -11,6 +11,7 @@ import { recordAcceptance } from '../lib/acceptance'
 import { parseEuros, slugify, SUGGESTED_SERVICES, WEEKDAYS, type SalonType } from '../lib/onboarding'
 import BusinessProfile, { type Profile } from '../components/BusinessProfile'
 import { clearInvite, savedInvite } from '../lib/referral'
+import { industryById, savedSector } from '../lib/industries'
 
 interface ServiceRow { name: string; duration: string; price: string }
 interface DayRow { open: boolean; opens: string; closes: string }
@@ -27,18 +28,21 @@ export default function OnboardingPage() {
   const nav = useNavigate()
   const [session, setSession] = useState<Session | null>()
   const [step, setStep] = useState(1)
-  const [profile, setProfile] = useState<Profile>({ type: 'barbearia', areas: [], booking_mode: 'ambos', work_place: 'salao' })
+  // The kind of business chosen on the site (/unhas, /spa...) is where the wizard starts. The salon can change it.
+  const [start] = useState(() => industryById(savedSector()))
+  const first: SalonType = start?.type ?? 'barbearia'
+  const [profile, setProfile] = useState<Profile>({ type: first, areas: start?.areas ?? [], booking_mode: 'ambos', work_place: 'salao' })
   const type = profile.type
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
-  const [services, setServices] = useState<ServiceRow[]>(toRows('barbearia'))
+  const [services, setServices] = useState<ServiceRow[]>(() => [first, ...(start?.areas ?? [])].flatMap(toRows))
   const [team, setTeam] = useState<string[]>([''])
   const [days, setDays] = useState<DayRow[]>(WEEKDAYS.map((_, i) => ({ open: i >= 2, opens: '09:00', closes: i === 6 ? '14:00' : '19:00' })))
   const [whatsapp, setWhatsapp] = useState('')
   const [mbway, setMbway] = useState('')
   const [deposit, setDeposit] = useState('0')
-  const [theme, setTheme] = useState(TYPE_DEFAULT.barbearia)
+  const [theme, setTheme] = useState(TYPE_DEFAULT[first])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})

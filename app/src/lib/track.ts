@@ -6,8 +6,10 @@
  */
 
 export type TrackEvent = 'visita' | 'conta_criada' | 'salao_criado' | 'marcacao_inicio' | 'marcacao_feita' | 'whatsapp' | 'instalar'
-  | 'cta' | 'calculadora' | 'registo_aberto' | 'passo'
+  | 'cta' | 'calculadora' | 'registo_aberto' | 'passo' | 'setor'
 export type TrackPage = 'site' | 'registo' | 'salao' | 'painel' | 'outra'
+
+import { INDUSTRY_IDS, savedSector } from './industries'
 
 const KEY = 'cc-src'
 const once = new Set<string>()
@@ -29,7 +31,7 @@ function campaign(): string | null {
 
 /** Which part of the app a path belongs to. */
 export function pageOf(path: string): TrackPage {
-  if (path === '/' || path.startsWith('/precos') || path.startsWith('/legal')) return 'site'
+  if (path === '/' || path.startsWith('/precos') || path.startsWith('/legal') || (INDUSTRY_IDS as readonly string[]).includes(path.split('/')[1] ?? '')) return 'site'
   if (path.startsWith('/registar')) return 'registo'
   if (path.startsWith('/s/') || path.startsWith('/f/')) return 'salao'
   if (path.startsWith('/painel')) return 'painel'
@@ -47,9 +49,12 @@ export function track(name: TrackEvent, opts: { page?: TrackPage; salon?: string
   // Salon staff looking at their own booking page are not visitors.
   if ((opts.page ?? pageOf(location.pathname)) === 'salao' && signedIn()) return
   if (opts.key) { if (once.has(opts.key)) return; once.add(opts.key) }
+  const page = opts.page ?? pageOf(location.pathname)
   const body = JSON.stringify({
-    n: name, p: opts.page ?? pageOf(location.pathname), path: location.pathname,
+    n: name, p: page, path: location.pathname,
     src: campaign(), ref: document.referrer || null, salon: opts.salon ?? null, d: opts.detail ?? null,
+    // The kind of business the visitor chose on the site (migration 0038), for the funnel per sector.
+    s: page === 'salao' ? null : savedSector(),
   })
   try {
     if (navigator.sendBeacon?.('/api/t', new Blob([body], { type: 'text/plain' }))) return

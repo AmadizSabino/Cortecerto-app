@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { CTA_LABEL, funnelSteps, siteFunnels, SOURCE_LABEL, type FunnelStats, type SiteStats } from '../../lib/siteStats'
+import { CTA_LABEL, funnelSteps, sectorRows, siteFunnels, SOURCE_LABEL, type FunnelStats, type SiteStats } from '../../lib/siteStats'
+import { INDUSTRIES, industryById } from '../../lib/industries'
 import { Bars } from './AdminDashboard'
 import { HEARD_LABEL } from '../../lib/growth'
 
@@ -26,14 +27,18 @@ export function AdminSite({ onOpen }: { onOpen: (salonId: string) => void }) {
   const [days, setDays] = useState(30)
   const [s, setS] = useState<SiteStats | null>()
   const [funnel, setFunnel] = useState<FunnelStats | null>(null)
+  // The funnel of one kind of business (migration 0038); '' = all.
+  const [sector, setSector] = useState('')
   const [heard, setHeard] = useState<{ heard_from: string; salons: number; paying: number }[]>([])
   useEffect(() => { supabase.rpc('admin_heard_from').then(({ data }) => setHeard((data ?? []) as typeof heard)) }, [])
   useEffect(() => {
     setS(undefined)
     supabase.rpc('admin_site_stats', { p_days: days }).then(({ data, error }) => setS(error ? null : data as SiteStats))
     // Detailed funnel (migration 0037). Before it runs, the simpler funnel below stays.
-    supabase.rpc('admin_funnel', { p_days: days }).then(({ data, error }) => setFunnel(error ? null : data as FunnelStats))
-  }, [days])
+    // Per sector needs migration 0038; before it, the call without a sector still works.
+    const args = sector ? { p_days: days, p_sector: sector } : { p_days: days }
+    supabase.rpc('admin_funnel', args).then(({ data, error }) => setFunnel(error ? null : data as FunnelStats))
+  }, [days, sector])
 
   const chips = (
     <div className="chips">
@@ -65,9 +70,32 @@ export function AdminSite({ onOpen }: { onOpen: (salonId: string) => void }) {
       {funnel ? (() => {
         const ff = funnelSteps(funnel)
         const ctas = Object.entries(funnel.cta).sort((a, b) => Number(b[1]) - Number(a[1]))
+        const rows = sectorRows(funnel)
         return <>
+          {funnel.sectors && (
+            <section className="card">
+              <h2>Por tipo de negócio</h2>
+              {rows.length === 0 ? <p className="muted">Ainda ninguém escolheu um tipo de negócio neste período.</p> : (
+                <table className="money-table">
+                  <thead><tr><th>Negócio</th><th className="num">Visitas</th><th className="num">Escolheram</th><th className="num">Experimentar</th><th className="num">Contas</th><th className="num">No ar</th></tr></thead>
+                  <tbody>{rows.map(r => (
+                    <tr key={r.id}><td>{industryById(r.id)?.name ?? r.id}</td><td className="num">{r.visita}</td><td className="num">{r.escolheu}</td><td className="num">{r.cta}</td><td className="num">{r.conta_criada}</td><td className="num">{r.no_ar}</td></tr>
+                  ))}</tbody>
+                </table>
+              )}
+              <p className="muted small">"Escolheram" é quem tocou no cartão do negócio na página inicial. Cada linha conta visitantes únicos por dia. Escolha um negócio em baixo para ver o funil só dele.</p>
+            </section>
+          )}
           <section className="card">
-            <h2>Do site ao salão no ar</h2>
+            <h2>Do site ao salão no ar{funnel.sector ? ` · ${industryById(funnel.sector)?.name ?? funnel.sector}` : ''}</h2>
+            {funnel.sectors && (
+              <label className="small">Ver o funil de
+                <select value={sector} onChange={e => setSector(e.target.value)}>
+                  <option value="">Todos os negócios</option>
+                  {INDUSTRIES.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+              </label>
+            )}
             <Funnel steps={ff.signup} />
             <p className="muted small">Visitantes únicos por dia em cada passo. A percentagem compara com o passo anterior: onde cai mais é onde vale a pena mexer.</p>
           </section>

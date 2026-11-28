@@ -20,12 +20,14 @@ export function Phone({ children, label, dark, className = '' }: { children: Rea
 
 
 /** The reminder as the client receives it, sent from the salon's own WhatsApp. */
-export function MockChat() {
+export function MockChat({ sample = ['Barba e Beer', 'Tiago', 'Corte + barba'] }: { sample?: [string, string, string] }) {
+  const [salon, client, service] = sample
+  const initials = salon.split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w[0].toUpperCase()).join('')
   return (
     <Phone label="Lembrete no WhatsApp do cliente, com link para mudar de hora" className="mk-wa">
-      <div className="mk-wa-head"><span className="mk-av sm">BB</span><span><b>Barba e Beer</b><small>online</small></span></div>
+      <div className="mk-wa-head"><span className="mk-av sm">{initials}</span><span><b>{salon}</b><small>online</small></span></div>
       <div className="mk-wa-body">
-        <p className="mk-msg in">Olá Tiago! Lembramos a sua marcação de Corte + barba amanhã, terça, às 18:30. Se não puder vir, mude aqui: cortecerto.pt/m/a1b2<small>20:02</small></p>
+        <p className="mk-msg in">Olá {client}! Lembramos a sua marcação de {service} amanhã, terça, às 18:30. Se não puder vir, mude aqui: cortecerto.pt/m/a1b2<small>20:02</small></p>
         <p className="mk-msg out">Amanhã não dá, já passei para quinta às 10h 👍<small>20:05 ✓✓</small></p>
         <p className="mk-sys">A vaga de terça às 18:30 ficou livre</p>
       </div>

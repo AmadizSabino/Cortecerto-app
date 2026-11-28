@@ -2,6 +2,7 @@
  * Link previews. WhatsApp, Facebook and Instagram read the page's <meta> tags without running the app,
  * so the Worker fills them in on the way out:
  *   /          the pre-rendered landing page, and the share image as a full URL (they ignore relative ones).
+ *   /unhas ... the pre-rendered page of each kind of business (its own title and description are baked in).
  *   /s/<slug>  the salon's own name and a "Marque online" line, so a salon sharing its booking link
  *              shows its name, not CorteCerto's sales pitch. Salon names are cached for an hour.
  */
@@ -46,11 +47,23 @@ async function salonName(env: MetaEnv, slug: string): Promise<{ name: string; ad
  * route gets the app shell. Falls back to the shell if the build has no landing.html.
  */
 async function page(request: Request, env: MetaEnv): Promise<Response> {
-  if (new URL(request.url).pathname === '/') {
-    const landing = await env.ASSETS.fetch(new Request(new URL('/landing', request.url), request))
+  const pre = prerenderedPath(new URL(request.url).pathname)
+  if (pre) {
+    const landing = await env.ASSETS.fetch(new Request(new URL(pre, request.url), request))
     if (landing.ok) return landing
   }
   return env.ASSETS.fetch(request)
+}
+
+/** Pages for each kind of business (app/src/lib/industries.ts INDUSTRY_IDS; a test keeps the two lists equal). */
+export const SECTOR_PAGES = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'varios-servicos']
+const SECTOR = new RegExp(`^/(${SECTOR_PAGES.join('|')})/?$`)
+
+/** The pre-rendered file for a public site path: "/" -> /landing, "/unhas" -> /setor/unhas. Null for app routes. */
+export function prerenderedPath(pathname: string): string | null {
+  if (pathname === '/') return '/landing'
+  const m = SECTOR.exec(pathname)
+  return m ? `/setor/${m[1]}` : null
 }
 
 /** Serves the app's page with its preview tags filled in. */

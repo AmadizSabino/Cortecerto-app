@@ -1,16 +1,20 @@
 /**
- * POST /api/t { n, p, path?, src?, ref?, salon?, d? }: one anonymous visit or click (migration 0027).
+ * POST /api/t { n, p, path?, src?, ref?, salon?, d?, s? }: one anonymous visit or click (migration 0027).
  *
  * No cookies and nothing personal is stored. The visitor code is a hash of the connection,
  * the browser and the day, cut to 16 characters: it counts unique visitors per day and
  * changes every day, so nobody can be followed. The query string and the full referrer are never kept.
  */
 
+import { SECTOR_PAGES } from './meta'
+
 export interface TrackEnv { SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY?: string }
 
 export const EVENTS = ['visita', 'conta_criada', 'salao_criado', 'marcacao_inicio', 'marcacao_feita', 'whatsapp', 'instalar',
   // Funnel (migration 0037): site buttons, the calculator, the sign-up form, the salon wizard steps.
-  'cta', 'calculadora', 'registo_aberto', 'passo'] as const
+  'cta', 'calculadora', 'registo_aberto', 'passo',
+  // A sector card picked on the home page (migration 0038).
+  'setor'] as const
 export const PAGES = ['site', 'registo', 'salao', 'painel', 'outra'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|facebookexternalhit|whatsapp\//i
@@ -64,23 +68,21 @@ export async function track(request: Request, env: TrackEnv): Promise<Response> 
     path: typeof b.path === 'string' ? b.path.split(/[?#]/)[0].slice(0, 120) : null,
     src: cleanSrc(b.src),
     detail: cleanSrc(b.d),
+    // The kind of business chosen on the site (migration 0038): only the site's own sector pages.
+    sector: typeof b.s === 'string' && (SECTOR_PAGES as string[]).includes(b.s) ? b.s : null,
     ref: refName(b.ref, new URL(request.url).hostname),
     visitor: await visitorCode(request, env.SUPABASE_SERVICE_ROLE_KEY.slice(-16)),
     device: /mobi|android|iphone|ipad/i.test(ua) ? 'telemovel' : 'computador',
   }
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/site_events`, {
+  const post = (r: Record<string, unknown>) => fetch(`${env.SUPABASE_URL}/rest/v1/site_events`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify(row),
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(r),
   }).catch(() => null)
-  // Before migration 0037 the new events and the detail column are refused: keep the old events.
-  if (res && res.status === 400 && row.detail) {
-    await fetch(`${env.SUPABASE_URL}/rest/v1/site_events`, {
-      method: 'POST',
-      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ ...row, detail: undefined }),
-    }).catch(() => {})
-  }
+  let res = await post(row)
+  // Before migration 0038 the sector column is refused, and before 0037 the detail column: keep the event without them.
+  if (res && res.status === 400 && row.sector) res = await post({ ...row, sector: undefined })
+  if (res && res.status === 400 && row.detail) res = await post({ ...row, sector: undefined, detail: undefined })
   // A salon id that no longer exists fails the foreign key: keep the event without it.
   if (res && res.status === 409 && salon) {
     await fetch(`${env.SUPABASE_URL}/rest/v1/site_events`, {
