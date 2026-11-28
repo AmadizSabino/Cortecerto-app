@@ -6,7 +6,7 @@ import ThemePicker from '../ThemePicker'
 import { summarizeHours } from '../lib/hours'
 import { downloadIcs, icsEvent } from '../lib/ics'
 import { euros, initials, supabase, type Professional, type Salon, type Service } from '../lib/supabase'
-import { freeSlots } from '../lib/slots'
+import { freeSlots, roomFree } from '../lib/slots'
 import { hoursFor, NO_HOURS, type SalonHours } from '../lib/schedule'
 import { loadHours } from '../lib/scheduleData'
 import { clientTheme, setClientTheme, themeById, themeStyle } from '../lib/themes'
@@ -46,6 +46,7 @@ const ERRORS: Record<string, string> = {
   pacote_invalido: 'Este pacote já não está disponível.',
   servico_invalido: 'Este serviço já não está disponível.',
   profissional_invalido: 'Este profissional já não está disponível.',
+  sala_ocupada: 'A sala para esse serviço já está ocupada a essa hora. Escolha outra hora, por favor.',
 }
 const ANY = 'qualquer'
 /** Days ahead a client can book. */
@@ -105,6 +106,9 @@ export default function BookingPage() {
   const [proId, setProId] = useState<string>()
   const [date, setDate] = useState<string>()
   const [busy, setBusy] = useState<{ professional_id: string; start: Date; end: Date }[]>([])
+  // Rooms and machines (migration 0039): what each service needs, and when each one is taken.
+  const [needs, setNeeds] = useState<Record<string, string[]>>({})
+  const [busyRooms, setBusyRooms] = useState<{ resource_id: string; start: Date; end: Date }[]>([])
   const [slot, setSlot] = useState<{ start: Date; proId: string }>()
   // ?teste=1 comes from "Fazer uma marcação de teste" (/no-ar): the owner books as a client.
   const [name, setName] = useState(() => new URLSearchParams(location.search).get('teste') ? 'Teste' : '')
@@ -177,6 +181,16 @@ export default function BookingPage() {
         supabase.from('salon_club').select('*').eq('salon_id', s.id).eq('active', true).maybeSingle(), // migration 0018
       ])
       setServices(sv.data ?? []); setPros(pr.data ?? []); setHours(hr); setOverrides(ov.overrides)
+      const svcIds = (sv.data ?? []).map(x => x.id)
+      if (svcIds.length) supabase.from('service_resources').select('service_id,resource_id,resources(active)').in('service_id', svcIds)
+        .then(({ data, error }) => {
+          if (error) return
+          const m: Record<string, string[]> = {}
+          for (const r of (data ?? []) as unknown as { service_id: string; resource_id: string; resources: { active: boolean } | null }[]) {
+            if (r.resources?.active) (m[r.service_id] ??= []).push(r.resource_id)
+          }
+          setNeeds(m)
+        })
       setClub(cl.error ? null : (cl.data as Club | null))
       const [hs, hz, hf, pk] = await Promise.all([
         supabase.from('home_settings').select('*').eq('salon_id', s.id).eq('active', true).maybeSingle(),
@@ -245,9 +259,17 @@ export default function BookingPage() {
     supabase.rpc('busy_slots', { p_salon: salon.id, p_from: from.toISOString(), p_to: to.toISOString() })
       .then(({ data, error }) => { if (!error) setBusy((data ?? []).map((b: { professional_id: string; starts_at: string; ends_at: string }) =>
         ({ professional_id: b.professional_id, start: new Date(b.starts_at), end: new Date(b.ends_at) }))) })
+    supabase.rpc('busy_resources', { p_salon: salon.id, p_from: from.toISOString(), p_to: to.toISOString() })
+      .then(({ data, error }) => { if (!error) setBusyRooms((data ?? []).map((b: { resource_id: string; starts_at: string; ends_at: string }) =>
+        ({ resource_id: b.resource_id, start: new Date(b.starts_at), end: new Date(b.ends_at) }))) })
   }, [salon, tz, today, tick])
 
   // Free times on a day for the chosen professional, or for anyone free when "Qualquer um" is picked.
+  // Services that need a room (migration 0039): a time is only free with one of them free.
+  const roomOk = (serviceId: string) => {
+    const ids = needs[serviceId] ?? []
+    return ids.length ? (a: number, b: number) => roomFree(ids, busyRooms, a, b) : undefined
+  }
   const slotsOn = useMemo(() => (day: string) => {
     if (!service) return []
     const now = new Date()
@@ -258,11 +280,13 @@ export default function BookingPage() {
       // A home visit also needs the trip there and back free, around other bookings.
       const mine = busy.filter(b => b.professional_id === p.id)
       const dur = myMinutes && myMinutes.service === service.id ? Math.max(myMinutes.minutes, eff.duration_min) : eff.duration_min
-      const free = freeSlots({ date: day, tz, hours: hoursFor(hours, p.id), durationMin: dur, busy: travel ? widen(mine, travel) : mine, now })
+      // The service's gap after it must be free too, and a room when it needs one (migration 0039).
+      const free = freeSlots({ date: day, tz, hours: hoursFor(hours, p.id), durationMin: dur, busy: travel ? widen(mine, travel) : mine, now,
+        afterMin: service.gap_min ?? 0, ok: roomOk(service.id) })
       for (const t of free) if (!byTime.has(t.getTime())) byTime.set(t.getTime(), p.id)
     }
     return [...byTime.entries()].sort((a, b) => a[0] - b[0]).map(([t, id]) => ({ start: new Date(t), proId: id }))
-  }, [service, candidates, overrides, tz, hours, busy, tick, travel, myMinutes]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [service, candidates, overrides, tz, hours, busy, tick, travel, myMinutes, needs, busyRooms]) // eslint-disable-line react-hooks/exhaustive-deps
   // Taken times on the chosen day, for "Pedir este horário" (not for home visits, combos or promotions' special flows).
   const canAsk = Boolean(service) && !atHome && !combo
   const takenOn = useMemo(() => (day: string) => {
@@ -270,8 +294,8 @@ export default function BookingPage() {
     return takenTimes({ date: day, tz, now: new Date(), pros: candidates.flatMap(p => {
       const eff = effective(service, p.id, overrides)
       return eff ? [{ hours: hoursFor(hours, p.id), durationMin: eff.duration_min, busy: busy.filter(b => b.professional_id === p.id) }] : []
-    }) })
-  }, [canAsk, service, tz, candidates, overrides, hours, busy])
+    }), afterMin: service.gap_min ?? 0, ok: roomOk(service.id) })
+  }, [canAsk, service, tz, candidates, overrides, hours, busy, needs, busyRooms]) // eslint-disable-line react-hooks/exhaustive-deps
   const taken = useMemo(() => date ? takenOn(date) : [], [date, takenOn])
   const fullDays = useMemo(() => new Set(service ? openDays.filter(d => slotsOn(d).length === 0) : []), [service, openDays, slotsOn])
   // Days with no time left at all (e.g. today after closing): neither free nor taken times to show.

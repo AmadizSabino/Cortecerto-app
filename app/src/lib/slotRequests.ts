@@ -32,12 +32,15 @@ export const REQUEST_STEP_MIN = 30
 export function takenTimes(opts: {
   date: string; tz: string; now: Date
   pros: { hours: OpeningHours[]; busy: Interval[]; durationMin: number }[]
+  /** The service's gap and room check (migration 0039): a time blocked only by these shows as taken too. */
+  afterMin?: number
+  ok?: (start: number, end: number) => boolean
 }): Date[] {
-  const { date, tz, now, pros } = opts
+  const { date, tz, now, pros, afterMin, ok } = opts
   const open = new Set<number>(), free = new Set<number>()
   for (const p of pros) {
     for (const t of freeSlots({ date, tz, hours: p.hours, durationMin: p.durationMin, busy: [], now, stepMin: REQUEST_STEP_MIN })) open.add(t.getTime())
-    for (const t of freeSlots({ date, tz, hours: p.hours, durationMin: p.durationMin, busy: p.busy, now, stepMin: 5 })) free.add(t.getTime())
+    for (const t of freeSlots({ date, tz, hours: p.hours, durationMin: p.durationMin, busy: p.busy, now, stepMin: 5, afterMin, ok })) free.add(t.getTime())
   }
   return [...open].filter(t => !free.has(t)).sort((a, b) => a - b).map(t => new Date(t))
 }

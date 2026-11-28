@@ -184,7 +184,7 @@ const PHRASES: Record<string, Phrase[]> = {
 }
 
 /** The closest set of phrases and ideas for the newer types (migration 0022). */
-const family = (type: string) => ({ estetica: 'depilacao', massagem: 'depilacao', sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro' } as Record<string, string>)[type] ?? type
+const family = (type: string) => ({ estetica: 'depilacao', massagem: 'depilacao', spa: 'depilacao', sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro' } as Record<string, string>)[type] ?? type
 export const phrasesFor = (type: string): Phrase[] => [...(PHRASES[family(type)] ?? []), ...PHRASES.todos]
 
 export function fillPhrase(text: string, v: { oferta: string; quando: string; salao: string; link: string }): string {

@@ -20,6 +20,13 @@ describe('taken times', () => {
     expect(t.map(d => d.toISOString().slice(11, 16))).toEqual(['10:30'])
   })
 
+  it('a time blocked only by a busy room or the gap shows as taken', () => {
+    const roomBusy = { start: at('10:00').getTime(), end: at('11:00').getTime() }
+    const t = takenTimes({ date: '2026-11-26', tz, now, afterMin: 15, ok: (a, b) => !(a < roomBusy.end && b > roomBusy.start),
+      pros: [{ hours, durationMin: 30, busy: [] }] })
+    expect(t.map(d => d.toISOString().slice(11, 16))).toEqual(['09:30', '10:00', '10:30'])
+  })
+
   it('skips times already gone', () => {
     const t = takenTimes({ date: '2026-11-26', tz, now: at('10:15'), pros: [{ hours, durationMin: 30, busy: [{ start: at('09:00'), end: at('11:00') }] }] })
     expect(t.map(d => d.toISOString().slice(11, 16))).toEqual(['10:30'])

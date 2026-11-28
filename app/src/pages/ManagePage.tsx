@@ -23,6 +23,7 @@ interface ClientBooking {
 
 const ERRORS: Record<string, string> = {
   horario_ocupado: 'Esse horário acabou de ser ocupado. Escolha outro, por favor.',
+  sala_ocupada: 'A sala ou o equipamento desse serviço já está ocupado a essa hora. Escolha outra hora.',
   horario_passado: 'Esse horário já passou.',
   fora_do_prazo: 'Já passou o prazo para alterar esta marcação. Fale com o salão.',
   marcacao_fechada: 'Esta marcação já não pode ser alterada.',

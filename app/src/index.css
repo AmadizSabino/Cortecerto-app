@@ -151,6 +151,7 @@ label { min-width: 0; }
 .svc-row { display: grid; grid-template-columns: 1fr 64px 76px; gap: 8px; align-items: end; }
 .svc-row > input { grid-column: 1 / -1; }
 .svc-row label { margin: 0; font-size: .8rem; }
+.svc-row.svc-gap { grid-template-columns: 1fr 1.3fr 1fr auto; }
 .svc-row input:not([type=checkbox]) { width: 100%; min-width: 0; }
 .svc-row .svc-pack-only { grid-column: 1 / -1; font-size: .8rem; }
 .svc-row .link { justify-self: end; }
@@ -648,3 +649,11 @@ body.no-scroll { overflow: hidden; }
 .signup-steps span { color: var(--muted, #888); font-size: .78rem; }
 .signup-next { margin: 4px 0 0; }
 .shared-phone { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #b5462f) 12%, transparent); }
+/* Mais > Salas e equipamentos */
+.rooms { list-style: none; padding: 0; }
+.rooms li { gap: 10px; align-items: center; }
+.rooms li input:not([type=checkbox]) { flex: 1; min-width: 0; }
+.rooms li.off { opacity: .6; }
+.rooms-add { gap: 8px; align-items: center; flex-wrap: wrap; }
+.rooms-add input { flex: 1; min-width: 120px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }

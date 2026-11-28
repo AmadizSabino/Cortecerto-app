@@ -18,6 +18,7 @@ interface Req {
 }
 const ERRORS: Record<string, string> = {
   horario_ocupado: 'Um dos horários da proposta deixou de estar livre. Fale com o salão.',
+  sala_ocupada: 'A sala ou o equipamento desse serviço já está ocupado a essa hora. Escolha outra hora.',
   proposta_expirada: 'A proposta já passou da validade. Fale com o salão.',
   sem_proposta: 'A proposta foi alterada. Atualize a página.',
 }

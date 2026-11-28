@@ -14,10 +14,11 @@ export interface Salon {
   client_change_hours?: number | null // migration 0007
   address?: string | null; news?: string | null; google_review_url?: string | null // migration 0016
   logo_path?: string | null; cover_path?: string | null; about?: string | null // migration 0019
+  place_word?: string | null // migration 0039
   areas?: string[]; booking_mode?: 'marcacao' | 'sem_marcacao' | 'ambos'; work_place?: 'salao' | 'domicilio' | 'ambos' // migration 0022
   styles_hidden?: string[] // migration 0030: style cards the salon doesn't show
 }
-export interface Service { id: string; name: string; duration_min: number; price_cents: number; at_home?: boolean; packages_only?: boolean }
+export interface Service { id: string; name: string; duration_min: number; price_cents: number; at_home?: boolean; packages_only?: boolean; gap_min?: number }
 export interface Professional { id: string; name: string; at_home?: boolean }
 export interface Booking {
   id: string; starts_at: string; ends_at: string; client_name: string; client_phone: string

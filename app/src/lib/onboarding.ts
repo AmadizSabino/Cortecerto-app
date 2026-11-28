@@ -1,4 +1,4 @@
-export type SalonType = 'barbearia' | 'cabeleireiro' | 'unhas' | 'depilacao' | 'estetica' | 'sobrancelhas' | 'maquilhagem' | 'massagem'
+export type SalonType = 'barbearia' | 'cabeleireiro' | 'unhas' | 'depilacao' | 'estetica' | 'sobrancelhas' | 'maquilhagem' | 'massagem' | 'spa'
 
 export const SALON_TYPES: { id: SalonType; label: string }[] = [
   { id: 'barbearia', label: 'Barbearia' },
@@ -9,6 +9,7 @@ export const SALON_TYPES: { id: SalonType; label: string }[] = [
   { id: 'sobrancelhas', label: 'Sobrancelhas e pestanas' },
   { id: 'maquilhagem', label: 'Maquilhagem' },
   { id: 'massagem', label: 'Massagem' },
+  { id: 'spa', label: 'Spa' },
 ]
 
 export interface DraftService { name: string; duration_min: number; price_cents: number }
@@ -55,7 +56,33 @@ export const SUGGESTED_SERVICES: Record<SalonType, DraftService[]> = {
     { name: 'Massagem desportiva', duration_min: 45, price_cents: 3500 },
     { name: 'Drenagem linfática', duration_min: 60, price_cents: 4500 },
   ],
+  spa: [
+    { name: 'Ritual de relaxamento', duration_min: 90, price_cents: 6500 },
+    { name: 'Massagem com pedras quentes', duration_min: 60, price_cents: 5000 },
+    { name: 'Ritual a dois', duration_min: 90, price_cents: 12000 },
+  ],
 }
+
+/** What a salon calls its place of work (salons.place_word, migration 0039). The salon can change it. */
+export const PLACE_WORDS = ['cadeira', 'cabine', 'sala', 'mesa', 'marquesa', 'lugar'] as const
+export type PlaceWord = typeof PLACE_WORDS[number]
+const PLACE_BY_TYPE: Record<SalonType, PlaceWord> = {
+  barbearia: 'cadeira', cabeleireiro: 'cadeira', unhas: 'mesa', depilacao: 'cabine', estetica: 'cabine',
+  sobrancelhas: 'cadeira', maquilhagem: 'cadeira', massagem: 'sala', spa: 'sala',
+}
+/** The salon's own word, or the usual one for its type. */
+export function placeWord(salon: { type: string; place_word?: string | null }): PlaceWord {
+  return (PLACE_WORDS as readonly string[]).includes(salon.place_word ?? '') ? salon.place_word as PlaceWord : PLACE_BY_TYPE[salon.type as SalonType] ?? 'lugar'
+}
+/** Plural: cadeira -> cadeiras, lugar -> lugares. */
+export const placePlural = (w: PlaceWord) => w === 'lugar' ? 'lugares' : `${w}s`
+
+/** Rooms, cabins and machines (migration 0039): the kinds, and the first name a new one gets. */
+export const RESOURCE_KINDS = [
+  { id: 'sala', label: 'Sala' }, { id: 'cabine', label: 'Cabine' }, { id: 'equipamento', label: 'Equipamento' },
+  { id: 'cadeira', label: 'Cadeira' }, { id: 'mesa', label: 'Mesa' }, { id: 'marquesa', label: 'Marquesa' },
+] as const
+export type ResourceKind = typeof RESOURCE_KINDS[number]['id']
 
 /** Areas the salon covers (salons.areas, migration 0022); the main one is salons.type. */
 export const AREAS = SALON_TYPES

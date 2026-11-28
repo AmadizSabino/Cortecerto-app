@@ -26,12 +26,31 @@ export const HELP_GROUPS = ['Começar', 'A agenda', 'Clientes', 'No salão', 'Pr
 export const SCREEN_LABEL: Record<string, string> = {
   '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
   '/poster': 'Poster com QR', '/convidar': 'Convidar clientes', '/clube': 'Clube', '/pacotes': 'Pacotes', '/promocoes': 'Social Media Manager',
-  '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional',
+  '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos',
   '/estatisticas': 'Estatísticas', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
 }
 
 export const HELP: HelpTopic[] = [
   // Começar
+  {
+    id: 'salas', group: 'Gestão do salão', title: 'Cabines, salas e máquinas partilhadas', screen: '/salas', need: 'salas', words: 'sala cabine equipamento máquina laser marquesa recurso sobreposição',
+    steps: [
+      'Abra Mais > Salas e equipamentos.',
+      'Escolha o tipo (sala, cabine, equipamento...), escreva o nome, por exemplo "Cabine 1", e toque em "+ Acrescentar".',
+      'Em "Que serviços precisam de quê?", toque no nome da sala em cada serviço que só se faz lá.',
+      'Pronto: a página de marcação só mostra horas com uma sala livre, e cada marcação fica com a sua sala.',
+    ],
+    tip: 'Com duas cabines iguais, marque as duas no serviço: a app usa a que estiver livre.',
+  },
+  {
+    id: 'intervalo', group: 'Gestão do salão', title: 'Deixar tempo livre depois de um serviço', screen: '/definicoes', need: 'definicoes', words: 'intervalo pausa limpar arrumar preparar entre sessões',
+    steps: [
+      'Abra Mais > Definições, em "Serviços e preços".',
+      'No serviço, escreva os minutos em "Intervalo", por exemplo 10.',
+      'Toque em "Guardar alterações".',
+      'Depois de cada marcação desse serviço, esses minutos ficam livres e os clientes não conseguem marcar neles.',
+    ],
+  },
   {
     id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android',
     steps: [

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { placePlural, placeWord } from '../lib/onboarding'
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import { supabase, type Salon } from '../lib/supabase'
@@ -33,7 +34,7 @@ export default function FirstBooking({ salon }: { salon: Salon }) {
       <div className="confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
       <span className="live-badge" aria-hidden="true"><Icon name="star" size={28} /></span>
       <h2>A primeira marcação online chegou!</h2>
-      <p>{first ? `${first} marcou pela página do salão, sem ligar nem mandar mensagem.` : 'Um cliente marcou pela página do salão, sem ligar nem mandar mensagem.'} É assim daqui para a frente: menos mensagens, mais cadeiras ocupadas.</p>
+      <p>{first ? `${first} marcou pela página do salão, sem ligar nem mandar mensagem.` : 'Um cliente marcou pela página do salão, sem ligar nem mandar mensagem.'} É assim daqui para a frente: menos mensagens, mais {placePlural(placeWord(salon))} ocupad{placeWord(salon) === 'lugar' ? 'o' : 'a'}s.</p>
       <p className="muted small">Quantos mais clientes souberem do link, mais marcações chegam assim.</p>
       <div className="actions">
         <Link className="btn" to="/no-ar" onClick={close}>Partilhar o link outra vez</Link>

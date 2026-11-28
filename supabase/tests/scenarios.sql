@@ -787,4 +787,32 @@ select pg_temp.check((f->'sectors'->'unhas'->>'escolheu')::int = 1 and (f->'sect
 select pg_temp.check((f->'stages'->1->>'n')::int = 1 and (f->'stages'->5->>'n')::int = 1 and f->>'sector' = 'unhas', 'the admin filters the funnel by sector')
   from (select admin_funnel(30, 'unhas') as f) x;
 reset role; reset request.jwt.claim.sub;
+-- 0039: rooms, gaps between sessions, spa
+reset role;
+insert into services (salon_id, name, duration_min, price_cents, gap_min) values (:'salon', 'Massagem', 60, 4000, 10) returning id as mass \gset
+insert into resources (salon_id, name, kind) values (:'salon', 'Sala 1', 'sala') returning id as sala1 \gset
+insert into service_resources values (:'mass', :'sala1');
+select date_trunc('hour', now()) + interval '20 days 10 hours' as t0 \gset
+select set_config('t.t0', :'t0', false), set_config('t.mass', :'mass', false), set_config('t.corte', :'corte', false), set_config('t.rui', :'rui', false), set_config('t.ana', :'ana', false), set_config('t.salon', :'salon', false);
+set role anon;
+select create_booking(:'salon', :'mass', :'rui', :'t0', 'Sofia', '936100000', false) as m1 \gset
+reset role;
+select pg_temp.check(resource_id = :'sala1' and gap_min = 10, 'a massage takes the free room and keeps its gap') from bookings where id = :'m1';
+set role anon;
+do $$ begin perform create_booking(current_setting('t.salon')::uuid, current_setting('t.mass')::uuid, current_setting('t.ana')::uuid, current_setting('t.t0')::timestamptz, 'X', '936200000', false); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sala_ocupada%' then raise; end if; end $$;
+do $$ begin perform create_booking(current_setting('t.salon')::uuid, current_setting('t.corte')::uuid, current_setting('t.rui')::uuid, current_setting('t.t0')::timestamptz + interval '65 minutes', 'X', '936300000', false); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%horario_ocupado%' then raise; end if; end $$;
+select create_booking(:'salon', :'corte', :'rui', (:'t0'::timestamptz + interval '70 minutes'), 'Depois', '936400000', false) as m2 \gset
+select pg_temp.check(count(*) = 1 and max(ends_at) = :'t0'::timestamptz + interval '70 minutes', 'the booking page sees when the room is taken, gap included')
+  from busy_resources(:'salon', :'t0'::timestamptz - interval '1 hour', :'t0'::timestamptz + interval '3 hours');
+reset role;
+insert into resources (salon_id, name, kind) values (:'salon', 'Sala 2', 'sala') returning id as sala2 \gset
+insert into service_resources values (:'mass', :'sala2');
+set role anon;
+select create_booking(:'salon', :'mass', :'ana', :'t0', 'Rita', '936500000', false) as m3 \gset
+reset role;
+select pg_temp.check(resource_id = :'sala2', 'with a second room the same time can be booked') from bookings where id = :'m3';
+select pg_temp.check('spa' = any(enum_range(null::salon_type)::text[]), 'spa is a salon type');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin insert into resources (salon_id, name) values (current_setting('t.salon')::uuid, 'Intrusa'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%row-level security%' then raise; end if; end $$;
+reset role; reset request.jwt.claim.sub;
 \echo All database checks passed
