@@ -1,4 +1,4 @@
--- 0040: real before and after photos of the work (Francisco, 2026-11-28).
+-- 0041: real before and after photos of the work (Francisco, 2026-11-28).
 -- Until now "Antes e depois" in the panel was only an AI simulation. Now the professional can also take the
 -- real photo before starting and the real one at the end. They are kept privately on the client's card
 -- (private bucket "work-photos", one folder per salon, Receção and up), and a manager can show a pair on the
