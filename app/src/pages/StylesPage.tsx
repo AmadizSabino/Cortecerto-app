@@ -89,10 +89,10 @@ export default function StylesPage() {
           <ol className="style-steps">{open.steps.map(s => <li key={s}>{s}</li>)}</ol>
           <StyleVideo card={open} />
           <div className="actions">
-            {!trying && can(role, 'clientes') && <button onClick={() => setTrying(true)}><Icon name="camera" size={16} />Antes e depois com um cliente</button>}
+            {!trying && can(role, 'clientes') && <button onClick={() => setTrying(true)}><Icon name="spark" size={16} />Simular com IA num cliente</button>}
           </div>
-          {trying && <AiTryOn feature="before-after" title="Antes e depois" initialStyle={open.name}
-            intro="Tire a foto do cliente e mostre-lhe como fica com este estilo."
+          {trying && <AiTryOn feature="before-after" title="Simular com IA" initialStyle={open.name}
+            intro="Tire uma foto ao cliente e mostre-lhe uma ideia de como fica com este estilo."
             styles={styleOptions(salon.type, [open.name, ...services])} />}
           {manage && (
             <label className="check style-toggle">

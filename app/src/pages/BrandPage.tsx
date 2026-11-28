@@ -5,7 +5,7 @@ import Icon from '../components/Icon'
 import { supabase, type Salon } from '../lib/supabase'
 import { loadMySalon, type Role } from '../lib/mySalon'
 import { can } from '../lib/access'
-import { MAX_PHOTOS, mediaUrl, removeMedia, uploadMedia, type MediaKind, type Photo } from '../lib/brand'
+import { MAX_PHOTOS, loadGallery, mediaUrl, removeMedia, uploadMedia, type MediaKind, type Photo } from '../lib/brand'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
 
@@ -58,8 +58,8 @@ export default function BrandPage() {
   }, [session])
   const loadPhotos = useCallback(async () => {
     if (!salon) return
-    const { data, error } = await supabase.from('salon_photos').select('id,path,caption,position').eq('salon_id', salon.id).order('position').order('created_at')
-    setMissing(Boolean(error)); setPhotos((data ?? []) as Photo[])
+    const g = await loadGallery(salon.id)
+    setMissing(g.missing); setPhotos(g.photos)
   }, [salon])
   useEffect(() => { loadPhotos() }, [loadPhotos])
 
@@ -105,7 +105,7 @@ export default function BrandPage() {
 
   async function removePhoto(p: Photo) {
     const { error } = await supabase.from('salon_photos').delete().eq('id', p.id)
-    if (!error) { removeMedia([p.path]); setPhotos(ps => ps.filter(x => x.id !== p.id)) }
+    if (!error) { removeMedia([p.path, p.before_path]); setPhotos(ps => ps.filter(x => x.id !== p.id)) }
   }
   async function caption(p: Photo, text: string) {
     await supabase.from('salon_photos').update({ caption: text.trim() || null }).eq('id', p.id)
@@ -135,11 +135,13 @@ export default function BrandPage() {
       </form>
 
       <h2>Galeria de trabalhos</h2>
-      <p className="muted small">As fotos ajudam quem não o conhece a marcar. A primeira aparece primeiro. Peça autorização ao cliente antes de publicar a foto dele.</p>
+      <p className="muted small">As fotos ajudam quem não o conhece a marcar. A primeira aparece primeiro. Peça autorização ao cliente antes de publicar a foto dele. Os antes e depois reais juntam-se a partir de Hoje, em Fotos reais.</p>
       <div className="gallery-grid">
         {photos.map((p, i) => (
           <figure key={p.id} className="card">
-            <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />
+            {p.before_path
+              ? <span className="pair-thumb big"><img src={mediaUrl(p.before_path)!} alt="Antes" /><img src={mediaUrl(p.path)!} alt={p.caption ?? 'Depois'} /><b className="tag real-tag">Foto real</b></span>
+              : <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />}
             <input aria-label="Legenda" placeholder="Legenda (opcional)" defaultValue={p.caption ?? ''} maxLength={120} onBlur={e => caption(p, e.target.value)} />
             <div className="row">
               {i > 0 ? <button className="link" onClick={() => moveFirst(p)}>Pôr primeiro</button> : <small className="muted">Primeira</small>}

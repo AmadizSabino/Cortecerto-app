@@ -512,6 +512,12 @@
 /* AI section: before/after examples */
 .lp-ba { min-width: 0; }
 .lp-ba ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lp-ba ul.n1 { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.lp-ba ul.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp-ba-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.lp-ba-chips button { font: inherit; font-weight: 600; font-size: .9rem; border: 1px solid rgba(255,255,255,.3); background: transparent; color: inherit; border-radius: 999px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+.lp-ba-chips button.sel { background: #fff; border-color: #fff; color: var(--ink); }
+.lp-ai-card > div > .lp-ba-real { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: .95rem; }
 .lp-ba li { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .lp-ba figure { position: relative; margin: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 5; background: rgba(255,255,255,.08); }
 .lp-ba img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -519,7 +525,12 @@
 .lp-ba figure + figure figcaption { background: var(--rust); }
 .lp-ba li > p { grid-column: 1 / -1; margin: 4px 0 0; font-weight: 700; font-size: .95rem; text-align: center; }
 .lp-ba-note { margin: 14px 0 0; font-size: .85rem; opacity: .75; }
-@media (max-width: 800px) { .lp-ba ul { grid-template-columns: 1fr; gap: 16px; } }
+@media (max-width: 800px) {
+  /* Phones: the examples scroll sideways, one pair at a time, so nine pairs don't make the page endless. */
+  .lp-ba ul, .lp-ba ul.n2 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; }
+  .lp-ba li { flex: 0 0 86%; scroll-snap-align: start; }
+  .lp-ba ul.n1 li { flex-basis: 100%; }
+}
 
 /* Landing v4: tabs instead of long runs of sections, a fold for the extras, price comparison and the 30-day box */
 .lp-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 auto 28px; }

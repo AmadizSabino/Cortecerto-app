@@ -20,7 +20,7 @@ import { ClientFacts, StyleSheet, StyleStrip } from '../components/StyleCards'
 import { cardById, cardsFor, salonTypes, type StyleCard } from '../lib/styleCatalog'
 import { styleOptions } from '../lib/styles'
 import { benefitList, type Club } from '../lib/club'
-import { mediaUrl, type Photo } from '../lib/brand'
+import { loadGallery, mediaUrl, type Photo } from '../lib/brand'
 import { applies, offerText, promoPrice, whenText, type Promo } from '../lib/promos'
 import { homeQuote, widen, zoneFor, type HomeFee, type HomeSettings, type Zone } from '../lib/home'
 import { comboTotals, priceLabel, type Package, type PackageItem } from '../lib/packages'
@@ -128,6 +128,7 @@ export default function BookingPage() {
   // ?promo=<code>: the promotion whose link the client followed (migration 0020).
   const [promo, setPromo] = useState<Promo | null>(null)
   const [viewing, setViewing] = useState<Photo | null>(null)
+  const pairs = photos.filter(p => p.before_path), singles = photos.filter(p => !p.before_path)
   // Home visits (migration 0022): where the service happens, the zone and the address.
   const [home, setHome] = useState<{ settings: HomeSettings; zones: Zone[]; fees: HomeFee[] } | null>(null)
   const [where, setWhere] = useState<'salao' | 'domicilio'>('salao')
@@ -167,8 +168,7 @@ export default function BookingPage() {
       const code = new URLSearchParams(location.search).get('promo')
       if (code) supabase.from('promotions').select('*').eq('salon_id', s.id).eq('code', code).eq('active', true).maybeSingle()
         .then(({ data, error }) => { if (!error && data) setPromo(data as Promo) })
-      supabase.from('salon_photos').select('id,path,caption,position').eq('salon_id', s.id).order('position').order('created_at')
-        .then(({ data, error }) => { if (!error) setPhotos((data ?? []) as Photo[]) }) // migration 0019
+      loadGallery(s.id).then(g => setPhotos(g.photos)) // migrations 0019 and 0040 (real before/after pairs)
       supabase.from('products').select('*').eq('salon_id', s.id).eq('active', true).order('position').order('created_at')
         .then(({ data, error }) => { if (!error) setProducts((data ?? []) as Product[]) }) // migration 0032
       supabase.rpc('product_stock_left', { p_salon: s.id })
@@ -431,14 +431,32 @@ export default function BookingPage() {
         </div>
         {salon.about && <p className="about">{salon.about}</p>}
         {salon.news && <div className="card soft"><b>Novidades:</b> {salon.news}</div>}
-        {photos.length > 0 && (
-          <div className="gallery-strip" aria-label="Trabalhos do salão">
-            {photos.map(p => <button key={p.id} onClick={() => setViewing(p)} aria-label={p.caption ?? 'Ver foto'}><img src={mediaUrl(p.path)!} alt={p.caption ?? ''} loading="lazy" /></button>)}
+        {pairs.length > 0 && <>
+          <h2 className="gallery-title"><Icon name="camera" size={18} />Antes e depois reais <span className="tag real-tag">Foto real</span></h2>
+          <div className="gallery-strip pairs" aria-label="Antes e depois reais, fotos tiradas no salão">
+            {pairs.map(p => (
+              <button key={p.id} onClick={() => setViewing(p)} aria-label={`Ver antes e depois${p.caption ? `: ${p.caption}` : ''}`}>
+                <span className="pair-thumb"><img src={mediaUrl(p.before_path)!} alt="" loading="lazy" /><img src={mediaUrl(p.path)!} alt="" loading="lazy" /></span>
+                {p.caption && <small>{p.caption}</small>}
+              </button>
+            ))}
           </div>
-        )}
+        </>}
+        {singles.length > 0 && <>
+          {pairs.length > 0 && <h2 className="gallery-title"><Icon name="image" size={18} />Trabalhos do salão</h2>}
+          <div className="gallery-strip" aria-label="Trabalhos do salão">
+            {singles.map(p => <button key={p.id} onClick={() => setViewing(p)} aria-label={p.caption ?? 'Ver foto'}><img src={mediaUrl(p.path)!} alt={p.caption ?? ''} loading="lazy" /></button>)}
+          </div>
+        </>}
         {viewing && (
           <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setViewing(null)}>
-            <img src={mediaUrl(viewing.path)!} alt={viewing.caption ?? ''} />
+            {viewing.before_path
+              ? <div className="lightbox-pair">
+                  <figure><img src={mediaUrl(viewing.before_path)!} alt="Antes" /><figcaption>Antes</figcaption></figure>
+                  <figure><img src={mediaUrl(viewing.path)!} alt={`Depois${viewing.caption ? `: ${viewing.caption}` : ''}`} /><figcaption>Depois</figcaption></figure>
+                </div>
+              : <img src={mediaUrl(viewing.path)!} alt={viewing.caption ?? ''} />}
+            {viewing.before_path && <p className="small">Fotos reais, tiradas no salão e mostradas com autorização do cliente.</p>}
             {viewing.caption && <p>{viewing.caption}</p>}
           </div>
         )}
@@ -688,11 +706,11 @@ export default function BookingPage() {
               </div>
               <p className="muted small">Quem o vai fazer adapta o estilo ao seu cabelo e à sua cara. Pode falar disso no dia.</p>
               {tryingStyle && <AiTryOn feature="try-on" salonId={salon.id} title="Como fica em si" initialStyle={styleOpen.name}
-                intro="Tire uma selfie e veja este estilo em si." styles={styleOptions(salon.type, [styleOpen.name, ...services.map(x => x.name)])} />}
+                intro="Tire uma selfie e a IA mostra uma simulação deste estilo em si." styles={styleOptions(salon.type, [styleOpen.name, ...services.map(x => x.name)])} />}
             </StyleSheet>
           )}
           {services.length > 0 && <AiTryOn feature="try-on" salonId={salon.id} title="Experimente antes de marcar"
-            intro="Tire uma selfie e veja como fica, antes e depois." styles={styleOptions(salon.type, services.map(x => x.name))} />}
+            intro="Tire uma selfie e a IA mostra uma simulação de como pode ficar." styles={styleOptions(salon.type, services.map(x => x.name))} />}
           </>}
         </>}
 

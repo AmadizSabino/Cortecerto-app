@@ -815,4 +815,20 @@ select pg_temp.check('spa' = any(enum_range(null::salon_type)::text[]), 'spa is 
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin insert into resources (salon_id, name) values (current_setting('t.salon')::uuid, 'Intrusa'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%row-level security%' then raise; end if; end $$;
 reset role; reset request.jwt.claim.sub;
+-- 0040: real before/after photos follow the client's card, stay private, and go when the client is forgotten
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into work_photos (salon_id, booking_id, before_path, style) values (:'salon', :'m2', 'x/antes.jpg', 'Degradé') returning id as wp \gset
+select pg_temp.check(phone_key = '351936400000' and client_name = 'Depois', 'a work photo takes the client from the booking') from work_photos where id = :'wp';
+insert into salon_photos (salon_id, path, before_path, caption) values (:'salon', 'x/depois.jpg', 'x/antes2.jpg', 'Degradé') returning id as sp \gset
+update work_photos set after_path = 'x/depois.jpg', shared_photo = :'sp', consent_at = now() where id = :'wp';
+select set_config('t.wp', :'wp', false);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check(count(*) = 0, 'an outsider cannot see work photos') from work_photos where id = :'wp';
+do $$ begin insert into work_photos (salon_id, before_path) values (current_setting('t.salon')::uuid, 'y.jpg'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%row-level security%' then raise; end if; end $$;
+set role anon; reset request.jwt.claim.sub;
+select pg_temp.check(count(*) = 1, 'a shown pair is on the salon page') from salon_photos where id = :'sp' and before_path is not null;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select forget_client(:'salon', '351936400000') \g /dev/null
+reset role; reset request.jwt.claim.sub;
+select pg_temp.check(not exists (select 1 from work_photos where id = :'wp') and not exists (select 1 from salon_photos where id = :'sp'), 'forgetting the client removes the work photos and the shown pair');
 \echo All database checks passed

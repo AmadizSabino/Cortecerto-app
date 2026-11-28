@@ -94,7 +94,7 @@ export default function AiPage() {
     'owner-assistant': <AskAssistant salon={salon} owner={role === 'dono'} />,
     'weekly-report': <TextTool feature="weekly-report" label="Fazer o relatório da semana" build={() => ({ context })} />,
     'review-reply': <TextTool feature="review-reply" label="Escrever resposta" fields={[{ key: 'stars', label: 'Estrelas (1 a 5)', placeholder: '5' }, { key: 'review', label: 'Texto da avaliação', rows: 4 }]} build={v => ({ review: v.review, stars: v.stars, salon: salon.name })} />,
-    'before-after': <AiTryOn feature="before-after" title="Antes e depois" intro="Tire a foto do antes e mostre ao cliente como vai ficar. Também está em Hoje, em cada marcação."
+    'before-after': <AiTryOn feature="before-after" title="Simular com IA" intro="Tire uma foto e mostre ao cliente uma ideia de como vai ficar. Também está em Hoje, em cada marcação. As fotos reais do trabalho tiram-se em Hoje > Fotos reais."
       styles={styleOptions(salon.type, Object.values(services).map(s => s.name))} />,
     'price-suggestions': <TextTool feature="price-suggestions" label="Ver sugestões" fields={[{ key: 'city', label: 'Zona', placeholder: 'Ex.: Lisboa, Arroios' }]}
       build={v => ({ city: v.city || salon.address || '', type: salon.type, services: Object.values(services).map(s => `${s.name}: ${euros(s.price_cents)}, ${s.duration_min} min`).join('\n') })} />,

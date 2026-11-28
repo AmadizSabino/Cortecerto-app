@@ -22,7 +22,18 @@ function paletteStyle(p: Palette): React.CSSProperties {
 const HOME_BOOKINGS = INDUSTRIES.filter(i => i.id !== 'varios-servicos').map(i => i.booking)
 
 /** Before/after examples in the AI section: [file key, style as picked in the app]. Fictional people; the "after" is real app output (scripts in PR). */
-const BEFORE_AFTER: [string, string][] = [['barba', 'Barba curta desenhada'], ['fade', 'Mid fade'], ['bob', 'Long bob']]
+/** AI examples: image file key, style asked, group (Francisco, 2026-11-28: more styles). Sources in project files antes-depois/. */
+type BaGroup = 'cortes' | 'cabelo' | 'unhas'
+const BEFORE_AFTER: [string, string, BaGroup][] = [
+  ['fade', 'Mid fade', 'cortes'], ['caracois', 'Fade com caracóis', 'cortes'], ['barba', 'Barba curta desenhada', 'cortes'],
+  ['crop', 'Crop texturizado', 'cortes'], ['risca', 'Degradé com risca', 'cortes'],
+  ['bob', 'Long bob', 'cabelo'], ['balayage', 'Balayage mel', 'cabelo'], ['pixie', 'Pixie curto', 'cabelo'],
+  ['unhas', 'Gel vermelho cereja', 'unhas'],
+]
+const BA_GROUPS: [BaGroup | 'todos', string][] = [['cortes', 'Cortes e barba'], ['cabelo', 'Cabelo'], ['unhas', 'Unhas'], ['todos', 'Todos']]
+/** The examples a sector page opens on. */
+const baStart = (sector?: IndustryId): BaGroup | 'todos' =>
+  sector === 'barbearias' ? 'cortes' : sector === 'cabeleireiros' ? 'cabelo' : sector === 'unhas' ? 'unhas' : 'todos'
 
 
 const TRUST: string[] = ['Sem cartão', 'Sem fidelização', 'Pronto em 15 minutos', 'Dados guardados na UE']
@@ -216,25 +227,31 @@ function TourTabs() {
 }
 
 /** The three AI tools salons ask about first, as tabs. */
-function AiTabs({ styles }: { styles: boolean }) {
+function AiTabs({ styles, sector }: { styles: boolean; sector?: IndustryId }) {
   const [i, setI] = useState(0)
+  const [group, setGroup] = useState(baStart(sector))
+  const shown = BEFORE_AFTER.filter(x => group === 'todos' || x[2] === group)
   const all: [string, React.ReactNode][] = [
     ['Antes e depois', (
         <article className="lp-ai-card lp-ai-wide">
           <div>
             <span className="lp-ai-tag">Antes e depois</span>
             <h3>Mostre o resultado antes de pegar na tesoura</h3>
-            <p>Tire uma foto ao cliente, escolha o estilo e em cerca de 10 segundos vê o novo visual ao lado da foto original. Fades, barba, cor ou unhas. Menos dúvidas, clientes mais seguros, e serviços extra que se vendem sozinhos.</p>
+            <p>Tire uma foto ao cliente, escolha o estilo ou descreva-o por palavras, e em cerca de 10 segundos vê o novo visual ao lado da foto original. Fades, caracóis, barba, cor ou unhas. Menos dúvidas, clientes mais seguros, e serviços extra que se vendem sozinhos.</p>
+            <p className="lp-ba-real"><b>E as fotos reais?</b> No fim do serviço, tire a foto do antes e a do depois na marcação. Ficam na ficha do cliente e, se ele autorizar, na página do salão com a etiqueta "Foto real".</p>
           </div>
           <div className="lp-ba">
-            <ul>{BEFORE_AFTER.map(([k, style]) => (
+            <div className="lp-ba-chips" role="radiogroup" aria-label="Tipo de exemplo">
+              {BA_GROUPS.map(([g, label]) => <button key={g} type="button" role="radio" aria-checked={g === group} className={g === group ? 'sel' : ''} onClick={() => setGroup(g)}>{label}</button>)}
+            </div>
+            <ul className={`n${Math.min(shown.length, 3)}`}>{shown.map(([k, style]) => (
               <li key={k}>
                 <figure><img src={`/landing/ia-${k}-antes.webp`} alt={`Antes: ${style}`} width={400} height={500} loading="lazy" decoding="async" /><figcaption>Antes</figcaption></figure>
-                <figure><img src={`/landing/ia-${k}-depois.webp`} alt={`Depois: ${style}, imagem feita pela app`} width={400} height={500} loading="lazy" decoding="async" /><figcaption>Depois</figcaption></figure>
+                <figure><img src={`/landing/ia-${k}-depois.webp`} alt={`Depois: ${style}, imagem feita pela app`} width={400} height={500} loading="lazy" decoding="async" /><figcaption>Simulação IA</figcaption></figure>
                 <p>{style}</p>
               </li>
             ))}</ul>
-            <p className="lp-ba-note">Pessoas fictícias, criadas por IA. Cada "depois" foi feito pela funcionalidade da app, a partir da foto "antes" e do estilo indicado.</p>
+            <p className="lp-ba-note">Pessoas fictícias, criadas por IA. Cada simulação foi feita pela funcionalidade da app, a partir da foto "antes" e do estilo pedido. É uma ideia de como fica, não uma foto real.</p>
           </div>
         </article>
     )],
@@ -450,7 +467,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           <h2>Um assistente que conhece o seu negócio</h2>
           <p className="lp-sub">Dez ferramentas de IA em português, incluídas no preço. Estas são as que mais se usam.</p>
         </div>
-        <AiTabs key={ind?.id ?? 'inicio'} styles={ind?.styles ?? true} />
+        <AiTabs key={ind?.id ?? 'inicio'} styles={ind?.styles ?? true} sector={ind?.id} />
         <details className="lp-more">
           <summary>Ver as outras {aiMore.length} ferramentas de IA</summary>
           <ul className="lp-ai-more">
