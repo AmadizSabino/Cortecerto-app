@@ -868,6 +868,13 @@ reset role; reset request.jwt.claim.sub;
 select forget_client_rows(:'salon', phone_key('936700000'));
 select pg_temp.check(count(*) = 1 and bool_and(buyer_name = 'Cliente apagado'), 'forgetting the buyer cancels the unpaid request and keeps the used voucher without their name')
   from gift_vouchers where buyer_phone = '' and id in (:'v1', :'v2') and status <> 'cancelado';
+-- 0043: photos of the place and of the team
+insert into salon_photos (salon_id, path, kind) values (:'salon', 'x/espaco.jpg', 'espaco');
+select pg_temp.check(count(*) = 1, 'a photo of the place is kept as such') from salon_photos where kind = 'espaco';
+do $$ begin insert into salon_photos (salon_id, path, kind) values ((select id from salons limit 1), 'x/y.jpg', 'outro'); raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+do $$ begin update professionals set photo_path = 'x/rui.jpg' where name = 'Rui'; raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+update professionals set photo_path = 'x/rui.jpg', photo_consent_at = now(), bio = 'Degradés e barba' where name = 'Rui';
+select pg_temp.check(count(*) = 1, 'a team photo needs the person to agree') from professionals where photo_path is not null;
 -- 0041: real before/after photos follow the client's card, stay private, and go when the client is forgotten
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 insert into work_photos (salon_id, booking_id, before_path, style) values (:'salon', :'m2', 'x/antes.jpg', 'Degradé') returning id as wp \gset

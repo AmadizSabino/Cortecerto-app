@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { authError, MIN_PASSWORD } from '../lib/auth'
 import { track } from '../lib/track'
 import { industryById, saveSector } from '../lib/industries'
+import { askSalonOnEntry } from '../lib/mySalon'
 
 type Mode = 'entrar' | 'criar' | 'link' | 'esqueci'
 /**
@@ -17,7 +18,8 @@ export default function Login() {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
-  const back = location.origin + '/painel'
+  // ?entrou=1: an email link signs in on another page load, and Hoje still asks which salon.
+  const back = location.origin + '/painel?entrou=1'
   // ?setor=unhas: the kind of business picked on the site; the salon wizard starts there (lib/industries.ts).
   const [sector] = useState(() => {
     const ind = industryById(new URLSearchParams(location.search).get('setor'))
@@ -37,7 +39,7 @@ export default function Login() {
     setBusy(false)
     if (r.error) return setMsg({ ok: false, text: authError(r.error.message) })
     if (mode === 'criar') track('conta_criada', { page: 'registo' })
-    if (mode === 'entrar') return location.assign('/painel')
+    if (mode === 'entrar') { askSalonOnEntry(); return location.assign('/painel') }
     if (mode === 'criar' && 'data' in r && r.data && 'session' in r.data && r.data.session) return location.assign('/painel')
     setMsg({ ok: true, text: {
       criar: `Conta criada. Enviámos um email para ${email}: abra o link para confirmar e depois entre aqui.`,

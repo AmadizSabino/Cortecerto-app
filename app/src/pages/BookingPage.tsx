@@ -20,7 +20,7 @@ import { ClientFacts, StyleSheet, StyleStrip } from '../components/StyleCards'
 import { cardById, cardsFor, salonTypes, type StyleCard } from '../lib/styleCatalog'
 import { styleOptions } from '../lib/styles'
 import { benefitList, type Club } from '../lib/club'
-import { loadGallery, mediaUrl, type Photo } from '../lib/brand'
+import { mediaUrl, placeFirst, type Photo } from '../lib/brand'
 import { applies, offerText, promoPrice, whenText, type Promo } from '../lib/promos'
 import { homeQuote, widen, zoneFor, type HomeFee, type HomeSettings, type Zone } from '../lib/home'
 import { comboTotals, priceLabel, type Package, type PackageItem } from '../lib/packages'
@@ -176,7 +176,9 @@ export default function BookingPage() {
       const code = new URLSearchParams(location.search).get('promo')
       if (code) supabase.from('promotions').select('*').eq('salon_id', s.id).eq('code', code).eq('active', true).maybeSingle()
         .then(({ data, error }) => { if (!error && data) setPromo(data as Promo) })
-      loadGallery(s.id).then(g => setPhotos(g.photos)) // migrations 0019 and 0041 (real before/after pairs)
+      // migration 0019; kind (place or work) since 0043, so a project without it still shows the photos.
+      supabase.from('salon_photos').select('*').eq('salon_id', s.id).order('position').order('created_at')
+        .then(({ data, error }) => { if (!error) setPhotos(placeFirst((data ?? []) as Photo[])) })
       supabase.from('products').select('*').eq('salon_id', s.id).eq('active', true).order('position').order('created_at')
         .then(({ data, error }) => { if (!error) setProducts((data ?? []) as Product[]) }) // migration 0032
       supabase.from('voucher_settings').select('*').eq('salon_id', s.id).eq('active', true).maybeSingle()
@@ -252,6 +254,8 @@ export default function BookingPage() {
   const zone = atHome ? (home!.zones.find(z => z.id === zoneId) ?? null) : null
   const travel = zone?.travel_min ?? 0
   // Professionals who do the chosen service (and go out, for a home visit), and who could take this booking.
+  // The team with a photo (migration 0043), shown under the salon's name.
+  const team = pros.filter(p => p.photo_path)
   const prosFor = useMemo(() => (atHome ? pros.filter(p => p.at_home) : pros)
     .filter(p => !service || effective(service, p.id, overrides)), [service, pros, overrides, atHome])
   const candidates = useMemo(() => proId === ANY ? prosFor : prosFor.filter(p => p.id === proId), [proId, prosFor])
@@ -441,6 +445,11 @@ export default function BookingPage() {
         </div>
         {salon.about && <p className="about">{salon.about}</p>}
         {salon.news && <div className="card soft"><b>Novidades:</b> {salon.news}</div>}
+        {team.length > 0 && (
+          <div className="team-strip" aria-label="A equipa">
+            {team.map(p => <figure key={p.id}><img className="avatar" src={mediaUrl(p.photo_path)!} alt={p.name} loading="lazy" /><figcaption>{p.name.split(' ')[0]}</figcaption></figure>)}
+          </div>
+        )}
         {pairs.length > 0 && <>
           <h2 className="gallery-title"><Icon name="camera" size={18} />Antes e depois reais <span className="tag real-tag">Foto real</span></h2>
           <div className="gallery-strip pairs" aria-label="Antes e depois reais, fotos tiradas no salão">
@@ -453,8 +462,9 @@ export default function BookingPage() {
           </div>
         </>}
         {singles.length > 0 && <>
-          {pairs.length > 0 && <h2 className="gallery-title"><Icon name="image" size={18} />Trabalhos do salão</h2>}
-          <div className="gallery-strip" aria-label="Trabalhos do salão">
+          {pairs.length > 0 && <h2 className="gallery-title"><Icon name="image" size={18} />{singles.some(p => p.kind === 'espaco') ? `O espaço${singles.some(p => p.kind !== 'espaco') ? ' e o nosso trabalho' : ''}` : 'Trabalhos do salão'}</h2>}
+          {pairs.length === 0 && singles.some(p => p.kind === 'espaco') && <p className="gallery-label small">O espaço{singles.some(p => p.kind !== 'espaco') ? ' e o nosso trabalho' : ''}</p>}
+          <div className="gallery-strip" aria-label="Fotos do salão">
             {singles.map(p => <button key={p.id} onClick={() => setViewing(p)} aria-label={p.caption ?? 'Ver foto'}><img src={mediaUrl(p.path)!} alt={p.caption ?? ''} loading="lazy" /></button>)}
           </div>
         </>}
@@ -741,7 +751,7 @@ export default function BookingPage() {
               const differs = e.price_cents !== service.price_cents || e.duration_min !== service.duration_min
               return (
                 <button key={p.id} className={p.id === proId ? 'choice on' : 'choice'} onClick={() => { setProId(p.id); setSlot(undefined) }}>
-                  <span className="pro"><span className="avatar">{initials(p.name)}</span><span><span className="t">{p.name}</span>{differs && <small>{e.duration_min} min</small>}</span></span>
+                  <span className="pro">{p.photo_path ? <img className="avatar" src={mediaUrl(p.photo_path)!} alt="" loading="lazy" /> : <span className="avatar">{initials(p.name)}</span>}<span><span className="t">{p.name}</span>{p.bio && <small>{p.bio}</small>}{differs && <small>{e.duration_min} min</small>}</span></span>
                   {differs && <span className="price">{euros(e.price_cents)}</span>}
                 </button>
               )

@@ -5,7 +5,9 @@ import Icon from '../components/Icon'
 import { supabase, type Salon } from '../lib/supabase'
 import { loadMySalon, type Role } from '../lib/mySalon'
 import { can } from '../lib/access'
-import { MAX_PHOTOS, loadGallery, mediaUrl, removeMedia, uploadMedia, type MediaKind, type Photo } from '../lib/brand'
+import { MAX_PHOTOS, mediaUrl, removeMedia, uploadMedia, type MediaKind, type Photo, type PhotoKind } from '../lib/brand'
+import { pageSetup } from '../lib/pageSetup'
+import PageSetupCard from '../components/PageSetupCard'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
 
@@ -32,8 +34,8 @@ function ImagePick({ label, hint, path, kind, busy, onPick, onRemove }: {
 }
 
 /**
- * Mais > Marca e galeria (migration 0019): logo, cover photo, a short text and
- * photos of the salon's work. They show on the booking page, the offer and booking
+ * Mais > Marca e galeria (migration 0019): logo, cover photo, a short text,
+ * photos of the place (migration 0043) and photos of the salon's work. They show on the booking page, the offer and booking
  * pages, and the QR poster, on top of the theme the salon chose.
  */
 export default function BrandPage() {
@@ -44,7 +46,9 @@ export default function BrandPage() {
   const [cover, setCover] = useState<string | null>(null)
   const [about, setAbout] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
-  const [busy, setBusy] = useState<MediaKind | null>(null)
+  const [busy, setBusy] = useState<MediaKind | PhotoKind | null>(null)
+  const [kinds, setKinds] = useState(true) // false before migration 0043: every photo is work
+  const [teamPhotos, setTeamPhotos] = useState<{ photo_path?: string | null }[]>([])
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
   const [missing, setMissing] = useState(false)
 
@@ -58,8 +62,16 @@ export default function BrandPage() {
   }, [session])
   const loadPhotos = useCallback(async () => {
     if (!salon) return
-    const g = await loadGallery(salon.id)
-    setMissing(g.missing); setPhotos(g.photos)
+    const q = (cols: string) => supabase.from('salon_photos').select(cols).eq('salon_id', salon.id).order('position').order('created_at')
+    const withKind = await q('id,path,caption,position,kind')
+    setKinds(!withKind.error)
+    const { data, error } = withKind.error ? await q('id,path,caption,position') : withKind
+    // Real before/after pairs (migration 0041): ignored where the column isn't there yet.
+    const pairs = error ? null : await supabase.from('salon_photos').select('id,before_path').eq('salon_id', salon.id).not('before_path', 'is', null)
+    const before = new Map(((pairs && !pairs.error ? pairs.data : null) ?? []).map(x => [x.id as string, x.before_path as string]))
+    setMissing(Boolean(error)); setPhotos(((data ?? []) as unknown as Photo[]).map(p => ({ ...p, before_path: before.get(p.id) ?? null })))
+    const pr = await supabase.from('professionals').select('*').eq('salon_id', salon.id).eq('active', true)
+    setTeamPhotos((pr.data ?? []) as { photo_path?: string | null }[])
   }, [salon])
   useEffect(() => { loadPhotos() }, [loadPhotos])
 
@@ -89,14 +101,14 @@ export default function BrandPage() {
     setBusy(null)
   }
 
-  async function addPhotos(files: FileList | null) {
+  async function addPhotos(files: FileList | null, kind: PhotoKind) {
     if (!files?.length) return
-    setBusy('galeria'); setMsg(undefined)
+    setBusy(kind); setMsg(undefined)
     let pos = photos.length
     for (const f of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) {
       try {
         const path = await uploadMedia(salon!.id, f, 'galeria')
-        const { error } = await supabase.from('salon_photos').insert({ salon_id: salon!.id, path, position: pos++ })
+        const { error } = await supabase.from('salon_photos').insert({ salon_id: salon!.id, path, position: pos++, ...(kinds ? { kind } : {}) })
         if (error) { removeMedia([path]); setMsg({ ok: false, text: error.message.includes('limite_fotos') ? `Máximo de ${MAX_PHOTOS} fotos.` : 'Não foi possível juntar a foto.' }); break }
       } catch { setMsg({ ok: false, text: 'Não foi possível enviar uma das fotos.' }); break }
     }
@@ -116,12 +128,38 @@ export default function BrandPage() {
     await Promise.all(order.map((x, i) => supabase.from('salon_photos').update({ position: i }).eq('id', x.id)))
   }
 
+  const place = photos.filter(p => p.kind === 'espaco')
+  const work = photos.filter(p => p.kind !== 'espaco')
+  const grid = (list: Photo[], kind: PhotoKind) => <>
+    <div className="gallery-grid">
+      {list.map((p, i) => (
+        <figure key={p.id} className="card">
+          {p.before_path
+            ? <span className="pair-thumb big"><img src={mediaUrl(p.before_path)!} alt="Antes" /><img src={mediaUrl(p.path)!} alt={p.caption ?? 'Depois'} /><b className="tag real-tag">Foto real</b></span>
+            : <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />}
+          <input aria-label="Legenda" placeholder="Legenda (opcional)" defaultValue={p.caption ?? ''} maxLength={120} onBlur={e => caption(p, e.target.value)} />
+          <div className="row">
+            {i > 0 ? <button className="link" onClick={() => moveFirst(p)}>Pôr primeiro</button> : <small className="muted">Primeira</small>}
+            <button className="link danger-link" onClick={() => removePhoto(p)}>Apagar</button>
+          </div>
+        </figure>
+      ))}
+    </div>
+    {photos.length < MAX_PHOTOS && !missing && (
+      <label className="btn ghost" style={{ cursor: 'pointer' }}>
+        <Icon name="plus" size={18} />{busy === kind ? 'A enviar…' : kind === 'espaco' ? 'Juntar fotos do espaço' : 'Juntar fotos do trabalho'}
+        <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden disabled={busy === kind} onChange={e => { addPhotos(e.target.files, kind); e.target.value = '' }} />
+      </label>
+    )}
+  </>
+
   return (
     <div className="themed" style={themeStyle(themeById(salon.theme))}><main className="page">
       <header className="row"><h1>Marca e galeria<HelpLink /></h1><Link to="/mais">‹ Mais</Link></header>
       <p className="muted">O seu logótipo, uma foto de capa, um texto curto e fotos do seu trabalho. Aparecem na página de marcação, por cima do estilo que escolheu, e no poster com QR. <a href={`/s/${salon.slug}`}>Ver a página</a></p>
       {missing && <p className="banner small">Para usar a marca, corra <code>supabase/migrations/0019_free_slots_branding.sql</code> no editor SQL do Supabase.</p>}
       {msg && <p className={msg.ok ? 'ok' : 'error'} role="status">{msg.text}</p>}
+      {kinds && !missing && <PageSetupCard title="A sua página" setup={pageSetup({ cover_path: cover, about: salon.about }, photos, teamPhotos)} />}
 
       <ImagePick label="Logótipo" hint="Quadrado ou redondo fica melhor. PNG com fundo transparente, se tiver." path={logo} kind="logo" busy={busy === 'logo'}
         onPick={f => pick('logo', f)} onRemove={async () => { const old = logo; if (await save({ logo: null })) removeMedia([old]) }} />
@@ -134,28 +172,14 @@ export default function BrandPage() {
         <div className="row"><small className="muted">{about.length}/600</small><button>Guardar texto</button></div>
       </form>
 
-      <h2>Galeria de trabalhos</h2>
+      {kinds && <>
+        <h2 id="espaco">Fotos do espaço</h2>
+        <p className="muted small">A entrada, a receção, o lugar onde atende: o que torna o seu espaço seu. Aparecem primeiro na página, com o título "O espaço".</p>
+        {grid(place, 'espaco')}
+      </>}
+      <h2>{kinds ? 'Fotos do seu trabalho' : 'Galeria de trabalhos'}</h2>
       <p className="muted small">As fotos ajudam quem não o conhece a marcar. A primeira aparece primeiro. Peça autorização ao cliente antes de publicar a foto dele. Os antes e depois reais juntam-se a partir de Hoje, em Fotos reais.</p>
-      <div className="gallery-grid">
-        {photos.map((p, i) => (
-          <figure key={p.id} className="card">
-            {p.before_path
-              ? <span className="pair-thumb big"><img src={mediaUrl(p.before_path)!} alt="Antes" /><img src={mediaUrl(p.path)!} alt={p.caption ?? 'Depois'} /><b className="tag real-tag">Foto real</b></span>
-              : <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />}
-            <input aria-label="Legenda" placeholder="Legenda (opcional)" defaultValue={p.caption ?? ''} maxLength={120} onBlur={e => caption(p, e.target.value)} />
-            <div className="row">
-              {i > 0 ? <button className="link" onClick={() => moveFirst(p)}>Pôr primeiro</button> : <small className="muted">Primeira</small>}
-              <button className="link danger-link" onClick={() => removePhoto(p)}>Apagar</button>
-            </div>
-          </figure>
-        ))}
-      </div>
-      {photos.length < MAX_PHOTOS && !missing && (
-        <label className="btn ghost" style={{ cursor: 'pointer' }}>
-          <Icon name="plus" size={18} />{busy === 'galeria' ? 'A enviar…' : 'Juntar fotos'}
-          <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden disabled={busy === 'galeria'} onChange={e => { addPhotos(e.target.files); e.target.value = '' }} />
-        </label>
-      )}
+      {grid(work, 'trabalho')}
       <p className="muted small">{photos.length}/{MAX_PHOTOS} fotos. As imagens são reduzidas no telemóvel antes de serem enviadas.</p>
     </main></div>
   )

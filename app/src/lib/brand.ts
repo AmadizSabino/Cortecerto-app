@@ -11,8 +11,8 @@ const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''
 /** Public address of a stored file, or null. */
 export const mediaUrl = (path: string | null | undefined) => path ? `${base}/storage/v1/object/public/${BUCKET}/${path}` : null
 
-export type MediaKind = 'logo' | 'capa' | 'galeria' | 'produto'
-const SIZE: Record<MediaKind, number> = { logo: 512, capa: 1600, galeria: 1280, produto: 900 }
+export type MediaKind = 'logo' | 'capa' | 'galeria' | 'produto' | 'equipa'
+const SIZE: Record<MediaKind, number> = { logo: 512, capa: 1600, galeria: 1280, produto: 900, equipa: 640 }
 
 /** Shrinks a photo in the browser: logos stay PNG (keeps transparency), photos become JPEG. */
 export function shrink(file: File, kind: MediaKind): Promise<Blob> {
@@ -49,16 +49,14 @@ export async function removeMedia(paths: (string | null | undefined)[]) {
   if (list.length) await supabase.storage.from(BUCKET).remove(list)
 }
 
+/** kind (migration 0043): the salon's work or the place itself. Before 0043 every photo is work. */
+export type PhotoKind = 'trabalho' | 'espaco'
 export interface Photo {
-  id: string; path: string; caption: string | null; position: number; package_id?: string | null
+  id: string; path: string; caption: string | null; position: number; package_id?: string | null; kind?: PhotoKind
   /** A real before/after pair (migration 0041): path is the "depois", this the "antes". */
   before_path?: string | null
 }
 
-/** The salon's gallery, pairs included. Works before migration 0041 too (no pairs then). */
-export async function loadGallery(salonId: string): Promise<{ photos: Photo[]; missing: boolean }> {
-  const q = (cols: string) => supabase.from('salon_photos').select(cols).eq('salon_id', salonId).order('position').order('created_at')
-  let r = await q('id,path,caption,position,before_path')
-  if (r.error) r = await q('id,path,caption,position')
-  return { photos: (r.data ?? []) as unknown as Photo[], missing: Boolean(r.error) }
-}
+/** The place first, then the work, each in the salon's order. */
+export const placeFirst = <T extends Pick<Photo, 'kind'>>(photos: T[]): T[] =>
+  [...photos.filter(p => p.kind === 'espaco'), ...photos.filter(p => p.kind !== 'espaco')]

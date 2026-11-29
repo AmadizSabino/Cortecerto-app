@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import Icon from '../components/Icon'
 import { initials, supabase, type Salon } from '../lib/supabase'
-import { chooseSalon, loadMySalon, type Role, type SalonChoice } from '../lib/mySalon'
+import { chooseSalon, loadMySalon, salonWindowLink, type Role, type SalonChoice } from '../lib/mySalon'
 import { PLAN } from '../lib/plan'
 import { euros } from '../lib/supabase'
 import { can, levelLabel, NEED } from '../lib/access'
@@ -81,7 +81,11 @@ export default function MorePage() {
         <div className="card menu">
           {all.length > 1 && all.map(x => x.id === salon.id
             ? <div key={x.id} className="menu-row current"><Icon name="check" size={22} /><span>{x.name}<small>Está a ver este · acesso {levelLabel(x.role)}</small></span></div>
-            : <button key={x.id} onClick={() => { chooseSalon(x.id); location.assign('/painel') }}><Icon name="home" size={22} /><span>{x.name}<small>Mudar para este salão · acesso {levelLabel(x.role)}</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></button>)}
+            : <div key={x.id} className="menu-row picker-row">
+                <button onClick={() => { chooseSalon(x.id); location.assign('/painel') }}><Icon name="home" size={22} /><span>{x.name}<small>Mudar para este salão · acesso {levelLabel(x.role)}</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></button>
+                <a className="small" href={salonWindowLink(x.id)} target="_blank" rel="noreferrer">Abrir noutra janela</a>
+              </div>)}
+          {all.length > 1 && <p className="small muted menu-note">Cada janela do navegador fica no seu salão, por isso pode ter dois abertos ao mesmo tempo.</p>}
           {role === 'dono' && <Link to="/registar?novo=1"><Icon name="plus" size={22} /><span>Acrescentar outro salão<small>Na mesma conta, com link, agenda e equipa próprios. {euros(PLAN.extraPriceCents)} + IVA por mês depois dos {PLAN.trialDays} dias grátis.</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></Link>}
         </div>
       </section>}
