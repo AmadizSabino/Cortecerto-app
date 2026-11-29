@@ -1,6 +1,6 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Icon from './Icon'
-import { cardImage, type StyleCard } from '../lib/styleCatalog'
+import { cardImage, cardImages, type StyleCard } from '../lib/styleCatalog'
 
 /** The AI label every style photo carries: the people in them are not real. */
 export const AI_PHOTO_NOTE = 'Imagem ilustrativa, criada por IA. Não é uma pessoa real.'
@@ -35,6 +35,25 @@ export function StyleGrid({ cards, hidden = [], onOpen }: { cards: StyleCard[]; 
 }
 
 /** One style, full: the photo on top and what each page adds below it. Closes with Esc or a tap outside. */
+/** The style on several people: swipe (or tap the dots) to see the next one. */
+function StylePhotos({ card }: { card: StyleCard }) {
+  const imgs = cardImages(card)
+  const [at, setAt] = useState(0)
+  const strip = useRef<HTMLDivElement>(null)
+  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' })
+  return (
+    <figure className="style-photo">
+      <div className="style-photos" ref={strip} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+        {imgs.map((src, i) => <img key={src} src={src} alt={`Exemplo de ${card.name}, ${i + 1} de ${imgs.length}`} width={480} height={600} loading={i ? 'lazy' : undefined} />)}
+      </div>
+      {imgs.length > 1 && <div className="style-dots" role="tablist" aria-label="Fotos">
+        {imgs.map((src, i) => <button key={src} type="button" role="tab" aria-selected={i === at} aria-label={`Foto ${i + 1}`} className={i === at ? 'sel' : ''} onClick={() => go(i)} />)}
+      </div>}
+      <figcaption>{imgs.length > 1 ? `O mesmo estilo em pessoas diferentes. ${AI_PHOTO_NOTE}` : AI_PHOTO_NOTE}</figcaption>
+    </figure>
+  )
+}
+
 export function StyleSheet({ card, onClose, children }: { card: StyleCard; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -46,10 +65,7 @@ export function StyleSheet({ card, onClose, children }: { card: StyleCard; onClo
     <div className="style-sheet-wrap" role="dialog" aria-modal="true" aria-label={card.name} onClick={onClose}>
       <div className="style-sheet" onClick={e => e.stopPropagation()}>
         <button type="button" className="style-close" onClick={onClose} aria-label="Fechar"><Icon name="x" size={20} /></button>
-        <figure className="style-photo">
-          <img src={cardImage(card)} alt={`Exemplo de ${card.name}`} width={480} height={600} />
-          <figcaption>{AI_PHOTO_NOTE}</figcaption>
-        </figure>
+        <StylePhotos card={card} />
         <h2>{card.name}</h2>
         {children}
       </div>

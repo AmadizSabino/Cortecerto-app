@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cardById, cardImage, cardsFor, salonTypes, STYLE_CARDS } from './styleCatalog'
+import { cardById, cardImage, cardImages, cardsFor, salonTypes, STYLE_CARDS } from './styleCatalog'
 import { STYLE_PRESETS } from './styles'
 
 describe('style cards', () => {
@@ -19,6 +19,7 @@ describe('style cards', () => {
   it('each have a photo and the texts both sides need', () => {
     for (const c of STYLE_CARDS) {
       expect(existsSync(join(__dirname, '../../public', cardImage(c))), c.id).toBe(true)
+      for (const img of cardImages(c)) expect(existsSync(join(__dirname, '../../public', img)), img).toBe(true)
       expect(c.about && c.suits && c.upkeep && c.tools, c.id).toBeTruthy()
       expect(c.steps.length, c.id).toBeGreaterThanOrEqual(3)
       expect(c.minutes, c.id).toBeGreaterThan(0)
