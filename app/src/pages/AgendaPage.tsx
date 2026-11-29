@@ -6,7 +6,8 @@ import { euros, initials, supabase, type Booking, type Professional, type Salon,
 import { addDays, dateInTz, formatTime, zonedToUtc } from '../lib/time'
 import { formatPhone, waLink, waNumber } from '../lib/whatsapp'
 import { themeById, themeStyle } from '../lib/themes'
-import { loadMySalon, type Role } from '../lib/mySalon'
+import { loadMySalon, mustPickSalon, salonPicked, type Role, type SalonChoice } from '../lib/mySalon'
+import SalonPicker from '../components/SalonPicker'
 import { can } from '../lib/access'
 import ProposeTime from '../ProposeTime'
 import FreeSlot from '../FreeSlot'
@@ -16,6 +17,7 @@ import { onTheWay } from '../lib/home'
 import { proposalMessage } from '../lib/proposal'
 import SetupChecklist from '../SetupChecklist'
 import FirstBooking from '../components/FirstBooking'
+import { PageSetupNudge } from '../components/PageSetupCard'
 import PendingRequests from '../components/PendingRequests'
 import ShopReservations from '../components/ShopReservations'
 import TermsGate from '../TermsGate'
@@ -48,6 +50,8 @@ export default function AgendaPage() {
   const [session, setSession] = useState<Session | null>()
   const [role, setRole] = useState<Role>('dono')
   const [manySalons, setManySalons] = useState(false)
+  // Just signed in with two or more salons: ask which one first (components/SalonPicker).
+  const [picking, setPicking] = useState<SalonChoice[] | null>(null)
   const [salon, setSalon] = useState<Salon | null>()
   const [services, setServices] = useState<Record<string, Service>>({})
   const [pros, setPros] = useState<Record<string, Professional>>({})
@@ -90,6 +94,10 @@ export default function AgendaPage() {
       const s = mine.salon
       setRole(mine.role)
       setManySalons(mine.all.length > 1)
+      const asked = mustPickSalon() || params.has('entrou')
+      if (asked && mine.all.length > 1 && !params.has('salao')) setPicking(mine.all)
+      else if (asked) salonPicked()
+      if (params.has('entrou')) history.replaceState(null, '', '/painel')
       setSalon(s)
       if (!s) return
       // The terms are the owner's to accept, for the salon.
@@ -209,6 +217,7 @@ export default function AgendaPage() {
   if (!session) return <Login />
   if (salon === undefined) return <main className="page">A carregar…</main>
   if (salon === null) return <Navigate to="/registar" replace />
+  if (picking) return <SalonPicker all={picking} />
 
   const tz = salon.timezone
   const today = dateInTz(new Date(), tz)
@@ -248,6 +257,7 @@ export default function AgendaPage() {
       {!locked && can(role, 'loja') && <ShopReservations salonId={salon.id} />}
       <InstallCard />
       {!locked && <PushNudge />}
+      {!locked && can(role, 'equipa') && <PageSetupNudge salon={salon} />}
       {!locked && <RemindersCard salon={salon} />}
       {!locked && can(role, 'ia') && <AskAssistant salon={salon} compact owner={role === 'dono'} />}
       {!locked && <SetupChecklist salon={salon} services={Object.keys(services).length} professionals={Object.keys(pros).length} />}

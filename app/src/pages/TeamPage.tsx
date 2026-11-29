@@ -9,8 +9,11 @@ import { themeById, themeStyle } from '../lib/themes'
 import { waLink } from '../lib/whatsapp'
 import HelpLink from '../HelpLink'
 import { publicOrigin } from '../lib/publicOrigin'
+import Icon from '../components/Icon'
+import { mediaUrl, removeMedia, uploadMedia } from '../lib/brand'
 
-interface Pro { id?: string; name: string; active: boolean }
+/** photo_path, bio, photo_consent_at: migration 0043 (absent before it). */
+interface Pro { id?: string; name: string; active: boolean; photo_path?: string | null; bio?: string | null; photo_consent_at?: string | null }
 interface Member { user_id: string; email: string; professional_id: string | null; created_at: string; access?: Level }
 interface Invite { id: string; email: string; professional_id: string | null; created_at: string; access?: Level }
 
@@ -26,6 +29,11 @@ function ProRow({ salonId, pro, pay, payReady, onSaved }: {
   salonId: string; pro: Pro; pay: Pay | undefined; payReady: boolean; onSaved: () => void
 }) {
   const [name, setName] = useState(pro.name)
+  const photos = 'bio' in pro || !pro.id // migration 0043 is in (a new row has no columns to look at yet)
+  const [bio, setBio] = useState(pro.bio ?? '')
+  const [photo, setPhoto] = useState(pro.photo_path ?? null)
+  const [agreed, setAgreed] = useState(Boolean(pro.photo_consent_at))
+  const [sending, setSending] = useState(false)
   const [active, setActive] = useState(pro.active)
   const [type, setType] = useState<Pay['commission_type']>(pay?.commission_type ?? 'nenhuma')
   const [value, setValue] = useState(pay?.commission_type === 'percentagem' ? String(pay.commission_percent ?? '').replace('.', ',')
@@ -37,7 +45,7 @@ function ProRow({ salonId, pro, pay, payReady, onSaved }: {
     if (!name.trim()) { setState({ ok: false, text: 'Indique o nome.' }); return }
     const parsed = parsePay(type, value)
     if (typeof parsed === 'string') { setState({ ok: false, text: parsed }); return }
-    const row = { salon_id: salonId, name: name.trim(), active }
+    const row = { salon_id: salonId, name: name.trim(), active, ...(photos && pro.id ? { bio: bio.trim() || null } : {}) }
     const res = pro.id
       ? await supabase.from('professionals').update(row).eq('id', pro.id).select('id').single()
       : await supabase.from('professionals').insert(row).select('id').single()
@@ -53,12 +61,45 @@ function ProRow({ salonId, pro, pay, payReady, onSaved }: {
     onSaved()
   }
 
+  async function pickPhoto(file: File) {
+    if (!pro.id) return
+    setSending(true); setState(undefined)
+    try {
+      const path = await uploadMedia(salonId, file, 'equipa')
+      const { error } = await supabase.from('professionals').update({ photo_path: path, photo_consent_at: new Date().toISOString() }).eq('id', pro.id)
+      if (error) { removeMedia([path]); setState({ ok: false, text: 'Não foi possível guardar a foto.' }) }
+      else { removeMedia([photo]); setPhoto(path); setState({ ok: true, text: 'Foto guardada ✓' }) }
+    } catch { setState({ ok: false, text: 'Não foi possível enviar a foto. Use JPG ou PNG.' }) }
+    setSending(false)
+  }
+  async function dropPhoto() {
+    if (!pro.id) return
+    const { error } = await supabase.from('professionals').update({ photo_path: null, photo_consent_at: null }).eq('id', pro.id)
+    if (!error) { removeMedia([photo]); setPhoto(null); setAgreed(false) }
+  }
+
   return (
     <div className={active ? 'card team-pro' : 'card team-pro off'}>
       <div className="row">
         <input aria-label="Nome do profissional" placeholder="Nome" value={name} onChange={e => setName(e.target.value)} style={{ flex: 1 }} />
         <label className="check"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />Ativo</label>
       </div>
+      {photos && pro.id && (
+        <div className="pro-face">
+          {photo ? <img className="avatar" src={mediaUrl(photo)!} alt={`Foto de ${pro.name}`} /> : <span className="avatar"><Icon name="camera" size={18} /></span>}
+          <div className="grow">
+            <input aria-label="Uma frase sobre esta pessoa" placeholder="Uma frase (opcional). Ex.: Degradés e barba, há 8 anos na casa." maxLength={80} value={bio} onChange={e => setBio(e.target.value)} />
+            {!photo && <label className="check small"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />{pro.name || 'Esta pessoa'} autorizou a foto na página do salão</label>}
+            <div className="actions">
+              <label className={`btn ghost inline sm${!photo && !agreed ? ' disabled' : ''}`} style={{ cursor: photo || agreed ? 'pointer' : 'not-allowed' }} aria-disabled={!photo && !agreed}>
+                <Icon name="camera" size={16} />{sending ? 'A enviar…' : photo ? 'Trocar foto' : 'Juntar foto'}
+                <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={sending || (!photo && !agreed)} onChange={e => { const f = e.target.files?.[0]; if (f) pickPhoto(f); e.target.value = '' }} />
+              </label>
+              {photo && <button className="link danger-link" onClick={dropPhoto}>Tirar a foto</button>}
+            </div>
+          </div>
+        </div>
+      )}
       {payReady && (
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <label style={{ flex: 1 }}>Comissão
@@ -113,7 +154,7 @@ export default function TeamPage() {
   const load = useCallback(async () => {
     if (!salon) return
     const [pr, py, mb, iv] = await Promise.all([
-      supabase.from('professionals').select('id,name,active').eq('salon_id', salon.id).order('name'),
+      supabase.from('professionals').select('*').eq('salon_id', salon.id).order('name'),
       supabase.from('professional_pay').select('professional_id,commission_type,commission_percent,commission_cents').eq('salon_id', salon.id),
       role === 'dono' ? supabase.from('salon_members').select('*').eq('salon_id', salon.id).order('created_at') : Promise.resolve({ data: [], error: null }),
       role === 'dono' ? supabase.from('salon_invites').select('*').eq('salon_id', salon.id).is('accepted_at', null).order('created_at') : Promise.resolve({ data: [], error: null }),
@@ -172,6 +213,7 @@ export default function TeamPage() {
 
       <h2>Profissionais e comissões</h2>
       {!payReady && <p className="banner small">Para registar comissões, corra <code>supabase/migrations/0018_team_clients_club_ai.sql</code> no editor SQL do Supabase.</p>}
+      <p className="muted small">A foto e a frase de cada pessoa aparecem na página de marcação, quando o cliente escolhe com quem marcar. São opcionais. Peça autorização à pessoa antes de juntar a foto dela.</p>
       <p className="muted small">A comissão conta em cada visita concluída: uma percentagem do preço da marcação ou um montante fixo. O total por profissional aparece nas <Link to="/estatisticas">Estatísticas</Link>.</p>
       {pros.map(p => <ProRow key={`${p.id}-${version}`} salonId={salon.id} pro={p} pay={p.id ? pay[p.id] ?? NO_PAY(p.id) : undefined} payReady={payReady} onSaved={load} />)}
       {adding
