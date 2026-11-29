@@ -659,3 +659,29 @@ body.no-scroll { overflow: hidden; }
 .rooms-add { gap: 8px; align-items: center; flex-wrap: wrap; }
 .rooms-add input { flex: 1; min-width: 120px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
+
+/* Gift vouchers (migration 0042) */
+.voucher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+.voucher-pick { display: grid; justify-items: start; gap: 4px; text-align: left; border-radius: var(--radius); padding: 14px; min-height: 104px; font-weight: 400;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card)); }
+.voucher-pick b { font-family: var(--heading-font, inherit); font-size: 1.6rem; line-height: 1; }
+.voucher-pick small { font-size: .78rem; }
+.voucher-pick small { color: var(--muted); }
+.voucher-pick.sel, .voucher-services .svc.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.voucher-services { display: grid; gap: 8px; }
+.voucher-services .svc { justify-content: space-between; border-radius: var(--radius-sm); font-weight: 500; }
+.voucher-card { border-radius: var(--radius); padding: 20px; margin: 12px 0; color: var(--accent-fg); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #000)); box-shadow: var(--shadow); }
+.voucher-card.off { filter: saturate(.4); }
+.voucher-card h2 { margin: 2px 0 6px; color: inherit; }
+.voucher-card .eyebrow, .voucher-card .muted, .voucher-card small { color: inherit; opacity: .85; }
+.voucher-card .voucher-what { font-family: var(--heading-font, inherit); font-size: 2.2rem; font-weight: 700; margin: 0; line-height: 1.1; }
+.voucher-card .voucher-msg { font-style: italic; margin: 8px 0; }
+.voucher-card .btn.ghost { background: transparent; color: var(--accent-fg) !important; border-color: currentColor; }
+.voucher-card .btn:not(.ghost) { background: var(--accent-fg); color: var(--accent) !important; }
+.voucher-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; font-weight: 700; }
+.voucher-code.big { font-size: 1.5rem; margin: 8px 0; }
+.voucher-list { list-style: none; padding: 0; }
+.voucher-list.card { padding: 4px 16px; }
+.voucher-row { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.voucher-row:last-child { border-bottom: 0; }
+.voucher-use { margin-top: 8px; padding: 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }

@@ -836,4 +836,36 @@ reset role; reset request.jwt.claim.sub;
 update salons set subscription = 'cancelada' where id = :'salon';
 select pg_temp.check(salon_price_cents(:'dois') = 1990, 'if the first salon is cancelled, the other one pays the full price');
 update salons set subscription = 'experimental' where id = :'salon';
+-- 0042: gift vouchers
+set role anon;
+do $$ begin perform request_voucher(current_setting('t.salon')::uuid, 2500, null, 'Ana', '936700000'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%vales_desligados%' then raise; end if; end $$;
+reset role;
+insert into voucher_settings (salon_id, active, amounts) values (:'salon', true, '{2500,5000}');
+set role anon;
+do $$ begin perform request_voucher(current_setting('t.salon')::uuid, 3000, null, 'Ana', '936700000'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%vale_invalido%' then raise; end if; end $$;
+select id as v1, code as v1code from request_voucher(:'salon', 5000, null, 'Ana Costa', '936700000', 'Rita', 'Parabéns!') \gset
+select id as v2 from request_voucher(:'salon', null, :'corte', 'Ana Costa', '936700000') \gset
+select pg_temp.check(status = 'pedido' and balance_cents = 5000 and to_name = 'Rita' and buyer_name = 'Ana', 'the holder sees the voucher, waiting for payment, with the buyer''s first name only')
+  from voucher_view(:'salon', lower(:'v1code'));
+select pg_temp.check(count(*) = 0, 'clients cannot read the voucher list') from gift_vouchers;
+reset role;
+select pg_temp.check(kind = 'servico' and service_name = 'Corte' and amount_cents = 1200, 'a service voucher takes the service price') from gift_vouchers where id = :'v2';
+select set_config('t.v1', :'v1', false) \g /dev/null
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin perform use_voucher(current_setting('t.v1')::uuid, 1000); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%vale_nao_ativo%' then raise; end if; end $$;
+update gift_vouchers set status = 'ativo', paid_at = now() where id = :'v1';
+select pg_temp.check(use_voucher(:'v1', 2000, 'Corte e barba') = 3000, 'part of the voucher is used, the rest stays');
+do $$ begin perform use_voucher(current_setting('t.v1')::uuid, 4000); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%valor_invalido%' then raise; end if; end $$;
+select pg_temp.check(use_voucher(:'v1', 3000) = 0, 'the rest is used');
+select pg_temp.check(status = 'usado', 'a voucher with nothing left is used up') from gift_vouchers where id = :'v1';
+insert into gift_vouchers (salon_id, amount_cents, balance_cents, buyer_name, source, status, paid_at, expires_on)
+  values (:'salon', 3000, 3000, 'Balcão', 'balcao', 'ativo', now(), current_date + 365) returning id as v3 \gset
+select pg_temp.check(count(*) = 1, 'the team sells a voucher at the counter') from gift_vouchers where id = :'v3';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+select set_config('t.v3', :'v3', false) \g /dev/null
+do $$ begin perform use_voucher(current_setting('t.v3')::uuid, 100); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+reset role; reset request.jwt.claim.sub;
+select forget_client_rows(:'salon', phone_key('936700000'));
+select pg_temp.check(count(*) = 1 and bool_and(buyer_name = 'Cliente apagado'), 'forgetting the buyer cancels the unpaid request and keeps the used voucher without their name')
+  from gift_vouchers where buyer_phone = '' and id in (:'v1', :'v2') and status <> 'cancelado';
 \echo All database checks passed

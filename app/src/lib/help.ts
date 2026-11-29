@@ -26,7 +26,7 @@ export const HELP_GROUPS = ['Começar', 'A agenda', 'Clientes', 'No salão', 'Pr
 export const SCREEN_LABEL: Record<string, string> = {
   '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
   '/poster': 'Poster com QR', '/convidar': 'Convidar clientes', '/clube': 'Clube', '/pacotes': 'Pacotes', '/promocoes': 'Social Media Manager',
-  '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos',
+  '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos', '/vales': 'Vales-presente',
   '/estatisticas': 'Estatísticas', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
 }
 
@@ -41,6 +41,17 @@ export const HELP: HelpTopic[] = [
       'Para mudar de salão, toque no nome do salão no topo de Hoje, ou vá a Mais > Os seus salões.',
     ],
     tip: 'Cada salão extra custa 9,90 € + IVA por mês depois dos 30 dias grátis. Os avisos no telemóvel ligam-se em cada salão.',
+  },
+  {
+    id: 'vales', group: 'Clientes', title: 'Vender vales-presente e usá-los na visita', screen: '/vales', need: 'vales', words: 'vale presente oferta oferecer natal aniversário cartão código voucher',
+    steps: [
+      'Abra Mais > Vales-presente.',
+      'Em "Na sua página", ligue os vales, escreva os valores à escolha (ex.: 25, 50, 75), a validade e como pagam. Toque em Guardar.',
+      'Quando alguém pede um vale na sua página, aparece em "À espera de pagamento". Ao receber o dinheiro, toque em "Recebi o pagamento" e depois em "Enviar o vale" por WhatsApp.',
+      'Ao balcão: em "Vender ao balcão", escolha o valor ou o serviço, escreva quem compra e toque em "Vender vale".',
+      'Na visita, escreva o código em "Procurar um vale", toque em "Usar na visita" e desconte o que a pessoa gastou. O resto fica no vale.',
+    ],
+    tip: 'O dinheiro dos vales vai direto para o salão. Partilhe o link dos vales no Instagram antes do Natal e do Dia da Mãe.',
   },
   {
     id: 'salas', group: 'Gestão do salão', title: 'Cabines, salas e máquinas partilhadas', screen: '/salas', need: 'salas', words: 'sala cabine equipamento máquina laser marquesa recurso sobreposição',

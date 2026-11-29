@@ -207,6 +207,7 @@ export const INDUSTRIES: Industry[] = [
     sample: ['Mãos de Seda', 'Pedro', 'Massagem relaxante'], demo: 'Massagens', calc: { perWeek: 2, avg: 45 }, styles: false,
     faq: [
       ['Trabalho sozinho e às vezes ao domicílio.', 'A CorteCerto serve para os dois. Escolhe se trabalha no espaço, ao domicílio ou nos dois, e define a taxa de deslocação.'],
+      ['No Natal pedem-me vales de oferta.', 'Agora vendem-se na sua página: o cliente escolhe um valor ou uma massagem, paga-lhe por MB WAY e recebe um código para oferecer. Na visita, desconta o valor na app.'],
       ['Preciso de tempo entre sessões.', 'Cada serviço tem um campo Intervalo. Diga quantos minutos precisa para arrumar a sala e a agenda guarda esse tempo depois de cada sessão.'],
     ],
     final: 'A próxima hora vazia pode ser a última.',
@@ -233,7 +234,7 @@ export const INDUSTRIES: Industry[] = [
     sample: ['Spa Alfama', 'Carla', 'Ritual de relaxamento'], demo: 'Spa', calc: { perWeek: 2, avg: 60 }, styles: false,
     faq: [
       ['Tenho várias salas. A agenda sabe?', 'Sim. Junte as salas em Salas e equipamentos e diga que serviços usam cada uma. A agenda só marca quando há uma sala livre, sem custo extra.'],
-      ['Vendo vales de oferta.', 'Os vales de oferta pela página do spa estão a ser preparados. Até lá, pode vender pacotes e packs com link próprio.'],
+      ['Vendo vales de oferta.', 'Pode vendê-los na página do spa e ao balcão. Escolhe os valores e a validade, o cliente paga ao spa por MB WAY ou no balcão, e quem recebe mostra o código na visita. A app desconta o que foi gasto.'],
     ],
     final: 'O próximo ritual por marcar pode ser o último.',
     meta: { title: 'CorteCerto para spas · Rituais, terapeutas e marcações online', description: 'Rituais e pacotes, agenda de cada terapeuta, clube de clientes e marcações online com lembretes do WhatsApp do spa. 30 dias grátis, sem cartão.' },
