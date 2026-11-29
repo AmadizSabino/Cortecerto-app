@@ -130,6 +130,7 @@ export default function BookingPage() {
   // ?promo=<code>: the promotion whose link the client followed (migration 0020).
   const [promo, setPromo] = useState<Promo | null>(null)
   const [viewing, setViewing] = useState<Photo | null>(null)
+  const pairs = photos.filter(p => p.before_path), singles = photos.filter(p => !p.before_path)
   // Home visits (migration 0022): where the service happens, the zone and the address.
   const [home, setHome] = useState<{ settings: HomeSettings; zones: Zone[]; fees: HomeFee[] } | null>(null)
   const [where, setWhere] = useState<'salao' | 'domicilio'>('salao')
@@ -449,15 +450,33 @@ export default function BookingPage() {
             {team.map(p => <figure key={p.id}><img className="avatar" src={mediaUrl(p.photo_path)!} alt={p.name} loading="lazy" /><figcaption>{p.name.split(' ')[0]}</figcaption></figure>)}
           </div>
         )}
-        {photos.some(p => p.kind === 'espaco') && <p className="gallery-label small">O espaço{photos.some(p => p.kind !== 'espaco') ? ' e o nosso trabalho' : ''}</p>}
-        {photos.length > 0 && (
-          <div className="gallery-strip" aria-label="Fotos do salão">
-            {photos.map(p => <button key={p.id} onClick={() => setViewing(p)} aria-label={p.caption ?? 'Ver foto'}><img src={mediaUrl(p.path)!} alt={p.caption ?? ''} loading="lazy" /></button>)}
+        {pairs.length > 0 && <>
+          <h2 className="gallery-title"><Icon name="camera" size={18} />Antes e depois reais <span className="tag real-tag">Foto real</span></h2>
+          <div className="gallery-strip pairs" aria-label="Antes e depois reais, fotos tiradas no salão">
+            {pairs.map(p => (
+              <button key={p.id} onClick={() => setViewing(p)} aria-label={`Ver antes e depois${p.caption ? `: ${p.caption}` : ''}`}>
+                <span className="pair-thumb"><img src={mediaUrl(p.before_path)!} alt="" loading="lazy" /><img src={mediaUrl(p.path)!} alt="" loading="lazy" /></span>
+                {p.caption && <small>{p.caption}</small>}
+              </button>
+            ))}
           </div>
-        )}
+        </>}
+        {singles.length > 0 && <>
+          {pairs.length > 0 && <h2 className="gallery-title"><Icon name="image" size={18} />{singles.some(p => p.kind === 'espaco') ? `O espaço${singles.some(p => p.kind !== 'espaco') ? ' e o nosso trabalho' : ''}` : 'Trabalhos do salão'}</h2>}
+          {pairs.length === 0 && singles.some(p => p.kind === 'espaco') && <p className="gallery-label small">O espaço{singles.some(p => p.kind !== 'espaco') ? ' e o nosso trabalho' : ''}</p>}
+          <div className="gallery-strip" aria-label="Fotos do salão">
+            {singles.map(p => <button key={p.id} onClick={() => setViewing(p)} aria-label={p.caption ?? 'Ver foto'}><img src={mediaUrl(p.path)!} alt={p.caption ?? ''} loading="lazy" /></button>)}
+          </div>
+        </>}
         {viewing && (
           <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setViewing(null)}>
-            <img src={mediaUrl(viewing.path)!} alt={viewing.caption ?? ''} />
+            {viewing.before_path
+              ? <div className="lightbox-pair">
+                  <figure><img src={mediaUrl(viewing.before_path)!} alt="Antes" /><figcaption>Antes</figcaption></figure>
+                  <figure><img src={mediaUrl(viewing.path)!} alt={`Depois${viewing.caption ? `: ${viewing.caption}` : ''}`} /><figcaption>Depois</figcaption></figure>
+                </div>
+              : <img src={mediaUrl(viewing.path)!} alt={viewing.caption ?? ''} />}
+            {viewing.before_path && <p className="small">Fotos reais, tiradas no salão e mostradas com autorização do cliente.</p>}
             {viewing.caption && <p>{viewing.caption}</p>}
           </div>
         )}
@@ -710,11 +729,11 @@ export default function BookingPage() {
               </div>
               <p className="muted small">Quem o vai fazer adapta o estilo ao seu cabelo e à sua cara. Pode falar disso no dia.</p>
               {tryingStyle && <AiTryOn feature="try-on" salonId={salon.id} title="Como fica em si" initialStyle={styleOpen.name}
-                intro="Tire uma selfie e veja este estilo em si." styles={styleOptions(salon.type, [styleOpen.name, ...services.map(x => x.name)])} />}
+                intro="Tire uma selfie e a IA mostra uma simulação deste estilo em si." styles={styleOptions(salon.type, [styleOpen.name, ...services.map(x => x.name)])} />}
             </StyleSheet>
           )}
           {services.length > 0 && <AiTryOn feature="try-on" salonId={salon.id} title="Experimente antes de marcar"
-            intro="Tire uma selfie e veja como fica, antes e depois." styles={styleOptions(salon.type, services.map(x => x.name))} />}
+            intro="Tire uma selfie e a IA mostra uma simulação de como pode ficar." styles={styleOptions(salon.type, services.map(x => x.name))} />}
           </>}
         </>}
 

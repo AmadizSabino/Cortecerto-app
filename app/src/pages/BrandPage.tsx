@@ -66,7 +66,10 @@ export default function BrandPage() {
     const withKind = await q('id,path,caption,position,kind')
     setKinds(!withKind.error)
     const { data, error } = withKind.error ? await q('id,path,caption,position') : withKind
-    setMissing(Boolean(error)); setPhotos((data ?? []) as unknown as Photo[])
+    // Real before/after pairs (migration 0041): ignored where the column isn't there yet.
+    const pairs = error ? null : await supabase.from('salon_photos').select('id,before_path').eq('salon_id', salon.id).not('before_path', 'is', null)
+    const before = new Map(((pairs && !pairs.error ? pairs.data : null) ?? []).map(x => [x.id as string, x.before_path as string]))
+    setMissing(Boolean(error)); setPhotos(((data ?? []) as unknown as Photo[]).map(p => ({ ...p, before_path: before.get(p.id) ?? null })))
     const pr = await supabase.from('professionals').select('*').eq('salon_id', salon.id).eq('active', true)
     setTeamPhotos((pr.data ?? []) as { photo_path?: string | null }[])
   }, [salon])
@@ -114,7 +117,7 @@ export default function BrandPage() {
 
   async function removePhoto(p: Photo) {
     const { error } = await supabase.from('salon_photos').delete().eq('id', p.id)
-    if (!error) { removeMedia([p.path]); setPhotos(ps => ps.filter(x => x.id !== p.id)) }
+    if (!error) { removeMedia([p.path, p.before_path]); setPhotos(ps => ps.filter(x => x.id !== p.id)) }
   }
   async function caption(p: Photo, text: string) {
     await supabase.from('salon_photos').update({ caption: text.trim() || null }).eq('id', p.id)
@@ -131,7 +134,9 @@ export default function BrandPage() {
     <div className="gallery-grid">
       {list.map((p, i) => (
         <figure key={p.id} className="card">
-          <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />
+          {p.before_path
+            ? <span className="pair-thumb big"><img src={mediaUrl(p.before_path)!} alt="Antes" /><img src={mediaUrl(p.path)!} alt={p.caption ?? 'Depois'} /><b className="tag real-tag">Foto real</b></span>
+            : <img src={mediaUrl(p.path)!} alt={p.caption ?? ''} />}
           <input aria-label="Legenda" placeholder="Legenda (opcional)" defaultValue={p.caption ?? ''} maxLength={120} onBlur={e => caption(p, e.target.value)} />
           <div className="row">
             {i > 0 ? <button className="link" onClick={() => moveFirst(p)}>Pôr primeiro</button> : <small className="muted">Primeira</small>}
@@ -173,7 +178,7 @@ export default function BrandPage() {
         {grid(place, 'espaco')}
       </>}
       <h2>{kinds ? 'Fotos do seu trabalho' : 'Galeria de trabalhos'}</h2>
-      <p className="muted small">As fotos ajudam quem não o conhece a marcar. A primeira aparece primeiro. Peça autorização ao cliente antes de publicar a foto dele.</p>
+      <p className="muted small">As fotos ajudam quem não o conhece a marcar. A primeira aparece primeiro. Peça autorização ao cliente antes de publicar a foto dele. Os antes e depois reais juntam-se a partir de Hoje, em Fotos reais.</p>
       {grid(work, 'trabalho')}
       <p className="muted small">{photos.length}/{MAX_PHOTOS} fotos. As imagens são reduzidas no telemóvel antes de serem enviadas.</p>
     </main></div>

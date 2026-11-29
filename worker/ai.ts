@@ -59,16 +59,28 @@ const noMoney = (text: string) => text.replace(/-?\d[\d.\s]*,\d{2}\s*€/g, '').
 const PT = 'Responde sempre em português de Portugal, com frases curtas e simples. Nunca inventes preços, horários ou dados que não te foram dados. Escreve texto simples, sem markdown: sem asteriscos, cardinais nem tabelas.'
 const str = (v: unknown, max = 2000) => typeof v === 'string' ? v.trim().slice(0, max) : ''
 
+/** The style may be a full description the person wrote (Francisco, 2026-11-28: room to explain what they want). */
+const STYLE_MAX = 600
+/**
+ * The image edit asked of the model, for the client's try-on and the salon's AI simulation. The style is either
+ * a name from the list or the person's own description; the optional details add what they want changed.
+ */
+export function editPrompt(i: Input): string {
+  const style = str(i.style, STYLE_MAX), details = str(i.details, STYLE_MAX)
+  return `Edita esta foto: mostra o resultado de "${style}" nesta pessoa.${details ? ` Pormenores pedidos: ${details}` : ''}`
+    + ' Mantém o rosto (ou as mãos), a identidade, a expressão, a luz e o fundo iguais. Muda só o cabelo, a barba, as sobrancelhas ou as unhas, como pedido. O resultado deve parecer uma foto real.'
+}
+
 export const FEATURES: Record<string, Feature> = {
   // Client: try a cut, colour or nails on a selfie ("antes e depois" for the client).
   'try-on': {
     kind: 'image', who: 'client', monthly: 50, daily: 4,
-    prompt: i => str(i.style, 80) && str(i.image, 3_000_000) ? `Aplica o estilo "${str(i.style, 80)}" à pessoa da foto, mantendo o rosto, a luz e o fundo.` : { error: 'Falta a foto ou o estilo.' },
+    prompt: i => str(i.style, STYLE_MAX) && str(i.image, 3_000_000) ? editPrompt(i) : { error: 'Falta a foto ou o estilo.' },
   },
   // Salon: from a "before" photo, show the expected result of a service ("antes e depois" for the salon).
   'before-after': {
     kind: 'image', who: 'salon', need: 'rececao', monthly: 200,
-    prompt: i => str(i.style, 80) && str(i.image, 3_000_000) ? `Mostra o resultado de "${str(i.style, 80)}" nesta pessoa, mantendo o rosto, a luz e o fundo.` : { error: 'Falta a foto ou o serviço.' },
+    prompt: i => str(i.style, STYLE_MAX) && str(i.image, 3_000_000) ? editPrompt(i) : { error: 'Falta a foto ou o serviço.' },
   },
   // Client: which cuts suit them, from a selfie and what they like.
   'cut-suggestions': {
@@ -329,7 +341,7 @@ async function editImage(env: AiEnv, feature: string, input: Input, prompt: stri
   const res = await fetch(env.IMAGE_API_URL!, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(env.IMAGE_API_KEY ? { Authorization: `Bearer ${env.IMAGE_API_KEY}` } : {}) },
-    body: JSON.stringify({ feature, image: str(input.image, 3_000_000), style: str(input.style, 80), prompt }),
+    body: JSON.stringify({ feature, image: str(input.image, 3_000_000), style: str(input.style, STYLE_MAX), details: str(input.details, STYLE_MAX), prompt }),
   })
   if (!res.ok) throw new Error(`image ${res.status}`)
   const { image } = await res.json() as { image?: string }

@@ -9,6 +9,8 @@ import { themeById, themeStyle } from '../lib/themes'
 import { loadMySalon, type Role } from '../lib/mySalon'
 import { can } from '../lib/access'
 import AiTryOn from '../components/AiTryOn'
+import WorkPhotos from '../components/WorkPhotos'
+import { removeClientFiles } from '../lib/workPhotos'
 import { styleOptions } from '../lib/styles'
 import Icon from '../components/Icon'
 import { photoToDataUrl, runAi } from '../lib/ai'
@@ -305,6 +307,7 @@ export default function ClientsPage() {
   /** RGPD erasure: the bookings stay for statistics, without the client's name, phone or notes. */
   async function forget(c: Client) {
     setForgetError('')
+    await removeClientFiles(salon!.id, c.key)
     const { error } = await supabase.rpc('forget_client', { p_salon: salon!.id, p_key: c.key })
     // Anything but "function not there yet" (migration 0010) is a real failure: say so, change nothing.
     if (error && !error.message.includes('forget_client')) { setForgetError('Não foi possível apagar os dados. Tente de novo.'); return }
@@ -422,7 +425,8 @@ export default function ClientsPage() {
                   note={notes[c.key]} draft={noteSeed[c.key]}
                   onSaved={n => setNotes(ns => ({ ...ns, [n.phone_key]: n }))} />}
                 {notesReady && <ReferenceNotes onUse={t => setNoteSeed(ns => ({ ...ns, [c.key]: [notes[c.key]?.notes, t].filter(Boolean).join('\n').slice(0, 2000) }))} />}
-                <AiTryOn feature="before-after" title="Antes e depois" intro="Tire a foto do antes e mostre ao cliente o resultado esperado do serviço."
+                {c.key.length >= 6 && c.name !== 'Cliente apagado' && <WorkPhotos salonId={salon.id} role={role} phoneKey={c.key} />}
+                <AiTryOn feature="before-after" title="Simular com IA" intro="Tire uma foto e mostre ao cliente uma ideia de como pode ficar. As fotos reais do trabalho tiram-se em Hoje, na marcação."
                   styles={styleOptions(salon.type, Object.values(services).map(s => s.name))} />
                 <h2>Histórico</h2>
                 <ul className="history">

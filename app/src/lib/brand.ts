@@ -51,7 +51,11 @@ export async function removeMedia(paths: (string | null | undefined)[]) {
 
 /** kind (migration 0043): the salon's work or the place itself. Before 0043 every photo is work. */
 export type PhotoKind = 'trabalho' | 'espaco'
-export interface Photo { id: string; path: string; caption: string | null; position: number; package_id?: string | null; kind?: PhotoKind }
+export interface Photo {
+  id: string; path: string; caption: string | null; position: number; package_id?: string | null; kind?: PhotoKind
+  /** A real before/after pair (migration 0041): path is the "depois", this the "antes". */
+  before_path?: string | null
+}
 
 /** The place first, then the work, each in the salon's order. */
 export const placeFirst = <T extends Pick<Photo, 'kind'>>(photos: T[]): T[] =>

@@ -368,21 +368,31 @@ export const HELP: HelpTopic[] = [
     tip: 'Uma oferta só nas horas calmas vale mais do que descontos o tempo todo.',
   },
   {
-    id: 'antes-depois', group: 'Promoções e vendas', title: 'Mostrar ao cliente o antes e depois', screen: '/painel', need: 'clientes', words: 'antes depois ia foto estilo corte simular',
+    id: 'antes-depois', group: 'Promoções e vendas', title: 'Simular com IA como fica o cliente', screen: '/painel', need: 'clientes', words: 'antes depois ia foto estilo corte simular simulação descrever',
     steps: [
-      'Em Hoje, na marcação do cliente, toque em "Antes e depois".',
+      'Em Hoje, na marcação do cliente, toque em "Simular com IA".',
       'Toque em "Tirar foto" (ou "Escolher foto" para usar uma que já tem).',
-      'Escolha o estilo. Começa no serviço marcado; há também estilos como fades ou pompadour, ou "Outro" para escrever o que o cliente quer.',
-      'Toque em "Ver o depois". Em cerca de 10 segundos aparece a foto com o novo visual, ao lado da original.',
+      'Escolha o estilo. Começa no serviço marcado. Em "Quer explicar melhor?" escreva os pormenores (ex.: mais curto dos lados). Ou escolha "Outro (descrever por palavras)" e descreva tudo, até 600 letras.',
+      'Toque em "Simular com IA". Em cerca de 10 segundos aparece a simulação ao lado da foto.',
     ],
-    tip: 'A foto não é guardada. Também pode usar em Mais › Assistente IA ou na ficha do cliente.',
+    tip: 'É uma ideia de como pode ficar, feita pela IA, não uma foto real. A foto não é guardada. Para guardar o trabalho verdadeiro, use "Fotos reais".',
+  },
+  {
+    id: 'fotos-reais', group: 'No salão', title: 'Guardar as fotos reais do antes e depois', screen: '/painel', need: 'clientes', words: 'antes depois foto real fotografia trabalho galeria página portefólio autorização',
+    steps: [
+      'Em Hoje, na marcação do cliente, toque em "Fotos reais".',
+      'Ao começar, em "Antes", toque em "Tirar" (abre a câmara de trás) ou "Galeria".',
+      'No fim do serviço, faça o mesmo em "Depois". As duas fotos ficam na ficha do cliente, em Clientes.',
+      'Para mostrar na página do salão, peça autorização ao cliente, marque "O cliente autorizou…" e toque em "Mostrar na página do salão". Aparece com a etiqueta "Foto real".',
+    ],
+    tip: 'Só a equipa vê as fotos na ficha. Mostrar na página do salão é para o dono e quem tem acesso Gestor. Pode tirar da página a qualquer momento; se apagar o cliente, as fotos são apagadas também.',
   },
   {
     id: 'estilos', group: 'No salão', title: 'Ver as fichas de estilo e escolher o que os clientes veem', screen: '/estilos', need: 'estilos', words: 'estilo ficha corte fade barba unhas maquilhagem foto passo a passo vídeo inspiração',
     steps: [
       'Abra Mais › Estilos. Aparecem os estilos do seu tipo de salão, cada um com uma foto.',
       'Toque num estilo para ver para quem é, quanto dura, o tempo, o material e o passo a passo.',
-      'Para mostrar ao cliente como fica, toque em "Antes e depois com um cliente".',
+      'Para mostrar ao cliente como fica, toque em "Simular com IA num cliente".',
       'Se não faz um estilo, desligue "Mostrar este estilo aos clientes". Deixa de aparecer na sua página de marcação.',
       'Quando um cliente escolhe um estilo ao marcar, aparece em Hoje, na marcação: "Escolheu o estilo …". Toque para abrir a ficha.',
     ],
