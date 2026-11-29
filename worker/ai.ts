@@ -60,7 +60,7 @@ const PT = 'Responde sempre em português de Portugal, com frases curtas e simpl
 const str = (v: unknown, max = 2000) => typeof v === 'string' ? v.trim().slice(0, max) : ''
 
 /** The style may be a full description the person wrote (Francisco, 2026-11-28: room to explain what they want). */
-const STYLE_MAX = 300
+const STYLE_MAX = 600
 /**
  * The image edit asked of the model, for the client's try-on and the salon's AI simulation. The style is either
  * a name from the list or the person's own description; the optional details add what they want changed.

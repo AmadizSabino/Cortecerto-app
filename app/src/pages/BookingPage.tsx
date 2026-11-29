@@ -28,6 +28,8 @@ import { lockState, type BillingFields } from '../lib/billing'
 import { track } from '../lib/track'
 import { salonAt } from '../lib/salonAt'
 import { requestLink, shortWhen, takenTimes } from '../lib/slotRequests'
+import { VoucherCard, VoucherShop } from '../components/VoucherShop'
+import type { VoucherSettings } from '../lib/vouchers'
 import ShopView from '../components/ShopView'
 import type { Product } from '../lib/shop'
 import { publicOrigin } from '../lib/publicOrigin'
@@ -156,7 +158,13 @@ export default function BookingPage() {
   // The salon's shop (migration 0032): ?loja=1 opens it (the link the salon shares).
   const [products, setProducts] = useState<Product[]>([])
   const [stockLeft, setStockLeft] = useState<Record<string, number>>({}) // migration 0033: units clients can still reserve
-  const [view, setView] = useState<'marcar' | 'loja'>(() => new URLSearchParams(location.search).get('loja') ? 'loja' : 'marcar')
+  const [view, setView] = useState<'marcar' | 'loja' | 'vales'>(() => {
+    const q = new URLSearchParams(location.search)
+    return q.get('loja') ? 'loja' : q.get('vales') ? 'vales' : 'marcar'
+  })
+  // Gift vouchers (migration 0042): ?vales=1 opens "Oferecer um vale"; ?vale=<code> shows that voucher on top.
+  const [voucherSettings, setVoucherSettings] = useState<VoucherSettings | null>(null)
+  const [voucherCode] = useState(() => new URLSearchParams(location.search).get('vale'))
   const [myMinutes, setMyMinutes] = useState<{ service: string; phone: string; minutes: number } | null>(null)
 
   useEffect(() => {
@@ -171,6 +179,8 @@ export default function BookingPage() {
       loadGallery(s.id).then(g => setPhotos(g.photos)) // migrations 0019 and 0041 (real before/after pairs)
       supabase.from('products').select('*').eq('salon_id', s.id).eq('active', true).order('position').order('created_at')
         .then(({ data, error }) => { if (!error) setProducts((data ?? []) as Product[]) }) // migration 0032
+      supabase.from('voucher_settings').select('*').eq('salon_id', s.id).eq('active', true).maybeSingle()
+        .then(({ data, error }) => { if (!error && data) setVoucherSettings(data as VoucherSettings) }) // migration 0042
       supabase.rpc('product_stock_left', { p_salon: s.id })
         .then(({ data, error }) => { if (!error) setStockLeft(Object.fromEntries(((data ?? []) as { product_id: string; left_qty: number }[]).map(r => [r.product_id, r.left_qty]))) })
       const [sv, pr, hr, ov, cl] = await Promise.all([
@@ -619,13 +629,16 @@ export default function BookingPage() {
             <small className="muted">{whenText(promo, today)}{promo.service_ids ? ` · ${services.filter(x => promo.service_ids!.includes(x.id)).map(x => x.name).join(', ')}` : ''}</small>
           </section>
         )}
-        {products.length > 0 && (
-          <div className="shop-tabs" role="tablist" aria-label="Marcar ou loja">
+        {voucherCode && view === 'marcar' && step === 1 && <VoucherCard salon={salon} code={voucherCode} onBook={() => document.getElementById('steps')?.scrollIntoView({ behavior: 'smooth' })} />}
+        {(products.length > 0 || voucherSettings) && (
+          <div className="shop-tabs" role="tablist" aria-label="Marcar, loja ou vales">
             <button role="tab" aria-selected={view === 'marcar'} className={view === 'marcar' ? 'sel' : ''} onClick={() => setView('marcar')}><Icon name="calendar" size={16} />Marcar</button>
-            <button role="tab" aria-selected={view === 'loja'} className={view === 'loja' ? 'sel' : ''} onClick={() => setView('loja')}><Icon name="bag" size={16} />Loja <span className="count">{products.length}</span></button>
+            {products.length > 0 && <button role="tab" aria-selected={view === 'loja'} className={view === 'loja' ? 'sel' : ''} onClick={() => setView('loja')}><Icon name="bag" size={16} />Loja <span className="count">{products.length}</span></button>}
+            {voucherSettings && <button role="tab" aria-selected={view === 'vales'} className={view === 'vales' ? 'sel' : ''} onClick={() => setView('vales')}><Icon name="gift" size={16} />Oferecer</button>}
           </div>
         )}
-        {view === 'loja' && products.length > 0 ? <ShopView salon={salon} products={products} left={stockLeft} /> : <>
+        {view === 'vales' && voucherSettings ? <VoucherShop salon={salon} settings={voucherSettings} services={services} />
+          : view === 'loja' && products.length > 0 ? <ShopView salon={salon} products={products} left={stockLeft} /> : <>
         {club && (step === 1 || joining) && <ClubOffer club={club} open={joining} setOpen={setJoining} form={joinForm} setForm={setJoinForm} state={joinState}
           onJoin={async () => {
             setJoinState(undefined)

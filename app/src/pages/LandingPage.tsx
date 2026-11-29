@@ -82,7 +82,7 @@ const FEATURES: [string, string, string][] = [
   ['chart', 'Números do mês', 'Faturado, valor médio, faltas e clientes novos.'],
   ['print', 'Poster com QR', 'Pronto a imprimir para o balcão e a montra.'],
   ['crown', 'Clube de clientes', 'Mensalidade com benefícios: receita certa todos os meses.'],
-  ['gift', 'Pacotes e packs', 'Combos, casamentos e eventos, packs de sessões.'],
+  ['gift', 'Pacotes e vales-presente', 'Combos, packs de sessões e vales para oferecer, com código e saldo.'],
   ['download', 'Os dados são seus', 'Exporte clientes e marcações para Excel quando quiser.'],
   ['shield', 'Seguro e legal', 'RGPD, servidores na União Europeia e acesso por conta.'],
 ]

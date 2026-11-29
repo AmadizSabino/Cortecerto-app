@@ -5,7 +5,7 @@ import { photoToDataUrl, runAi, type AiFeature } from '../lib/ai'
 import { hasCamera } from '../lib/workPhotos'
 
 /** How much a person may write to explain the style (worker/ai.ts STYLE_MAX). */
-export const DESCRIBE_MAX = 300
+export const DESCRIBE_MAX = 600
 
 /**
  * A simulation with AI: a photo, a style, and the AI's picture of the result side by side.
@@ -92,10 +92,13 @@ export default function AiTryOn({ feature, styles, salonId, title, intro, initia
 function Describe({ label, value, placeholder, autoFocus, onChange }: { label: string; value: string; placeholder: string; autoFocus?: boolean; onChange: (v: string) => void }) {
   return (
     <label className="ai-describe">{label}
-      <textarea rows={4} value={value} maxLength={DESCRIBE_MAX} placeholder={placeholder} autoFocus={autoFocus} onChange={e => onChange(e.target.value)} />
+      <textarea rows={6} value={value} maxLength={DESCRIBE_MAX} placeholder={placeholder} autoFocus={autoFocus}
+        onChange={e => { onChange(e.target.value); grow(e.target) }} ref={el => { if (el) grow(el) }} />
       <small className="muted">{value.length}/{DESCRIBE_MAX}</small>
     </label>
   )
 }
 
 const OTHER = '__outro__'
+/** The box grows with the text, so long descriptions stay readable without scrolling inside it. */
+const grow = (el: HTMLTextAreaElement) => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, 480)}px` }

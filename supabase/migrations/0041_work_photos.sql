@@ -63,34 +63,18 @@ begin
   end if;
 end $$;
 
--- Right to be forgotten: the photos go too.
-create or replace function forget_client_rows(p_salon uuid, p_key text) returns int
+-- Right to be forgotten: the photos go too. Done with a trigger on the booking being anonymised (which
+-- forget_client_rows always does), so later versions of forget_client_rows don't need to know about photos.
+create function work_photos_forget() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_count int;
+declare v_key text := phone_key(old.client_phone);
 begin
-  update bookings set status = 'cancelada'
-  where salon_id = p_salon and phone_key(client_phone) = p_key
-    and status in ('pendente', 'confirmada') and starts_at > now();
-  update bookings set client_name = 'Cliente apagado', client_phone = '', consent_messages = false
-  where salon_id = p_salon and phone_key(client_phone) = p_key;
-  get diagnostics v_count = row_count;
-  delete from booking_addresses a using bookings b where a.booking_id = b.id and b.salon_id = p_salon and b.client_phone = '' and b.client_name = 'Cliente apagado';
-  delete from client_notes where salon_id = p_salon and phone_key = p_key;
-  -- Real work photos (0040): off the salon page and out of the client's card. The app removes the files first.
-  delete from salon_photos where id in (select shared_photo from work_photos where salon_id = p_salon and phone_key = p_key);
-  delete from work_photos where salon_id = p_salon and phone_key = p_key;
-  delete from walkins where salon_id = p_salon and phone_key(client_phone) = p_key;
-  delete from salon_clients where salon_id = p_salon and phone_key = p_key;
-  update club_members set name = 'Cliente apagado', phone = '', status = 'cancelado', cancelled_at = coalesce(cancelled_at, now())
-  where salon_id = p_salon and phone_key = p_key;
-  update client_packs set client_name = 'Cliente apagado', client_phone = '', status = 'cancelado' where salon_id = p_salon and phone_key = p_key;
-  delete from package_requests where salon_id = p_salon and phone_key(client_phone) = p_key;
-  delete from slot_requests where salon_id = p_salon and phone_key(client_phone) = p_key;
-  delete from client_times where salon_id = p_salon and phone_key = p_key;
-  update product_orders set status = 'cancelado', cancelled_at = now()
-  where salon_id = p_salon and phone_key(client_phone) = p_key and status = 'reservado';
-  update product_orders set client_name = 'Cliente apagado', client_phone = '', note = null
-  where salon_id = p_salon and phone_key(client_phone) = p_key;
-  return v_count;
+  if new.client_phone = '' and old.client_phone <> '' and new.client_name = 'Cliente apagado' and v_key ~ '^[0-9]{6,15}$' then
+    delete from salon_photos where id in (select shared_photo from work_photos where salon_id = new.salon_id and phone_key = v_key);
+    delete from work_photos where salon_id = new.salon_id and phone_key = v_key;
+  end if;
+  return new;
 end;
 $$;
+create trigger work_photos_forget after update of client_phone on bookings
+  for each row execute function work_photos_forget();
