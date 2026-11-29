@@ -19,7 +19,11 @@ export interface Salon {
   styles_hidden?: string[] // migration 0030: style cards the salon doesn't show
 }
 export interface Service { id: string; name: string; duration_min: number; price_cents: number; at_home?: boolean; packages_only?: boolean; gap_min?: number }
-export interface Professional { id: string; name: string; at_home?: boolean }
+export interface Professional {
+  id: string; name: string; at_home?: boolean
+  /** Migration 0043: an optional photo (salon-media) and one line about them, with the person's agreement. */
+  photo_path?: string | null; bio?: string | null; photo_consent_at?: string | null
+}
 export interface Booking {
   id: string; starts_at: string; ends_at: string; client_name: string; client_phone: string
   consent_messages: boolean

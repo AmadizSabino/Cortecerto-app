@@ -6,20 +6,40 @@ export interface MySalon { salon: Salon | null; role: Role; professionalId: stri
 /** One salon the person can open: one they own or work in (migration 0040). */
 export interface SalonChoice { id: string; name: string; slug: string; role: Role }
 
+/** The last salon opened on this device (localStorage): where a new window or the installed app opens. */
 const KEY = 'cc-salao'
+/** Set when someone has just signed in: Hoje asks which salon first, if they have more than one. */
+const PICK = 'cc-escolher-salao'
 
-/** The salon chosen in the panel on this device (Mais > Os seus salões). A ?salao= link (from a notification) wins. */
+/**
+ * The salon chosen in this window. It is kept per window (sessionStorage), so the owner can have
+ * one salon open in each window or tab at the same time; a new window starts on the last one used.
+ * A ?salao= link (from a notification, or "Abrir noutra janela") wins.
+ */
 export function chosenSalonId(): string | null {
   try {
     const fromLink = new URLSearchParams(location.search).get('salao')
-    if (fromLink && /^[0-9a-f-]{36}$/i.test(fromLink)) { localStorage.setItem(KEY, fromLink); return fromLink }
-    return localStorage.getItem(KEY)
+    if (fromLink && /^[0-9a-f-]{36}$/i.test(fromLink)) { chooseSalon(fromLink); return fromLink }
+    return sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY)
   } catch { return null }
 }
 
 export function chooseSalon(id: string) {
-  try { localStorage.setItem(KEY, id) } catch { /* private mode: stays on the first salon */ }
+  try { sessionStorage.setItem(KEY, id); localStorage.setItem(KEY, id) } catch { /* private mode: stays on the first salon */ }
 }
+
+/** The last salon used on this device, to mark it in the list. */
+export function lastSalonId(): string | null {
+  try { return localStorage.getItem(KEY) } catch { return null }
+}
+
+/** After signing in: ask which salon (only matters with two or more). */
+export function askSalonOnEntry() { try { sessionStorage.setItem(PICK, '1') } catch { /* nothing to remember */ } }
+export function mustPickSalon(): boolean { try { return sessionStorage.getItem(PICK) === '1' } catch { return false } }
+export function salonPicked() { try { sessionStorage.removeItem(PICK) } catch { /* nothing to forget */ } }
+
+/** A link that opens the panel of one salon in a new window, next to the one already open. */
+export const salonWindowLink = (id: string) => `/painel?salao=${id}`
 
 /**
  * The salon the signed-in person is working on. Since migration 0040 an owner can have several
