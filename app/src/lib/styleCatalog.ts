@@ -595,3 +595,8 @@ export const salonTypes = (s: { type: string; areas?: string[] | null }) => [s.t
 export const cardById = (id: string | null | undefined) => STYLE_CARDS.find(c => c.id === id)
 
 export const cardImage = (c: StyleCard) => `/estilos/${c.id}.webp`
+
+/** Photos per style: the first one, then the same style on two other people (different skin, hair and age). */
+export const PHOTOS_PER_STYLE = 3
+export const cardImages = (c: StyleCard) =>
+  Array.from({ length: PHOTOS_PER_STYLE }, (_, i) => i === 0 ? cardImage(c) : `/estilos/${c.id}-${i + 1}.webp`)

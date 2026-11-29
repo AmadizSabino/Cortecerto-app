@@ -711,3 +711,10 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .menu .menu-note { padding: 10px 16px; margin: 0; }
 .salon-picker h1 { margin-bottom: 4px; }
 .page-setup .between small { white-space: nowrap; margin-left: 8px; }
+/* Several photos per style (Inspire-se / Estilos) */
+.style-photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.style-photos::-webkit-scrollbar { display: none; }
+.style-photos img { flex: 0 0 100%; scroll-snap-align: start; }
+.style-dots { display: flex; justify-content: center; gap: 8px; padding: 8px 0 0; }
+.style-dots button { width: 8px; height: 8px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: var(--line); }
+.style-dots button.sel { background: var(--accent); }
