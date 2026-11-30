@@ -9,6 +9,7 @@ import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
 import { INDUSTRIES, industryById, industryPath, saveSector, savedSector, signupFor, type Industry, type IndustryId, type Palette } from '../lib/industries'
 import Icon, { WhatsAppIcon } from '../components/Icon'
+import AskFounder from '../components/AskFounder'
 import { MockAssistant, MockChat, Shot } from './landing/Mockups'
 import ReminderDemo from './landing/ReminderDemo'
 import './landing/landing.css'
@@ -579,6 +580,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <div className="lp-faq">
           {[...(ind?.faq ?? []), ...FAQ].map(([q, a], i) => <details key={q} open={i < FAQ_OPEN}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
+        <p className="center"><AskFounder page="site" where="faq" /></p>
       </section>
 
       <section className="lp-final">
@@ -591,6 +593,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <p className="lp-final-note">Sem cartão · Sem fidelização · {price} + IVA por mês depois</p>
       </section>
 
+      <AskFounder page="site" where="flutuante" floating />
       <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><Link to={signup} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
 
       <footer className="lp-foot">

@@ -11,6 +11,7 @@ import { track } from '../lib/track'
 import { PLAN } from '../lib/plan'
 import ThemePicker from '../ThemePicker'
 import Icon from '../components/Icon'
+import AskFounder from '../components/AskFounder'
 
 /**
  * /experimentar — "Veja o seu salão em 1 minuto". A photo of the price list (or a screenshot of
@@ -102,6 +103,7 @@ export default function TryPage() {
             <h2>Estilo da página</h2>
             <ThemePicker value={theme} type={draft.type} onChange={setTheme} />
             <button className="btn" style={{ marginTop: 20 }} onClick={keep}>Ficar com esta página · {PLAN.trialDays} dias grátis</button>
+            <p style={{ textAlign: 'center' }}><AskFounder page="registo" where="previsualizacao" text="Olá Francisco! Montei a página do meu salão na CorteCerto e tenho uma dúvida:" /></p>
             <p className="muted small" style={{ textAlign: 'center' }}>Sem cartão e sem fidelização. Depois, {euros(PLAN.priceCents)} + IVA por mês, sem comissões.</p>
           </main>
         </div>
@@ -137,6 +139,7 @@ export default function TryPage() {
         {error && <p className="error">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'A ler… cerca de 20 segundos' : 'Montar a minha página'}</button>
         <p className="muted small">A imagem é lida por IA só para montar a pré-visualização e não fica guardada. Os preços que não estiverem na imagem ficam para escolher por si.</p>
+        <AskFounder page="registo" where="experimentar" />
         <p className="muted small">Prefere fazer tudo à mão? <Link to={signupFor(INDUSTRIES.find(i => i.type === type)?.id)}>Criar o salão em 3 minutos</Link></p>
       </form>
     </main>

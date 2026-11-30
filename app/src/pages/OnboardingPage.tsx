@@ -16,6 +16,7 @@ import { chooseSalon } from '../lib/mySalon'
 import { PLAN } from '../lib/plan'
 import { clearDraft, draftDays, draftWhatsapp, loadDraft, priceText, requestDraft, type SetupDraft } from '../lib/setupDraft'
 import { photoToDataUrl } from '../lib/ai'
+import AskFounder from '../components/AskFounder'
 
 interface ServiceRow { name: string; duration: string; price: string }
 interface DayRow { open: boolean; opens: string; closes: string }
@@ -159,7 +160,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="page">
-      <p className="muted">Passo {step} de 4</p>
+      <div className="row"><p className="muted">Passo {step} de 4</p><AskFounder page="registo" where={`passo${step}`} text="Olá Francisco! Estou a criar o meu salão na CorteCerto e preciso de ajuda:" /></div>
       <form onSubmit={next}>
         {step === 1 && <>
           <h1>{another ? 'Mais um salão' : 'O seu salão'}</h1>

@@ -741,3 +741,9 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .setup .setup-text small { text-decoration: none; }
 .setup li.meta { border-top: 1px dashed var(--line); padding-top: 6px; font-weight: 600; }
 .setup .setup-actions { display: grid; justify-items: end; gap: 2px; }
+
+/* "Dúvidas? Fale comigo" (components/AskFounder) */
+.ask-founder { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid #1fa855; color: #13803e !important; background: #fff; font-weight: 600; text-decoration: none; font-size: .95rem; }
+.ask-founder svg { color: #1fa855; }
+.ask-founder.floating { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
+@media (max-width: 720px) { .ask-founder.floating { bottom: calc(84px + env(safe-area-inset-bottom)); padding: 12px; } .ask-founder.floating span { display: none; } }
