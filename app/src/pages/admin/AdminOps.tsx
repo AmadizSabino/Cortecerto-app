@@ -16,12 +16,14 @@ export function AdminOps() {
   const [ops, setOps] = useState<Ops | null>()
   const [ai, setAi] = useState<AiSettings>(DEFAULT_AI)
   const [digest, setDigest] = useState<DigestSettings>({ diario: false, email: '' })
+  // Trial tips by email (migration 0045); null before the migration.
+  const [tips, setTips] = useState<boolean | null>(null)
   const [prices, setPrices] = useState<Record<string, { entrada: string; saida: string; imagem: string }>>({})
   const [budget, setBudget] = useState({ orcamento: '10', taxa: '0,87' })
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
 
   async function load() {
-    const [o, st] = await Promise.all([supabase.rpc('admin_ops'), supabase.from('platform_settings').select('key,value').in('key', ['ia', 'resumo'])])
+    const [o, st] = await Promise.all([supabase.rpc('admin_ops'), supabase.from('platform_settings').select('key,value').in('key', ['ia', 'resumo', 'dicas'])])
     setOps(o.error ? null : o.data as Ops)
     for (const row of (st.data ?? []) as { key: string; value: Record<string, unknown> }[]) {
       if (row.key === 'ia') {
@@ -30,6 +32,7 @@ export function AdminOps() {
         setBudget({ orcamento: num(v.orcamento_eur), taxa: num(v.eur_por_usd) })
         setPrices(Object.fromEntries(Object.entries(v.precos).map(([m, p]) => [m, { entrada: num(p.entrada), saida: num(p.saida), imagem: num(p.imagem) }])))
       }
+      if (row.key === 'dicas') setTips(row.value.ligado !== false)
       if (row.key === 'resumo') setDigest({ diario: row.value.diario === true, email: String(row.value.email ?? '') })
     }
   }
@@ -62,6 +65,11 @@ export function AdminOps() {
     const { error } = await supabase.from('platform_settings').update({ value, updated_at: new Date().toISOString() }).eq('key', 'ia')
     setMsg(error ? { ok: false, text: 'Não foi possível guardar.' } : { ok: true, text: 'Guardado. Os novos preços contam a partir dos próximos pedidos.' })
     if (!error) load()
+  }
+  async function saveTips(on: boolean) {
+    const { error } = await supabase.from('platform_settings').update({ value: { ligado: on }, updated_at: new Date().toISOString() }).eq('key', 'dicas')
+    if (!error) setTips(on)
+    setMsg(error ? { ok: false, text: 'Não foi possível guardar.' } : { ok: true, text: on ? 'As dicas por email estão ligadas.' : 'As dicas por email estão desligadas.' })
   }
   async function saveDigest(next: DigestSettings) {
     const email = next.email.trim()
@@ -144,6 +152,15 @@ export function AdminOps() {
         </table>
         <button className="btn">Guardar</button>
       </form>
+
+      {tips !== null && (
+        <section className="card">
+          <h2>Dicas por email aos salões na experiência</h2>
+          <label className="check"><input type="checkbox" checked={tips} onChange={e => saveTips(e.target.checked)} />
+            <span>Enviar as dicas dos dias 0, 1, 3, 7, 14, 21 e 27</span></label>
+          <p className="muted small">Uma dica curta por email, por volta das 8h: boas-vindas, importar clientes, link no Instagram e no Google, a primeira semana em números, as funções extra, e o fim da experiência com os números do mês. Cada salão recebe cada uma no máximo uma vez e pode deixar de as receber no próprio email. O email do dia 27 não sai quando os lembretes automáticos de pagamento estão ligados.</p>
+        </section>
+      )}
 
       <section className="card">
         <h2>Emails para si</h2>
