@@ -747,3 +747,6 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .ask-founder svg { color: #1fa855; }
 .ask-founder.floating { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
 @media (max-width: 720px) { .ask-founder.floating { bottom: calc(84px + env(safe-area-inset-bottom)); padding: 12px; } .ask-founder.floating span { display: none; } }
+.link-guide summary { display: grid; gap: 2px; cursor: pointer; }
+.link-guide h3 { margin: 14px 0 4px; font-size: 1rem; }
+.link-guide ol { margin: 0 0 8px; padding-left: 18px; }

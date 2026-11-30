@@ -53,7 +53,7 @@ export function setupSteps(i: SetupInput): SetupStep[] {
     { id: 'avisos', label: 'Ligar os avisos no telemóvel', why: 'Sabe na hora quando alguém marca.', done: Boolean(i.push), to: '/no-ar', kind: 'vitoria' },
     { id: 'teste', label: 'Fazer uma marcação de teste', why: 'Veja o que o cliente vê e o aviso a chegar.', done: Boolean(i.testBooking || i.hasBookings), to: '/no-ar', kind: 'vitoria' },
     { id: 'clientes', label: 'Trazer os seus clientes', why: 'Importe a lista do programa antigo, do Excel ou dos contactos.', done: (i.clients ?? 0) > 0, to: '/importar', kind: 'vitoria' },
-    { id: 'bio', label: 'Pôr o link no Instagram e no Google', why: 'É onde os clientes novos o procuram.', done: Boolean(i.marks.bio), to: '/mais', manual: 'bio', kind: 'vitoria' },
+    { id: 'bio', label: 'Pôr o link no Instagram e no Google', why: 'É onde os clientes novos o procuram.', done: Boolean(i.marks.bio), to: '/mais#divulgar', manual: 'bio', kind: 'vitoria' },
     { id: 'poster', label: 'Imprimir o poster com QR para o balcão', why: 'Quem está na cadeira marca já a próxima visita.', done: Boolean(i.marks.poster), to: '/poster', manual: 'poster', kind: 'vitoria' },
     { id: 'marcacao', label: 'Primeira marcação online de um cliente', done: Boolean(i.realOnline), kind: 'meta' },
   ]

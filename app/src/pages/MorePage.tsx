@@ -9,6 +9,7 @@ import { euros } from '../lib/supabase'
 import { can, levelLabel, NEED } from '../lib/access'
 import InstallCard from '../InstallCard'
 import { themeById, themeStyle } from '../lib/themes'
+import LinkGuide from '../components/LinkGuide'
 import HelpLink from '../HelpLink'
 import { publicOrigin } from '../lib/publicOrigin'
 
@@ -76,6 +77,7 @@ export default function MorePage() {
           <button className="sm" onClick={() => navigator.clipboard?.writeText(link)}><Icon name="copy" size={16} />Copiar</button>
         </div>
       </div>
+      <LinkGuide link={link} open={location.hash === '#divulgar'} />
       {(all.length > 1 || role === 'dono') && <section id="saloes">
         <h2>{all.length > 1 ? 'Os seus salões' : 'Tem outro salão?'}</h2>
         <div className="card menu">

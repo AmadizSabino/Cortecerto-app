@@ -54,7 +54,7 @@ export function tipFor(r: TipClaim, appUrl: string): Tip {
         r.online > 0 ? `Os clientes já marcaram ${r.online} ${r.online === 1 ? 'vez' : 'vezes'} sozinhos no ${r.salon_name}. Para chegarem mais, ponha o link onde o procuram:` : 'A maior parte dos clientes novos encontra um salão no Instagram ou no Google. Ponha lá o seu link de marcação:',
       ],
       list: ['Instagram: Editar perfil › Links › cole o link', 'Google: no seu Perfil da Empresa, Editar perfil › Contacto › Link de marcações', 'WhatsApp: no Estado e na mensagem de ausência', `O seu link: ${link}`],
-      button: ['Ver o link e o poster', `${appUrl}/mais`],
+      button: ['Ver o passo a passo', `${appUrl}/mais#divulgar`],
     }
     case 'dia7': return {
       subject: `A primeira semana do ${r.salon_name}`, title: 'A sua primeira semana',
