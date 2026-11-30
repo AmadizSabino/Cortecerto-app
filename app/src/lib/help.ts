@@ -68,7 +68,7 @@ export const HELP: HelpTopic[] = [
   {
     id: 'intervalo', group: 'Gestão do salão', title: 'Deixar tempo livre depois de um serviço', screen: '/definicoes', need: 'definicoes', words: 'intervalo pausa limpar arrumar preparar entre sessões',
     steps: [
-      'Abra Mais > Definições, em "Serviços e preços".',
+      'Abra Mais › Serviços e preços.',
       'No serviço, escreva os minutos em "Intervalo", por exemplo 10.',
       'Toque em "Guardar alterações".',
       'Depois de cada marcação desse serviço, esses minutos ficam livres e os clientes não conseguem marcar neles.',
@@ -431,7 +431,7 @@ export const HELP: HelpTopic[] = [
   {
     id: 'servicos', group: 'Gestão do salão', title: 'Mudar serviços, preços e durações', screen: '/definicoes', need: 'definicoes', words: 'serviço preço duração minutos novo serviço',
     steps: [
-      'Abra Mais › Definições e desça até "Serviços e preços".',
+      'Abra Mais › Serviços e preços.',
       'Mude o nome, os minutos ou o preço. Para um serviço novo, toque em "+ Adicionar serviço".',
       'Desligue Ativo num serviço que já não faz: deixa de aparecer aos clientes.',
       'Toque em "Guardar alterações".',

@@ -134,13 +134,14 @@ export default function TryPage() {
         </label>
         <details>
           <summary>Prefiro escrever os serviços</summary>
-          <textarea rows={5} value={text} onChange={e => setText(e.target.value)} placeholder={'Corte 12€\nCorte + barba 18€\nTerça a sábado, 9h às 19h'} />
+          <label>Serviços, preços e horário<textarea rows={5} value={text} onChange={e => setText(e.target.value)} aria-describedby="servicos-exemplo" placeholder={'Corte 12€\nCorte + barba 18€\nTerça a sábado, 9h às 19h'} /></label>
+          <p className="muted small" id="servicos-exemplo" style={{ margin: '4px 0 0' }}>Um serviço por linha, com o preço. Pode juntar o horário no fim.</p>
         </details>
         {error && <p className="error">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'A ler… cerca de 20 segundos' : 'Montar a minha página'}</button>
         <p className="muted small">A imagem é lida por IA só para montar a pré-visualização e não fica guardada. Os preços que não estiverem na imagem ficam para escolher por si.</p>
         <AskFounder page="registo" where="experimentar" />
-        <p className="muted small">Prefere fazer tudo à mão? <Link to={signupFor(INDUSTRIES.find(i => i.type === type)?.id)}>Criar o salão em 3 minutos</Link></p>
+        <p className="muted small">Prefere fazer tudo à mão? <Link to={signupFor(INDUSTRIES.find(i => i.type === type)?.id)}>Criar o salão passo a passo</Link></p>
       </form>
     </main>
   )

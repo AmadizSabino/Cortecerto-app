@@ -535,7 +535,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <div className="lp-price-box">
           <p className="lp-plan">CorteCerto</p>
           <p className="lp-amount"><strong>{price}</strong><span>+ IVA<br />por mês</span></p>
-          <p className="lp-small">{PLAN.trialDays} dias grátis, sem cartão. Fatura todos os meses no painel.</p>
+          <p className="lp-small">{euros(WITH_VAT)} por mês com IVA (taxa do continente). {PLAN.trialDays} dias grátis, sem cartão e sem cobrança automática. Fatura todos os meses no painel.</p>
           <ul className="lp-points">
             {['Marcações, clientes e profissionais sem limite', 'Página de marcação e poster com QR', 'Lembretes por WhatsApp sem custo por mensagem', 'Fila de espera, sinais por MB Way e estatísticas', '10 ferramentas de IA incluídas', 'Ajuda em português, por pessoas'].map(p => <li key={p}><Check />{p}</li>)}
           </ul>

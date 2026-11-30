@@ -43,7 +43,7 @@ export interface SetupStep {
 export function setupSteps(i: SetupInput): SetupStep[] {
   const depositOk = i.depositCents === 0 || (i.mbway ?? '').replace(/\D/g, '').length >= 9
   const base: SetupStep[] = [
-    { id: 'servicos', label: 'Serviços e preços', done: i.services > 0, to: '/precos', kind: 'base' },
+    { id: 'servicos', label: 'Serviços e preços', done: i.services > 0, to: '/definicoes#servicos', kind: 'base' },
     { id: 'equipa', label: 'Equipa e horário', done: i.professionals > 0 && i.openDays > 0, to: '/definicoes', kind: 'base' },
     { id: 'whatsapp', label: 'WhatsApp do salão', done: (i.whatsapp ?? '').replace(/\D/g, '').length >= 9, to: '/definicoes', kind: 'base' },
     { id: 'sinal', label: 'Número MB Way para o sinal', done: depositOk, to: '/definicoes', kind: 'base' },

@@ -30,6 +30,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { to: '/clube', icon: 'crown', label: 'Clube', hint: 'Mensalidade com benefícios e receita fixa', need: 'clube' },
   ] },
   { title: 'Gestão', items: [
+    { to: '/definicoes#servicos', icon: 'tag', label: 'Serviços e preços', hint: 'Nomes, preços, durações e intervalos', need: 'definicoes' },
     { to: '/estatisticas', icon: 'chart', label: 'Estatísticas', hint: 'Faturação, serviços, clientes e comissões', need: 'estatisticas' },
     { to: '/salas', icon: 'home', label: 'Salas e equipamentos', hint: 'Cabines, salas ou máquinas: uma marcação de cada vez', need: 'salas', show: s => s.work_place !== 'domicilio' },
     { to: '/domicilio', icon: 'home', label: 'Ao domicílio', hint: 'Zonas, deslocação, taxas e serviços que vão a casa', need: 'domicilio', show: s => s.work_place !== 'salao' },
@@ -40,7 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { to: '/ia', icon: 'spark', label: 'Assistente IA', hint: 'Antes e depois, relatórios, respostas e mais', need: 'ia' },
     { to: '/indicar', icon: 'gift', label: 'Convidar um colega', hint: 'Um mês grátis para os dois por cada salão', need: 'assinatura' },
     { to: '/assinatura', icon: 'card', label: 'Assinatura', hint: 'Período grátis e pagamento', need: 'assinatura' },
-    { to: '/definicoes', icon: 'settings', label: 'Definições', hint: 'Salão, serviços, sinal e estilo', need: 'definicoes' },
+    { to: '/definicoes', icon: 'settings', label: 'Definições', hint: 'Salão, sinal, horário, estilo e avisos', need: 'definicoes' },
   ] },
 ]
 

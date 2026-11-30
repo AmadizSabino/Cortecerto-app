@@ -606,6 +606,11 @@ export default function BookingPage() {
     go(step === 1 && skipPro ? 3 : step + 1)
   }
   const back = () => { nav(-1); toSteps() }
+  // Shown from the first step, so the deposit is never a surprise at the end (UX audit CC-08).
+  const depositCents = salon.deposit_cents > 0 && salon.mbway_number ? salon.deposit_cents : 0
+  const depositNote = depositCents > 0 && (
+    <p className="ask-note small deposit-note"><Icon name="card" size={14} /><span>Para confirmar a marcação, este salão pede um <b>sinal de {euros(depositCents)} por MB Way</b>, enviado depois de marcar.{club?.no_deposit ? ' Membros do clube não pagam sinal.' : ''}</span></p>
+  )
 
   return (
     <div className="themed" style={themeStyle(theme)}>
@@ -671,10 +676,11 @@ export default function BookingPage() {
           )}
           {!combo && <>
           <div className="step-title"><h2>O que vai fazer?</h2></div>
+          {depositNote}
           {services.length === 0 && <p className="muted">Este salão ainda não tem serviços para marcar online.</p>}
           <div className="choices">
             {(atHome ? services.filter(x => x.at_home) : services).filter(x => !x.packages_only).map(s => (
-              <button key={s.id} className={s.id === service?.id ? 'choice on' : 'choice'} onClick={() => {
+              <button key={s.id} className={s.id === service?.id ? 'choice on' : 'choice'} aria-pressed={s.id === service?.id} onClick={() => {
                 setService(s); setSlot(undefined)
                 if (proId && proId !== ANY && !effective(s, proId, overrides) && !skipPro) setProId(undefined)
               }}>
@@ -723,7 +729,7 @@ export default function BookingPage() {
           {prosFor.length === 0 && <p className="muted">De momento ninguém faz este serviço. Escolha outro.</p>}
           <div className="choices">
             {prosFor.length > 1 && (
-              <button className={proId === ANY ? 'choice on' : 'choice'} onClick={() => { setProId(ANY); setSlot(undefined) }}>
+              <button className={proId === ANY ? 'choice on' : 'choice'} aria-pressed={proId === ANY} onClick={() => { setProId(ANY); setSlot(undefined) }}>
                 <span className="pro"><span className="avatar"><Icon name="users" /></span><span><span className="t">Qualquer um</span><small>Mais horários livres</small></span></span>
               </button>
             )}
@@ -731,7 +737,7 @@ export default function BookingPage() {
               const e = effective(service, p.id, overrides)!
               const differs = e.price_cents !== service.price_cents || e.duration_min !== service.duration_min
               return (
-                <button key={p.id} className={p.id === proId ? 'choice on' : 'choice'} onClick={() => { setProId(p.id); setSlot(undefined) }}>
+                <button key={p.id} className={p.id === proId ? 'choice on' : 'choice'} aria-pressed={p.id === proId} onClick={() => { setProId(p.id); setSlot(undefined) }}>
                   <span className="pro">{p.photo_path ? <img className="avatar" src={mediaUrl(p.photo_path)!} alt="" loading="lazy" /> : <span className="avatar">{initials(p.name)}</span>}<span><span className="t">{p.name}</span>{p.bio && <small>{p.bio}</small>}{differs && <small>{e.duration_min} min</small>}</span></span>
                   {differs && <span className="price">{euros(e.price_cents)}</span>}
                 </button>
@@ -742,12 +748,13 @@ export default function BookingPage() {
 
         {step === 3 && <>
           <div className="step-title"><h2>Quando?</h2><button className="link back-link" onClick={back}>‹ Voltar</button></div>
+          {depositNote}
           {openDays.length === 0 && <p className="muted">Sem dias disponíveis nas próximas semanas.</p>}
           <div className="chips">
             {openDays.map(d => {
               const dt = new Date(d + 'T12:00:00Z')
               return (
-                <button key={d} className={`chip${d === date ? ' on' : ''}${fullDays.has(d) ? ' full' : ''}`} onClick={() => { setDate(d); setSlot(undefined) }} aria-label={fullDays.has(d) ? `${d}: sem horários livres` : undefined}>
+                <button key={d} className={`chip${d === date ? ' on' : ''}${fullDays.has(d) ? ' full' : ''}`} aria-pressed={d === date} onClick={() => { setDate(d); setSlot(undefined) }} aria-label={fullDays.has(d) ? `${d}: sem horários livres` : undefined}>
                   <span className="d1">{d === today ? 'Hoje' : cap(dt.toLocaleDateString('pt-PT', { weekday: 'short', timeZone: 'UTC' }).replace('.', ''))}</span>
                   <span className="d2">{dt.getUTCDate()}</span>
                   <span className="d1">{overDays.has(d) ? (d === today ? 'Fechado' : 'Sem horas') : fullDays.has(d) ? 'Cheio' : dt.toLocaleDateString('pt-PT', { month: 'short', timeZone: 'UTC' }).replace('.', '')}</span>
@@ -770,7 +777,7 @@ export default function BookingPage() {
               <div className="slots">
                 {all.length === 0 && date && <p className="muted" style={{ gridColumn: '1 / -1' }}>{date === today && overDays.has(date) ? 'Hoje já não há horários.' : 'Sem horários neste dia.'} {openDays.some(d => !fullDays.has(d)) ? 'Experimente outro dia.' : 'Fale com o salão por WhatsApp.'}</p>}
                 {all.map(x => {
-                  if (x.free) return <button key={x.at} className={x.at === slot?.start.getTime() ? 'slot on' : 'slot'} onClick={() => { setSlot(x.free!); setError(''); setAsking(false); setWish([]) }}>{formatTime(x.free.start, tz)}</button>
+                  if (x.free) return <button key={x.at} className={x.at === slot?.start.getTime() ? 'slot on' : 'slot'} aria-pressed={x.at === slot?.start.getTime()} onClick={() => { setSlot(x.free!); setError(''); setAsking(false); setWish([]) }}>{formatTime(x.free.start, tz)}</button>
                   const i = wish.findIndex(w => w.getTime() === x.at)
                   return <button key={x.at} className={i >= 0 ? 'slot taken on' : 'slot taken'} aria-pressed={i >= 0} aria-label={`${formatTime(new Date(x.at), tz)}, ocupado: pedir`} onClick={() => pick(new Date(x.at))}>
                     {formatTime(new Date(x.at), tz)}<small>{i >= 0 ? `${i + 1}.ª escolha` : 'ocupado'}</small></button>
@@ -806,6 +813,7 @@ export default function BookingPage() {
                   ? <><dt>Quando</dt><dd>{cap(longDate(slot.start))}, {formatTime(slot.start, tz)}</dd></>
                   : wish.map((w, i) => <Fragment key={w.getTime()}><dt>{wish.length > 1 ? `${i + 1}.ª escolha` : 'Pede'}</dt><dd>{cap(longDate(w))}, {formatTime(w, tz)}</dd></Fragment>)}
                 {atHome && zone && <><dt>Onde</dt><dd>Em sua casa · {zone.name}</dd></>}
+                {slot && depositCents > 0 && <><dt>Sinal</dt><dd>{euros(depositCents)} por MB Way, a enviar a seguir</dd></>}
               </dl>
               {!slot && <p className="ask-note small"><Icon name="clock" size={14} /><span>É um <b>pedido</b>, ainda não uma marcação. Fica na lista de espera do salão até o salão lhe responder por WhatsApp.</span></p>}
               {atHome && zone && eff && slot && (() => {
@@ -826,7 +834,7 @@ export default function BookingPage() {
               <span>Aceito receber novidades e promoções do salão por WhatsApp. <span className="muted">(opcional)</span></span>
             </label>
             <p className="muted small">O salão pode enviar-lhe um lembrete desta marcação por WhatsApp. Os seus dados são usados apenas para gerir a marcação. <a href="/privacidade" target="_blank" rel="noreferrer">Política de privacidade</a></p>
-            {slot && salon.deposit_cents > 0 && salon.mbway_number && <p className="muted small">Esta marcação pede um sinal de {euros(salon.deposit_cents)} por MB Way, a enviar a seguir.</p>}
+            {slot && depositCents > 0 && <p className="muted small">Ao confirmar, aparece o número para enviar o sinal de {euros(depositCents)} por MB Way.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <div className="sticky-cta"><button className="btn" style={{ marginTop: 0 }} disabled={submitting}>{slot ? (submitting ? 'A marcar…' : 'Confirmar marcação') : (submitting ? 'A enviar…' : 'Enviar pedido')}</button></div>
           </form>
@@ -836,7 +844,7 @@ export default function BookingPage() {
           <div className="sticky-cta">
             <div className="summary">
               <span className="small grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <b>{service?.name}</b>{step >= 3 && slot && <> · {formatTime(slot.start, tz)}</>}{step === 3 && !slot && asking && wish.length > 0 && <> · pedir {wish.map(w => formatTime(w, tz)).join(' ou ')}</>} · {priceText}
+                <b>{service?.name}</b>{step >= 3 && slot && <> · {formatTime(slot.start, tz)}</>}{step === 3 && !slot && asking && wish.length > 0 && <> · pedir {wish.map(w => formatTime(w, tz)).join(' ou ')}</>} · {priceText}{depositCents > 0 && slot && <> · sinal {euros(depositCents)}</>}
               </span>
               <button onClick={next}>Continuar</button>
             </div>
