@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
-import { EXAMPLE_SLUG, PLAN } from '../lib/plan'
+import { DEMO_SALONS, demoLink, PLAN } from '../lib/plan'
 import { GRACE_DAYS } from '../lib/billing'
 import { noShowCost, parseNumber } from '../lib/landing'
 import { track } from '../lib/track'
@@ -34,13 +34,14 @@ const STEPS: [string, string, string][] = [
   ['calendar', 'Os clientes marcam sozinhos', 'A qualquer hora, sem ligar. Tudo aparece no ecrã Hoje, no seu telemóvel.'],
 ]
 
-type Tour = { kicker: string; title: string; text: string; points: string[]; mock: React.ReactNode }
+type Tour = { kicker: string; title: string; text: string; points: string[]; mock: React.ReactNode; demo?: true }
 const TOUR: Tour[] = [
   {
     kicker: 'Para os seus clientes', title: 'Uma página de marcação com o nome e as cores do salão',
     text: 'O cliente escolhe o serviço, o profissional e a hora livre. Não instala nada e não precisa de conta.',
     points: ['Marcações às 23h, com o salão fechado e o telefone calado', 'Preços e duração de cada serviço à vista', 'Sinal por MB Way, direto para o salão, quando quiser pedir'],
     mock: <Shot src="marcacao-2" label="Página de marcação real de um salão, com os serviços e preços" />,
+    demo: true,
   },
   {
     kicker: 'O seu dia', title: 'O dia inteiro num ecrã, no bolso',
@@ -194,7 +195,7 @@ function DemoRequest() {
 const Check = () => <span className="lp-tick"><Icon name="check" size={14} /></span>
 
 /** The four app screens as tabs: one screen high instead of four. */
-function TourTabs() {
+function TourTabs({ sector }: { sector?: string }) {
   const [i, setI] = useState(0)
   const t = TOUR[i]
   return (
@@ -211,6 +212,10 @@ function TourTabs() {
           <h3 className="lp-tour-title">{t.title}</h3>
           <p className="lp-sub">{t.text}</p>
           <ul className="lp-points">{t.points.map(p => <li key={p}><Check />{p}</li>)}</ul>
+          {t.demo && <>
+            <a className="lp-cta" href={demoLink(sector)} target="_blank" rel="noreferrer" onClick={() => track('cta', { page: 'site', detail: 'demo-marcacao' })}>Experimentar uma marcação de demonstração</a>
+            <p className="lp-small-print">Salão de demonstração: pode ir até ao fim, nada fica marcado e ninguém é avisado.</p>
+          </>}
         </div>
         <div className="lp-tour-art"><div className="lp-blob" aria-hidden="true" />{t.mock}</div>
       </div>
@@ -397,8 +402,8 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           <div className="lp-cta-row">
             <Link to={signup} className="lp-cta lg" id="lp-hero-cta" onClick={() => track('cta', { page: 'site', detail: 'hero' })}>{trial}</Link>
             {!ind ? <a href="#negocio" className="lp-ghost">Escolher o meu negócio ›</a>
-              // The example salon is a barbershop: other sectors see the reminder demo instead.
-              : ind.id === 'barbearias' ? <a href={`/s/${EXAMPLE_SLUG}?src=site-exemplo`} target="_blank" rel="noreferrer" className="lp-ghost">Ver uma página de marcação a funcionar ›</a>
+              // Sectors with their own demo salon offer a trial booking; the rest see the reminder demo.
+              : DEMO_SALONS[ind.id] ? <a href={demoLink(ind.id)} target="_blank" rel="noreferrer" className="lp-ghost" onClick={() => track('cta', { page: 'site', detail: 'demo-marcacao' })}>Experimentar uma marcação ›</a>
               : <a href="#experimentar" className="lp-ghost">Ver como funciona ›</a>}
           </div>
           <p className="lp-remembered lp-try"><Link to="/experimentar" onClick={() => track('cta', { page: 'site', detail: 'experimentar' })}>📷 Ou veja já o seu salão: tire uma foto à tabela de preços ›</Link></p>
@@ -446,7 +451,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         </ol>
       </section>
 
-      <TourTabs />
+      <TourTabs sector={ind?.id} />
 
       <section className="lp-section lp-ai" id="ia">
         <div className="lp-head">

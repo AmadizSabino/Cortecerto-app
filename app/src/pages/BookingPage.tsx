@@ -26,6 +26,7 @@ import { homeQuote, widen, zoneFor, type HomeFee, type HomeSettings, type Zone }
 import { comboTotals, priceLabel, type Package, type PackageItem } from '../lib/packages'
 import { lockState, type BillingFields } from '../lib/billing'
 import { track } from '../lib/track'
+import { PLAN } from '../lib/plan'
 import { salonAt } from '../lib/salonAt'
 import { requestLink, shortWhen, takenTimes } from '../lib/slotRequests'
 import { VoucherCard, VoucherShop } from '../components/VoucherShop'
@@ -51,6 +52,8 @@ const ERRORS: Record<string, string> = {
   sala_ocupada: 'A sala para esse serviço já está ocupada a essa hora. Escolha outra hora, por favor.',
 }
 const ANY = 'qualquer'
+/** The done/request id shown on a demo page, where nothing is saved. */
+const DEMO = 'demonstracao'
 /** Days ahead a client can book. */
 const DAYS = 21
 /** How often free times are checked again while the page is open. */
@@ -99,6 +102,8 @@ export default function BookingPage() {
   // previous step instead of leaving the page.
   const nav = useNavigate()
   const here = useLocation()
+  // A demo booking page (UX audit CC-01): from the site's demo link, or a salon the admin marked as demo.
+  const demo = new URLSearchParams(here.search).has('demo') || salon?.is_demo === true
   const histStep = (here.state as { step?: number } | null)?.step ?? 1
   const toStep = (s: number, replace = false) => nav(here.pathname + here.search, { replace, state: s > 1 ? { step: s } : null })
   useEffect(() => { setStep(histStep) }, [histStep])
@@ -361,6 +366,7 @@ export default function BookingPage() {
   }
 
   async function sendRequest() {
+    if (demo) { setRequested(DEMO); window.scrollTo(0, 0); return } // demo: nothing saved
     setError(''); setSubmitting(true)
     const { data, error } = await supabase.rpc('request_slot', {
       p_salon: salon!.id, p_service: service!.id, p_professional: proId && proId !== ANY ? proId : null,
@@ -379,6 +385,8 @@ export default function BookingPage() {
     e.preventDefault()
     if (submitting) return // a second tap must not book twice
     if (asking && wish.length) { sendRequest(); return }
+    // Demo page (?demo=1 or a demo salon): show the real confirmation, but save nothing and notify nobody.
+    if (demo) { setDone(DEMO); track('cta', { page: 'site', detail: 'demo-concluida' }); window.scrollTo(0, 0); return }
     setError(''); setSubmitting(true)
     const args = {
       p_salon: salon!.id, p_service: service!.id, p_professional: slot!.proId, p_starts_at: slot!.start.toISOString(),
@@ -424,6 +432,12 @@ export default function BookingPage() {
 
   const header = (
     <>
+      {demo && (
+        <div className="preview-bar no-print" role="note">
+          <span><b>Salão de demonstração.</b> Experimente marcar até ao fim: nada fica marcado e ninguém é avisado.</span>
+          <a href="/painel?conta=nova&src=demo" className="btn inline sm">Criar o meu grátis</a>
+        </div>
+      )}
       {previewer && (
         <div className="preview-bar no-print" role="note">
           <span><b>Está a ver a página como um cliente.</b> Uma marcação feita aqui entra na agenda como se fosse de um cliente.</span>
@@ -528,11 +542,12 @@ export default function BookingPage() {
               {wish.map((w, i) => <Fragment key={w.getTime()}><dt>{wish.length > 1 ? `${i + 1}.ª escolha` : 'Pediu'}</dt><dd>{cap(longDate(w))}, {formatTime(w, tz)}</dd></Fragment>)}
             </dl>
           </div>
-          <div className="card">
+          {requested !== DEMO && <div className="card">
             <h3>Acompanhe o seu pedido</h3>
             <p className="muted small" style={{ margin: '4px 0 8px' }}>Guarde este link. Mostra a resposta do salão, e é por ele que aceita um horário que o salão lhe proponha.</p>
             <p style={{ wordBreak: 'break-all', margin: 0 }}><a href={link}>{link.replace(/^https?:\/\//, '')}</a></p>
-          </div>
+          </div>}
+          {requested === DEMO && <p className="banner small" style={{ borderRadius: 12 }}>Isto é uma demonstração: o pedido não foi enviado.</p>}
           <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => { setRequested(null); setAsking(false); setWish([]); setAskNote(''); toStep(1, true); setService(undefined); setSlot(undefined); if (!skipPro) setProId(undefined); window.scrollTo({ top: 0 }) }}>‹ Voltar à página do salão</button>
           {footer}
         </main>
@@ -543,6 +558,7 @@ export default function BookingPage() {
   if (done) {
     const msg = `Olá! Acabei de marcar ${service!.name} com ${proName(slot!.proId)} para ${longDate(slot!.start)} às ${formatTime(slot!.start, tz)}. Nome: ${name}.`
     const manage = manageLink(publicOrigin(), done)
+    const isDemo = done === DEMO
     const owesDeposit = salon.deposit_cents > 0 && Boolean(salon.mbway_number) && doneDeposit !== 'nenhum'
     return (
       <div className="themed" style={themeStyle(theme)}>
@@ -550,7 +566,8 @@ export default function BookingPage() {
         <main className="page">
           <div className="card raised" style={{ textAlign: 'center', marginTop: 20 }}>
             <div className="done-mark"><Icon name="check" size={36} /></div>
-            <h2 style={{ margin: 0 }}>Marcação registada!</h2>
+            <h2 style={{ margin: 0 }}>{isDemo ? 'Marcação de demonstração' : 'Marcação registada!'}</h2>
+            {isDemo && <p className="banner small" style={{ borderRadius: 12, marginTop: 8 }}>Isto é uma demonstração: nada foi marcado e ninguém foi avisado. Num salão real, o cliente vê exatamente este ecrã.</p>}
             <p style={{ margin: '8px 0 0' }}>A sua marcação ficou registada {salonAt(salon).replace(salon.name, '')}<b>{salon.name}</b>. Já está na agenda do salão: não precisa de fazer mais nada.</p>
             {owesDeposit && <p className="muted" style={{ margin: '6px 0 0' }}>Falta só o sinal para a confirmar.</p>}
             <dl className="kv" style={{ textAlign: 'left', marginTop: 20 }}>
@@ -583,13 +600,20 @@ export default function BookingPage() {
               <a className="btn ghost inline sm" onClick={() => track('whatsapp', { page: 'salao', salon: salon.id })} href={waLink(salon.whatsapp, msg)} target="_blank" rel="noreferrer"><WhatsAppIcon size={16} />Enviar mensagem por WhatsApp</a>
             </div>
           )}
-          {products.length > 0 && <ShopView compact salon={salon} products={products} left={stockLeft} client={{ name, phone }}
+          {!isDemo && products.length > 0 && <ShopView compact salon={salon} products={products} left={stockLeft} client={{ name, phone }}
             onAll={() => { setDone(null); setDoneDeposit(null); toStep(1, true); setService(undefined); setSlot(undefined); if (!skipPro) setProId(undefined); setView('loja'); window.scrollTo({ top: 0 }) }} />}
-          <div className="card">
+          {isDemo && (
+            <div className="card raised" style={{ textAlign: 'center' }}>
+              <h3>Quer uma página assim para o seu negócio?</h3>
+              <p className="muted small" style={{ margin: '4px 0 12px' }}>{PLAN.trialDays} dias grátis, sem cartão.</p>
+              <a className="btn" href="/painel?conta=nova&src=demo">Criar a minha página grátis</a>
+            </div>
+          )}
+          {!isDemo && <div className="card">
             <h3>Precisa de cancelar ou mudar?</h3>
             <p className="muted small" style={{ margin: '4px 0 8px' }}>Guarde este link. O salão também o envia no lembrete.</p>
             <p style={{ wordBreak: 'break-all', margin: 0 }}><a href={manage}>{manage.replace(/^https?:\/\//, '')}</a></p>
-          </div>
+          </div>}
           <SaveToHome page="salao" name={salon.name} title={`Guardar ${salon.name} no ecrã`} text="Para marcar da próxima vez com um só toque, sem procurar o link." />
           <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => { setDone(null); setDoneDeposit(null); toStep(1, true); setService(undefined); setSlot(undefined); if (!skipPro) setProId(undefined); window.scrollTo({ top: 0 }) }}>‹ Voltar à página do salão</button>
           {footer}
@@ -602,7 +626,7 @@ export default function BookingPage() {
   const toSteps = () => requestAnimationFrame(() => document.getElementById('steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   const go = (s: number) => { toStep(s); toSteps() }
   const next = () => {
-    if (step === 1) track('marcacao_inicio', { page: 'salao', salon: salon?.id, key: `inicio-${salon?.id}` })
+    if (step === 1 && !demo) track('marcacao_inicio', { page: 'salao', salon: salon?.id, key: `inicio-${salon?.id}` })
     go(step === 1 && skipPro ? 3 : step + 1)
   }
   const back = () => { nav(-1); toSteps() }
@@ -626,7 +650,7 @@ export default function BookingPage() {
           </section>
         )}
         {voucherCode && view === 'marcar' && step === 1 && <VoucherCard salon={salon} code={voucherCode} onBook={() => document.getElementById('steps')?.scrollIntoView({ behavior: 'smooth' })} />}
-        {(products.length > 0 || voucherSettings) && (
+        {!demo && (products.length > 0 || voucherSettings) && (
           <div className="shop-tabs" role="tablist" aria-label="Marcar, loja ou vales">
             <button role="tab" aria-selected={view === 'marcar'} className={view === 'marcar' ? 'sel' : ''} onClick={() => setView('marcar')}><Icon name="calendar" size={16} />Marcar</button>
             {products.length > 0 && <button role="tab" aria-selected={view === 'loja'} className={view === 'loja' ? 'sel' : ''} onClick={() => setView('loja')}><Icon name="bag" size={16} />Loja <span className="count">{products.length}</span></button>}
@@ -635,7 +659,7 @@ export default function BookingPage() {
         )}
         {view === 'vales' && voucherSettings ? <VoucherShop salon={salon} settings={voucherSettings} services={services} />
           : view === 'loja' && products.length > 0 ? <ShopView salon={salon} products={products} left={stockLeft} /> : <>
-        {club && (step === 1 || joining) && <ClubOffer club={club} open={joining} setOpen={setJoining} form={joinForm} setForm={setJoinForm} state={joinState}
+        {club && !demo && (step === 1 || joining) && <ClubOffer club={club} open={joining} setOpen={setJoining} form={joinForm} setForm={setJoinForm} state={joinState}
           onJoin={async () => {
             setJoinState(undefined)
             const { error } = await supabase.rpc('join_club', { p_salon: salon.id, p_name: joinForm.name, p_phone: joinForm.phone })
