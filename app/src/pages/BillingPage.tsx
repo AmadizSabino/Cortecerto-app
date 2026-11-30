@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { euros, supabase, type Salon } from '../lib/supabase'
 import { loadMySalon, type Role } from '../lib/mySalon'
-import { billingState, type BillingFields } from '../lib/billing'
+import { billingState, GRACE_DAYS, type BillingFields } from '../lib/billing'
 import { PLAN } from '../lib/plan'
 import { listInvoices, openInvoice, type Invoice } from '../lib/invoices'
 import { themeById, themeStyle } from '../lib/themes'
@@ -87,6 +87,9 @@ export default function BillingPage() {
       <section className="card">
         <strong>{status}</strong>
         {b.kind === 'experimental' && salon.trial_ends_at && <p className="muted">Até {fmt(salon.trial_ends_at)}. Até lá pode usar tudo, sem pagar nada.</p>}
+        {(b.kind === 'experimental' || b.kind === 'terminou') && salon.trial_ends_at && (
+          <p className="small"><b>Sem cobrança automática:</b> não pedimos cartão, por isso nada é cobrado sozinho. Para continuar, paga a fatura que aparece aqui. Sem pagamento, a partir de {fmt(new Date(new Date(salon.trial_ends_at).getTime() + GRACE_DAYS * 86400000).toISOString())} o painel fica só de leitura e a sua página deixa de aceitar marcações online. Os dados ficam guardados e pode sempre exportá-los.</p>
+        )}
         {b.kind === 'ativa' && b.until && <p className="muted">Pago até {fmt(b.until)}.</p>}
         <p>{PLAN.name}: {euros(price)} + IVA por mês ({euros(Math.round(price * (1 + PLAN.vatRate)))} com IVA), com tudo incluído e sem limites de marcações, clientes ou profissionais.</p>
         {price < PLAN.priceCents && <p className="small muted">É o preço de um salão extra: esta conta tem outro salão a {euros(PLAN.priceCents)} + IVA.</p>}

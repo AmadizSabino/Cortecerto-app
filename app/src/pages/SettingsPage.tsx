@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, type Salon } from '../lib/supabase'
@@ -25,6 +25,14 @@ export default function SettingsPage() {
   const [info, setInfo] = useState({ name: '', whatsapp: '', mbway: '', deposit: '0', theme: '', change: '2', address: '', news: '', review: '', place: '' })
   const [allThemes, setAllThemes] = useState(false)
   const [services, setServices] = useState<SvcRow[]>([])
+  // Mais › Serviços e preços opens /definicoes#servicos: jump to the catalogue once it has loaded.
+  const jumped = useRef(false)
+  useEffect(() => {
+    if (jumped.current || services.length === 0 || window.location.hash !== '#servicos') return
+    jumped.current = true
+    const h = document.getElementById('servicos')
+    h?.scrollIntoView({ block: 'start' }); h?.focus({ preventScroll: true })
+  }, [services.length])
   const [days, setDays] = useState<DayRow[]>([])
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
   const [saving, setSaving] = useState(false)
@@ -168,7 +176,7 @@ export default function SettingsPage() {
       {themeState === 'error' && <p className="error small">Não foi possível guardar o estilo. Tente de novo.</p>}
       <button type="button" className="link" onClick={() => setAllThemes(!allThemes)}>{allThemes ? 'Ver só os do meu tipo de salão' : 'Ver todos os estilos'}</button>
 
-      <h2>Serviços e preços</h2>
+      <h2 id="servicos" tabIndex={-1}>Serviços e preços</h2>
       <p className="muted"><Link to="/precos">Preços e durações diferentes por profissional</Link></p>
       {services.some(x => x.gap !== undefined) && <p className="muted small">"Intervalo" são minutos livres depois de cada marcação desse serviço, por exemplo para mudar a marquesa ou limpar a cabine. Os clientes não conseguem marcar nesse tempo.</p>}
       {services.map((s, i) => (

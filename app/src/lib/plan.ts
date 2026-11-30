@@ -22,3 +22,16 @@ export const PLAN = {
 
 /** A salon whose booking page the landing page shows as an example ("Ver um exemplo"). */
 export const EXAMPLE_SLUG = 'barba-e-beer'
+
+/**
+ * Demo booking pages (UX audit CC-01): a visitor can try a whole booking. Opened with ?demo=1, so nothing
+ * is saved and nobody is notified (BookingPage). Keyed by sector id; 'inicio' is the home page and the
+ * fallback for sectors without their own demo salon. Change a slug here once a sector has a proper demo salon.
+ */
+export const DEMO_SALONS: Record<string, string> = {
+  inicio: 'barba-e-beer',
+  barbearias: 'barba-e-beer',
+  cabeleireiros: 'sofias-cabeleireiro',
+  massagens: 'salao-massagens-divinas',
+}
+export const demoLink = (sector?: string) => `/s/${DEMO_SALONS[sector ?? 'inicio'] ?? DEMO_SALONS.inicio}?demo=1&src=site-demo`

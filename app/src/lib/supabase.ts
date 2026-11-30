@@ -12,6 +12,7 @@ export interface Salon {
   whatsapp: string | null; mbway_number: string | null
   deposit_cents: number; theme: string; timezone: string
   client_change_hours?: number | null // migration 0007
+  is_demo?: boolean // migration 0028: a demo salon; its booking page never saves bookings
   address?: string | null; news?: string | null; google_review_url?: string | null // migration 0016
   logo_path?: string | null; cover_path?: string | null; about?: string | null // migration 0019
   place_word?: string | null // migration 0039

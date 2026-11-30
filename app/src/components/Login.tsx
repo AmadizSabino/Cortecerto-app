@@ -61,7 +61,7 @@ export default function Login() {
       {mode === 'criar' && <>
         <p className="muted" style={{ marginTop: -4 }}>30 dias grátis, sem cartão e sem fidelização.</p>
         <AskFounder page="registo" where="registo" />
-        {draft && <p className="card soft small">A página{draft.name ? <> de <b>{draft.name}</b></> : ''} que montámos fica guardada. Crie a conta e a seguir só tem de confirmar.</p>}
+        {draft && <p className="card soft small">A página{draft.name ? <> de <b>{draft.name}</b></> : ''} que montámos fica guardada, com os serviços e o estilo. Crie a conta e a seguir confirme o horário e publique o link.</p>}
         <p className="muted small" style={{ margin: '0 0 8px' }}>Depois de criar o salão, ajudamos a pôr o link de marcações no Instagram, Google, Facebook, TikTok e WhatsApp.</p>
         <ol className="signup-steps" aria-label="Como funciona">
           <li className="now"><b>Conta</b><span>Email e palavra-passe</span></li>
@@ -76,11 +76,13 @@ export default function Login() {
       <form onSubmit={submit} className="card">
         {mode === 'link' && <p className="muted small">Receba um link por email e entre sem palavra-passe.</p>}
         {mode === 'esqueci' && <p className="muted small">Enviamos um link para escolher uma nova palavra-passe. Serve também para quem ainda não tem uma.</p>}
-        <label>Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+        <label>Email<input type="email" autoComplete="email" value={email} onChange={e => { e.target.setCustomValidity(''); setEmail(e.target.value) }} required
+          onInvalid={e => e.currentTarget.setCustomValidity(e.currentTarget.validity.valueMissing ? 'Introduza o seu email.' : 'Este email não parece completo. Confirme, por exemplo nome@gmail.com.')} /></label>
         {needsPassword && (
           <label>Palavra-passe
             <span className="row" style={{ flexWrap: 'nowrap' }}>
-              <input type={show ? 'text' : 'password'} autoComplete={mode === 'criar' ? 'new-password' : 'current-password'} value={password} minLength={MIN_PASSWORD} onChange={e => setPassword(e.target.value)} required />
+              <input type={show ? 'text' : 'password'} autoComplete={mode === 'criar' ? 'new-password' : 'current-password'} value={password} minLength={MIN_PASSWORD} onChange={e => { e.target.setCustomValidity(''); setPassword(e.target.value) }} required
+                onInvalid={e => e.currentTarget.setCustomValidity(e.currentTarget.validity.valueMissing ? 'Introduza a palavra-passe.' : `A palavra-passe precisa de pelo menos ${MIN_PASSWORD} caracteres.`)} />
               <button type="button" className="link" onClick={() => setShow(!show)}>{show ? 'Esconder' : 'Mostrar'}</button>
             </span>
           </label>
@@ -88,7 +90,7 @@ export default function Login() {
         {mode === 'criar' && <p className="muted small">Pelo menos {MIN_PASSWORD} caracteres.</p>}
         <button className="btn" disabled={busy}>{busy ? 'Um momento…' : { entrar: 'Entrar', criar: 'Criar conta e continuar', link: 'Receber link de acesso', esqueci: 'Enviar link' }[mode]}</button>
         {msg && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.text}</p>}
-        {mode === 'criar' && <p className="muted small signup-next">A seguir: 4 perguntas rápidas sobre o salão (cerca de 5 minutos) e recebe logo o link para os clientes marcarem. Só paga se quiser continuar ao fim de 30 dias.</p>}
+        {mode === 'criar' && <p className="muted small signup-next">{draft ? 'A seguir: confirme os serviços e o horário e publique o link para os clientes marcarem.' : 'A seguir: 4 perguntas rápidas sobre o salão e recebe logo o link para os clientes marcarem.'} Só paga se quiser continuar ao fim de 30 dias.</p>}
       </form>
       <p className="row" style={{ justifyContent: 'center', gap: 16 }}>
         {mode !== 'esqueci' && <button className="link" onClick={() => go('esqueci')}>Esqueci-me da palavra-passe</button>}
