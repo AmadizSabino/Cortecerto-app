@@ -24,7 +24,7 @@ export interface HelpTopic {
 export const HELP_GROUPS = ['Começar', 'A agenda', 'Clientes', 'No salão', 'Promoções e vendas', 'Gestão do salão', 'Conta e assinatura'] as const
 
 export const SCREEN_LABEL: Record<string, string> = {
-  '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
+  '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/importar': 'Clientes › Importar', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
   '/poster': 'Poster com QR', '/convidar': 'Convidar clientes', '/clube': 'Clube', '/pacotes': 'Pacotes', '/promocoes': 'Social Media Manager',
   '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos', '/vales': 'Vales-presente',
   '/estatisticas': 'Estatísticas', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
@@ -248,6 +248,16 @@ export const HELP: HelpTopic[] = [
       'Toque em Guardar. Quando ele marcar online, a agenda guarda esse tempo sozinha. O cliente continua a ver só o serviço.',
       'Só para uma marcação? No Hoje, toque em Editar na marcação e mude a Duração.',
     ],
+  },
+  {
+    id: 'importar', group: 'Clientes', title: 'Importar os clientes que já tem', screen: '/importar', need: 'clientes', words: 'importar excel csv buk fresha booksy treatwell contactos vcf lista mudar',
+    steps: [
+      'Toque em Clientes e depois em Importar.',
+      'Escolha o ficheiro exportado do seu programa antigo (CSV), um ficheiro de contactos (.vcf), ou cole uma lista com nome e telemóvel.',
+      'Veja quantos clientes novos encontrámos e toque em Importar.',
+      'Os clientes que já estavam na lista ficam como estão. Ninguém recebe mensagens: depois pode convidá-los a marcar online.',
+    ],
+    tip: 'No Excel, guarde a folha como CSV antes de a escolher.',
   },
   {
     id: 'cliente-novo', group: 'Clientes', title: 'Registar um cliente novo', screen: '/clientes', need: 'clientes', words: 'novo cliente registar adicionar lista',
