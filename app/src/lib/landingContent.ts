@@ -33,10 +33,3 @@ export const FOUNDER = {
   quoteAll: 'Criei a CorteCerto depois de ver de perto quanto tempo um negócio pequeno perde a responder a mensagens e a remarcar clientes. As plataformas que existiam cobravam por cada pessoa e ficavam com os clientes. Fiz o contrário: um preço para toda a equipa, os clientes são seus e quem responde sou eu. Construímos isto com os primeiros salões, e queremos construí-lo consigo.',
 }
 
-/**
- * "Dúvidas? Fale comigo": the WhatsApp number that answers salons' questions on the site, on
- * /experimentar and at sign-up (Francisco approved the button 2026-11-30). Portuguese mobile, digits only.
- * Leave it empty and the button is hidden everywhere.
- */
-// Francisco's personal mobile for now (2026-11-30). To change it later, edit only this line.
-export const CONTACT_WHATSAPP = '965738127'

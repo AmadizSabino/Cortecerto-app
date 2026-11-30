@@ -1,5 +1,7 @@
 /**
- * POST /api/demo-request { salon, name, phone, city, website? }: "Pedir demonstração" on the landing page.
+ * POST /api/demo-request { salon, name, phone, city, website?, kind?, question? }: "Pedir demonstração" on the
+ * landing page, and (kind 'ligar') "Dúvidas? Peça que lhe liguemos" on the site, Experimentar and sign-up.
+ * Francisco calls back: his own number is never shown to anyone.
  *
  * Adds the salon to /admin > Contactos (prospects, migration 0028) as "Por contactar", to call
  * back today, and emails the admin. `website` is a hidden field people never fill: bots do.
@@ -23,12 +25,14 @@ let count = 0
 const LIMIT_PER_HOUR = 30
 
 /** The request, cleaned, or what is wrong with it. Pure, for the tests. */
-export function readDemoRequest(b: Record<string, unknown>): { ok: true; salon: string; name: string; phone: string; city: string } | { ok: false; message: string } {
-  const salon = cut(b.salon, 120), name = cut(b.name, 120), city = cut(b.city, 80)
+export function readDemoRequest(b: Record<string, unknown>): { ok: true; salon: string; name: string; phone: string; city: string; call: boolean; question: string; where: string } | { ok: false; message: string } {
+  const call = b.kind === 'ligar'
+  const name = cut(b.name, 120), city = cut(b.city, 80), question = cut(b.question, 600), where = cut(b.where, 40)
+  const salon = cut(b.salon, 120) || (call ? (name ? `Contacto: ${name}` : 'Pedido de contacto') : '')
   const phone = cut(b.phone, 30).replace(/[^\d+ ]/g, '')
   if (!salon) return { ok: false, message: 'Escreva o nome do salão.' }
   if (phone.replace(/\D/g, '').length < 9) return { ok: false, message: 'Escreva um telemóvel com 9 dígitos.' }
-  return { ok: true, salon, name, phone, city }
+  return { ok: true, salon, name, phone, city, call, question, where }
 }
 
 export async function demoRequest(request: Request, env: DemoEnv, origin: string): Promise<Response> {
@@ -50,7 +54,8 @@ export async function demoRequest(request: Request, env: DemoEnv, origin: string
     method: 'POST', headers: { ...headers, Prefer: 'return=minimal' },
     body: JSON.stringify({
       name: r.salon, contact_name: r.name || null, phone: r.phone, city: r.city || null,
-      source: 'Site: pediu demonstração', status: 'por_contactar', next_on: today, notes: `Pediu uma demonstração no site a ${today}.`,
+      source: r.call ? 'Site: pediu que ligassem' : 'Site: pediu demonstração', status: 'por_contactar', next_on: today,
+      notes: r.call ? `Pediu que lhe ligassem a ${today}${r.where ? ` (${r.where})` : ''}.${r.question ? ` Dúvida: ${r.question}` : ''}` : `Pediu uma demonstração no site a ${today}.`,
     }),
   }).catch(() => null)
 
@@ -60,15 +65,16 @@ export async function demoRequest(request: Request, env: DemoEnv, origin: string
     const st = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/ops_status`, { method: 'POST', headers, body: '{}' }).catch(() => null)
     const to = st && st.ok ? ((await st.json()) as { email?: string | null }).email : null
     if (to) {
-      const lines = [`Salão: ${r.salon}`, r.name && `Pessoa: ${r.name}`, `Telemóvel: ${r.phone}`, r.city && `Localidade: ${r.city}`].filter(Boolean) as string[]
+      const lines = [`Salão: ${r.salon}`, r.name && `Pessoa: ${r.name}`, `Telemóvel: ${r.phone}`, r.city && `Localidade: ${r.city}`, r.where && `Onde: ${r.where}`, r.question && `Dúvida: ${r.question}`].filter(Boolean) as string[]
+      const title = r.call ? 'Pedido para ligar' : 'Pedido de demonstração'
       const admin = `${env.APP_URL || origin}/admin`
       const sent = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: env.EMAIL_FROM || TEST_SENDER, to: [to], subject: `Pedido de demonstração: ${r.salon}`,
+          from: env.EMAIL_FROM || TEST_SENDER, to: [to], subject: `${title}: ${r.salon}`,
           text: `${lines.join('\n')}\n\nEstá em Contactos, para falar hoje: ${admin}`,
-          html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;color:#1d1b18"><h1 style="font-size:18px">Pedido de demonstração</h1>${lines.map(l => `<p style="margin:0 0 6px">${esc(l)}</p>`).join('')}<p style="margin:16px 0"><a href="${esc(admin)}" style="background:#b5462f;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none">Abrir Contactos</a></p></div>`,
+          html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;color:#1d1b18"><h1 style="font-size:18px">${esc(title)}</h1>${lines.map(l => `<p style="margin:0 0 6px">${esc(l)}</p>`).join('')}<p style="margin:16px 0"><a href="${esc(admin)}" style="background:#b5462f;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none">Abrir Contactos</a></p></div>`,
         }),
       }).catch(() => null)
       emailed = !!sent?.ok

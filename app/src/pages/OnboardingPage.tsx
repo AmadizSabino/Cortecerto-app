@@ -160,7 +160,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="page">
-      <div className="row"><p className="muted">Passo {step} de 4</p><AskFounder page="registo" where={`passo${step}`} text="Olá Francisco! Estou a criar o meu salão na CorteCerto e preciso de ajuda:" /></div>
+      <div className="row"><p className="muted">Passo {step} de 4</p><AskFounder page="registo" where={`passo${step}`} /></div>
       <form onSubmit={next}>
         {step === 1 && <>
           <h1>{another ? 'Mais um salão' : 'O seu salão'}</h1>

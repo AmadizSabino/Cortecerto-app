@@ -9,9 +9,7 @@ import { listInvoices, openInvoice, type Invoice } from '../lib/invoices'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
 import { valueSummary, type ValueBooking, type ValueSummary } from '../lib/valueSummary'
-import { CONTACT_WHATSAPP } from '../lib/landingContent'
 import { COMPANY_DETAILS } from '../lib/legal'
-import { waLink } from '../lib/whatsapp'
 import { track } from '../lib/track'
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -68,9 +66,7 @@ export default function BillingPage() {
   const offerAnnual = endingSoon && (value?.online ?? 0) >= 5
   const yearCents = price * PLAN.annualMonths
   const continueText = `Olá Francisco! Quero continuar com o ${salon.name} na CorteCerto, no plano ${plan === 'anual' ? `anual (${euros(yearCents)} + IVA por ano)` : `mensal (${euros(price)} + IVA por mês)`}.`
-  const continueHref = /^9\d{8}$/.test(CONTACT_WHATSAPP)
-    ? waLink(CONTACT_WHATSAPP, continueText)
-    : `mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Continuar: ${salon.name}`)}&body=${encodeURIComponent(continueText)}`
+  const continueHref = `mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Continuar: ${salon.name}`)}&body=${encodeURIComponent(continueText)}`
 
   return (
     <div className="themed" style={themeStyle(themeById(salon.theme))}><main className="page">

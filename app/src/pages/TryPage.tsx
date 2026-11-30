@@ -103,7 +103,7 @@ export default function TryPage() {
             <h2>Estilo da página</h2>
             <ThemePicker value={theme} type={draft.type} onChange={setTheme} />
             <button className="btn" style={{ marginTop: 20 }} onClick={keep}>Ficar com esta página · {PLAN.trialDays} dias grátis</button>
-            <p style={{ textAlign: 'center' }}><AskFounder page="registo" where="previsualizacao" text="Olá Francisco! Montei a página do meu salão na CorteCerto e tenho uma dúvida:" /></p>
+            <p style={{ textAlign: 'center' }}><AskFounder page="registo" where="previsualizacao" /></p>
             <p className="muted small" style={{ textAlign: 'center' }}>Sem cartão e sem fidelização. Depois, {euros(PLAN.priceCents)} + IVA por mês, sem comissões.</p>
           </main>
         </div>

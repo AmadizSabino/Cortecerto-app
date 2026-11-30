@@ -4,8 +4,11 @@ import { salonMeta } from '../../../worker/meta'
 
 it('accepts a demo request with a salon and a 9-digit phone, cleaned', () => {
   const r = readDemoRequest({ salon: '  Barbearia do Zé <b>', name: 'José', phone: '912 345 678', city: 'Setúbal' })
-  expect(r).toEqual({ ok: true, salon: 'Barbearia do Zé  b', name: 'José', phone: '912 345 678', city: 'Setúbal' })
+  expect(r).toEqual({ ok: true, salon: 'Barbearia do Zé  b', name: 'José', phone: '912 345 678', city: 'Setúbal', call: false, question: '', where: '' })
   expect(readDemoRequest({ salon: '', phone: '912345678' }).ok).toBe(false)
+  // "Peça que lhe liguemos": no salon needed, the question is kept.
+  expect(readDemoRequest({ kind: 'ligar', name: 'Rita', phone: '912345678', question: 'Dá para unhas?', where: 'faq' }))
+    .toMatchObject({ ok: true, salon: 'Contacto: Rita', call: true, question: 'Dá para unhas?', where: 'faq' })
   expect(readDemoRequest({ salon: 'X', phone: '1234' })).toEqual({ ok: false, message: 'Escreva um telemóvel com 9 dígitos.' })
 })
 
