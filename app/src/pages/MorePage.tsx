@@ -112,6 +112,7 @@ export default function MorePage() {
       <h2>Ajuda</h2>
       <div className="card menu">
         <Link to="/ajuda"><Icon name="help" size={22} /><span>Ajuda e como fazer<small>Passo a passo para cada parte da app</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></Link>
+        <Link to="/ajuda#falar"><Icon name="phone" size={22} /><span>Dúvidas ou sugestões<small>Escreva-nos, peça que lhe liguemos ou diga o que gostava que a app fizesse</small></span><span className="chev"><Icon name="chevronRight" size={18} /></span></Link>
       </div>
       <h2>App no telemóvel</h2>
       <InstallCard always />

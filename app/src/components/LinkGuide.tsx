@@ -10,6 +10,8 @@ const PLACES: { id: string; name: string; open?: [string, string]; steps: string
     steps: ['No Google, pesquise o nome do salão e toque em "Editar perfil" (com a conta que gere o perfil).', 'Em Contacto › Links de marcação (ou "Marcações"), cole o link.', 'Pode demorar alguns dias a aparecer o botão "Marcar" para os clientes.'] },
   { id: 'facebook', name: 'Facebook', open: ['Abrir o Facebook', 'https://www.facebook.com/'],
     steps: ['Na Página do salão, toque em "Adicionar botão" (ou edite o botão que já existe).', 'Escolha "Reservar" › "Ligar a um site" e cole o link.'] },
+  { id: 'tiktok', name: 'TikTok', open: ['Abrir o TikTok', 'https://www.tiktok.com/'],
+    steps: ['Perfil › Editar perfil › Site: cole o link (o TikTok pode pedir uma conta de empresa).', 'Se o campo Site ainda não aparecer, ponha o link na Biografia e diga "link na bio" nos vídeos.', 'Nos vídeos, termine com "Marque pelo link no perfil".'] },
   { id: 'whatsapp', name: 'WhatsApp Business',
     steps: ['Definições › Ferramentas da empresa › Perfil da empresa › Site: cole o link.', 'Mensagem de ausência: "Para marcar a qualquer hora: <link>".', 'Publique o link no Estado de vez em quando, por exemplo quando há vagas.'] },
 ]
@@ -21,7 +23,7 @@ export default function LinkGuide({ link, open }: { link: string; open?: boolean
   }
   return (
     <details className="card link-guide" id="divulgar" open={open}>
-      <summary><b>Pôr o link onde os clientes procuram</b><small className="muted">Instagram, Google, Facebook e WhatsApp, passo a passo</small></summary>
+      <summary><b>Pôr o link onde os clientes procuram</b><small className="muted">Instagram, Google, Facebook, TikTok e WhatsApp, passo a passo</small></summary>
       {PLACES.map(p => (
         <section key={p.id}>
           <h3>{p.name}</h3>
