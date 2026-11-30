@@ -114,6 +114,16 @@ export const HELP: HelpTopic[] = [
     tip: 'Quanto mais clientes marcarem pelo link, menos tempo passa ao telefone.',
   },
   {
+    id: 'servicos-foto', group: 'Começar', title: 'Pôr os serviços a partir de uma foto da tabela', screen: '/precos', need: 'definicoes', words: 'foto tabela preços ia montar importar serviços',
+    steps: [
+      'Ao criar o salão, no passo "Serviços e preços", toque em "Preencher com uma foto da tabela de preços".',
+      'Tire uma foto à tabela (ou escolha uma captura do Instagram ou do Google). A IA lê os serviços, as durações e os preços.',
+      'Os preços que não estavam na foto ficam vazios: escolha-os. O preço é sempre seu.',
+      'Antes de ter conta, pode ver a sua página em cortecerto.pt/experimentar.',
+    ],
+    tip: 'A foto é lida só para preencher a lista e não fica guardada.',
+  },
+  {
     id: 'primeiros-passos', group: 'Começar', title: 'Primeiros passos', screen: '/painel', need: 'definicoes', words: 'configurar começar checklist',
     steps: [
       'No separador Hoje, o cartão "Primeiros passos" mostra o que falta configurar.',

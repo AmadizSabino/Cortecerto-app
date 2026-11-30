@@ -32,7 +32,7 @@ function campaign(): string | null {
 /** Which part of the app a path belongs to. */
 export function pageOf(path: string): TrackPage {
   if (path === '/' || path.startsWith('/precos') || path.startsWith('/legal') || (INDUSTRY_IDS as readonly string[]).includes(path.split('/')[1] ?? '')) return 'site'
-  if (path.startsWith('/registar')) return 'registo'
+  if (path.startsWith('/registar') || path.startsWith('/experimentar')) return 'registo'
   if (path.startsWith('/s/') || path.startsWith('/f/')) return 'salao'
   if (path.startsWith('/painel')) return 'painel'
   return 'outra'

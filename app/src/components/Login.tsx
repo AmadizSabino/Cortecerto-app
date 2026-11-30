@@ -4,6 +4,7 @@ import { authError, MIN_PASSWORD } from '../lib/auth'
 import { track } from '../lib/track'
 import { industryById, saveSector } from '../lib/industries'
 import { askSalonOnEntry } from '../lib/mySalon'
+import { loadDraft } from '../lib/setupDraft'
 
 type Mode = 'entrar' | 'criar' | 'link' | 'esqueci'
 /**
@@ -26,6 +27,8 @@ export default function Login() {
     if (ind) saveSector(ind.id)
     return ind
   })
+  // A page built on /experimentar waits in this browser for the account.
+  const [draft] = useState(() => loadDraft())
   useEffect(() => { if (mode === 'criar') track('registo_aberto', { page: 'registo', key: 'registo_aberto' }) }, [mode])
 
   async function submit(e: React.FormEvent) {
@@ -56,6 +59,7 @@ export default function Login() {
       <h1>{mode === 'criar' ? (sector?.signup ?? 'Crie o seu salão') : 'Painel do salão'}</h1>
       {mode === 'criar' && <>
         <p className="muted" style={{ marginTop: -4 }}>30 dias grátis, sem cartão e sem fidelização.</p>
+        {draft && <p className="card soft small">A página{draft.name ? <> de <b>{draft.name}</b></> : ''} que montámos fica guardada. Crie a conta e a seguir só tem de confirmar.</p>}
         <ol className="signup-steps" aria-label="Como funciona">
           <li className="now"><b>Conta</b><span>Email e palavra-passe</span></li>
           <li><b>Salão</b><span>Nome, serviços e horário</span></li>

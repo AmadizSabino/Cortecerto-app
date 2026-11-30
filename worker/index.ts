@@ -10,6 +10,7 @@
  * POST /api/admin/remind — a payment reminder email the admin sends from /admin (see reminders.ts).
  * POST /api/admin/send-request — emails a monthly payment request PDF to a salon (see requests.ts).
  * POST /api/demo-request — "Pedir demonstração" on the landing page: a new contact in /admin and an email (see demo.ts).
+ * POST /api/setup-draft — "Veja o seu salão em 1 minuto": a draft salon read by AI from a photo, text or link (see setup.ts).
  * POST /api/t — an anonymous visit or click, for /admin > Site (see track.ts).
  * Every 5 minutes (cron trigger): uptime check and AI budget check, with alert emails (see ops.ts).
  * Every morning (cron trigger): automatic payment reminders and the daily summary, each only when switched on in /admin.
@@ -31,6 +32,7 @@ import { remindNow, remindScheduled } from './reminders'
 import { sendRequest } from './requests'
 import { track } from './track'
 import { demoRequest } from './demo'
+import { setupDraft } from './setup'
 import { prerenderedPath, withMeta } from './meta'
 import { opsDaily, opsEveryFiveMinutes } from './ops'
 import { announceBooking, announceOrder, announceRequest, announceVoucher, pushFromPanel, pushKey, pushTest } from './push'
@@ -79,6 +81,7 @@ export default {
     if (url.pathname === '/api/admin/send-request') return sendRequest(request, env, url.origin)
     if (url.pathname === '/api/t') return track(request, env)
     if (url.pathname === '/api/demo-request') return demoRequest(request, env, url.origin)
+    if (url.pathname === '/api/setup-draft') return setupDraft(request, env)
     if (url.pathname === '/api/manifest') return clientManifest(url)
     if (url.pathname.startsWith('/api/ai/')) return handleAi(request, env, url.pathname.slice('/api/ai/'.length))
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 })

@@ -44,6 +44,7 @@ import HelpPage from './pages/HelpPage'
 import StylesPage from './pages/StylesPage'
 import ShopPage from './pages/ShopPage'
 import ReferralPage from './pages/ReferralPage'
+import TryPage from './pages/TryPage'
 import { LEGAL_DOCS } from './lib/legal'
 
 export default function App() {
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/horario/:id" element={<SlotRequestPage />} />
         <Route path="/painel" element={<AgendaPage />} />
         <Route path="/registar" element={<OnboardingPage />} />
+        <Route path="/experimentar" element={<TryPage />} />
         <Route path="/no-ar" element={<LivePage />} />
         <Route path="/definicoes" element={<SettingsPage />} />
         <Route path="/clientes" element={<ClientsPage />} />

@@ -399,6 +399,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
               : ind.id === 'barbearias' ? <a href={`/s/${EXAMPLE_SLUG}?src=site-exemplo`} target="_blank" rel="noreferrer" className="lp-ghost">Ver uma página de marcação a funcionar ›</a>
               : <a href="#experimentar" className="lp-ghost">Ver como funciona ›</a>}
           </div>
+          <p className="lp-remembered lp-try"><Link to="/experimentar" onClick={() => track('cta', { page: 'site', detail: 'experimentar' })}>📷 Ou veja já o seu salão: tire uma foto à tabela de preços ›</Link></p>
           {remembered && <p className="lp-remembered"><Link to={industryPath(remembered.id)}>Continuar em {remembered.name} ›</Link></p>}
           <ul className="lp-trust">{TRUST.map(t => <li key={t}><Check />{t}</li>)}</ul>
         </div>
