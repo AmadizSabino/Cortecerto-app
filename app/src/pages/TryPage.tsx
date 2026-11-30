@@ -98,7 +98,7 @@ export default function TryPage() {
             <div className="card soft small" style={{ marginTop: 16 }}>
               {missing > 0 && <p style={{ marginTop: 0 }}>{missing === 1 ? '1 serviço não tinha' : `${missing} serviços não tinham`} preço na imagem. Escolha o preço a seguir: o preço é sempre seu.</p>}
               {draft.unclear && <p style={{ marginTop: 0 }}>A confirmar: {draft.unclear}</p>}
-              <p style={{ margin: 0 }}>A seguir confirma tudo, acrescenta o horário e a equipa, e a página fica no ar.</p>
+              <p style={{ margin: 0 }}>A seguir confirma tudo, acrescenta o horário e a equipa, e a página fica no ar. Depois ajudamos, passo a passo, a pôr o link no Instagram, Google, Facebook, TikTok e WhatsApp.</p>
             </div>
             <h2>Estilo da página</h2>
             <ThemePicker value={theme} type={draft.type} onChange={setTheme} />

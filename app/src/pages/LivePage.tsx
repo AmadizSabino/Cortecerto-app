@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import Icon from '../components/Icon'
 import PushToggle from '../components/PushToggle'
+import { NetworkSteps } from '../components/LinkGuide'
 import { supabase, type Salon } from '../lib/supabase'
 import { loadMySalon } from '../lib/mySalon'
 import { themeById, themeStyle } from '../lib/themes'
@@ -19,7 +20,6 @@ const shareText = (salon: Pick<Salon, 'name'>, link: string) => `Já pode marcar
 export default function LivePage() {
   const [session, setSession] = useState<Session | null>()
   const [salon, setSalon] = useState<Salon | null>()
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => { if (session) loadMySalon(session.user.id).then(r => setSalon(r.salon)) }, [session])
@@ -32,9 +32,6 @@ export default function LivePage() {
 
   const link = `${publicOrigin()}/s/${salon.slug}`
   const text = shareText(salon, link)
-  async function copy() {
-    try { await navigator.clipboard.writeText(link); setCopied(true) } catch { /* clipboard blocked */ }
-  }
   async function share() {
     try { await navigator.share({ title: salon!.name, text, url: link }) } catch { /* cancelled */ }
   }
@@ -44,19 +41,20 @@ export default function LivePage() {
       <div className="live-hero">
         <span className="live-badge" aria-hidden="true"><Icon name="check" size={32} /></span>
         <h1>O seu salão está no ar!</h1>
-        <p className="muted">Os clientes de {salon.name} já podem marcar sozinhos, a qualquer hora. Faltam 4 coisas rápidas.</p>
+        <p className="muted">Os clientes de {salon.name} já podem marcar sozinhos, a qualquer hora. Faltam 4 coisas rápidas. A primeira é pôr o link no Instagram, Google, Facebook, TikTok e WhatsApp, e nós ajudamos.</p>
       </div>
 
       <ol className="live-steps">
         <li className="card">
-          <h2>1. Partilhe o seu link</h2>
+          <h2>1. Ponha o link nas suas redes</h2>
+          <p className="muted small" style={{ marginTop: 0 }}>É lá que os clientes procuram. Ajudamos em cada uma, passo a passo: escolha a rede.</p>
           <p className="live-link"><a href={link} target="_blank" rel="noreferrer">{link.replace(/^https?:\/\//, '')}</a></p>
+          <NetworkSteps link={link} />
           <div className="actions">
-            <button type="button" className="btn" onClick={copy}><Icon name="copy" size={16} />{copied ? 'Copiado' : 'Copiar link'}</button>
-            <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
+            <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Enviar o link por WhatsApp</a>
             {'share' in navigator && <button type="button" onClick={share}>Partilhar…</button>}
           </div>
-          <p className="muted small">No Instagram: Editar perfil › Links › cole o link. No WhatsApp Business: ponha-o na mensagem de ausência e no estado. O poster com QR para o balcão está em <Link to="/poster">Poster</Link>.</p>
+          <p className="muted small">Também tem o <Link to="/poster">poster com QR</Link> para o balcão, e em <Link to="/promocoes">Promoções</Link> faz posts prontos para Instagram, Facebook e TikTok. Este guia fica sempre em <Link to="/mais#divulgar">Mais</Link>.</p>
         </li>
         <li className="card">
           <h2>2. Ligue os avisos no telemóvel</h2>

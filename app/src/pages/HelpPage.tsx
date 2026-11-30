@@ -36,6 +36,8 @@ export default function HelpPage() {
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => { if (session) loadMySalon(session.user.id).then(m => { setSalon(m.salon); setRole(m.role) }) }, [session])
   useEffect(() => { if (only) document.getElementById(`ajuda-${only}`)?.scrollIntoView({ block: 'start' }) }, [only, salon])
+  // Mais › "Dúvidas ou sugestões" opens /ajuda#falar: jump to the contact card once the page is drawn.
+  useEffect(() => { if (salon && window.location.hash === '#falar') document.getElementById('falar')?.scrollIntoView({ block: 'center' }) }, [salon])
 
   const all = useMemo(() => topicsFor(role), [role])
   const found = useMemo(() => searchHelp(all, q), [all, q])
@@ -74,7 +76,7 @@ export default function HelpPage() {
         )
       })}
 
-      <section className="card soft">
+      <section className="card soft" id="falar">
         <strong>Ainda com dúvidas, ou tem uma ideia?</strong>
         <p className="muted small" style={{ margin: '4px 0 10px' }}>Peça que lhe liguemos, escreva a pergunta ou deixe uma sugestão. Ou escreva para <a href={`mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Ajuda: ${salon.name}`)}`}>{COMPANY_DETAILS.email}</a>.</p>
         <AskFounder page="painel" where="ajuda" salon={salon.name} start="pergunta" />
