@@ -173,6 +173,15 @@ export const HELP: HelpTopic[] = [
     tip: 'É o melhor momento para marcar: o cliente ainda está na cadeira.',
   },
   {
+    id: 'avaliacao-google', group: 'A agenda', title: 'Pedir uma avaliação no Google', screen: '/painel', need: 'agenda', words: 'avaliação google estrelas review opinião',
+    steps: [
+      'Em Mais > Definições, cole o "Link de avaliações Google" do seu perfil no Google (no Google, "Pedir avaliações" > copiar link).',
+      'Depois do serviço, toque em Concluída. Aparece "Pedir avaliação Google" na marcação.',
+      'Toque: abre o WhatsApp com a mensagem e o link prontos. Só tem de enviar.',
+    ],
+    tip: 'Mais avaliações no Google trazem mais clientes novos. Peça a quem saiu contente, no próprio dia.',
+  },
+  {
     id: 'mudar-hora', group: 'A agenda', title: 'Mudar a hora de uma marcação', screen: '/painel', need: 'agenda', words: 'editar alterar mudar hora sugerir horário',
     steps: [
       'Já combinou com o cliente? Toque em Editar na marcação, mude o dia ou a hora e guarde.',

@@ -17,6 +17,8 @@ import { onTheWay } from '../lib/home'
 import { proposalMessage } from '../lib/proposal'
 import SetupChecklist from '../SetupChecklist'
 import FirstBooking from '../components/FirstBooking'
+import MonthReport from '../components/MonthReport'
+import { reviewMessage } from '../lib/monthReport'
 import { PageSetupNudge } from '../components/PageSetupCard'
 import PendingRequests from '../components/PendingRequests'
 import ShopReservations from '../components/ShopReservations'
@@ -62,6 +64,13 @@ export default function AgendaPage() {
   const [offs, setOffs] = useState<{ id: string; professional_id: string | null; starts_at: string; ends_at: string; reason: string | null }[]>([])
   const [pending, setPending] = useState<LegalDoc[] | null>(null)
   const [nextFor, setNextFor] = useState<string | null>(null) // booking id with the next-visit panel open
+  // Bookings whose client was asked for a Google review (this device): the button shows it was sent.
+  const [asked, setAsked] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('cc-avaliacao') ?? '[]')) } catch { return new Set() } })
+  function markAsked(id: string) {
+    const next = new Set(asked).add(id)
+    setAsked(next)
+    try { localStorage.setItem('cc-avaliacao', JSON.stringify([...next].slice(-300))) } catch { /* private mode */ }
+  }
   const [editing, setEditing] = useState<'nova' | string | null>(null) // 'nova' or the id of the booking being edited
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
@@ -253,6 +262,7 @@ export default function AgendaPage() {
       </div>
       <SlotRequests salon={salon} services={services} pros={pros} locked={locked} refresh={refresh} onBooked={reload} />
       {!locked && <FirstBooking salon={salon} />}
+      {!locked && role === 'dono' && <MonthReport salon={salon} />}
       {!locked && (can(role, 'clientes') || can(role, 'clube')) && <PendingRequests salonId={salon.id} packages={can(role, 'clientes')} club={can(role, 'clube')} />}
       {!locked && can(role, 'loja') && <ShopReservations salonId={salon.id} />}
       <InstallCard />
@@ -372,6 +382,8 @@ export default function AgendaPage() {
                 {hasPhone && <a className="wa" href={waLink(b.client_phone, msg)} target="_blank" rel="noreferrer"><WhatsAppIcon size={16} />WhatsApp</a>}
                 {!locked && <>
                 {b.status === 'concluida' && nextFor !== b.id && <button onClick={() => setNextFor(b.id)}>Próxima visita</button>}
+                {b.status === 'concluida' && hasPhone && salon.google_review_url && <a className={asked.has(b.id) ? 'wa sent' : 'wa'} href={waLink(b.client_phone, reviewMessage(b.client_name, salon.name, salon.google_review_url))} target="_blank" rel="noreferrer"
+                  onClick={() => markAsked(b.id)}><WhatsAppIcon size={16} />{asked.has(b.id) ? 'Avaliação pedida ✓' : 'Pedir avaliação Google'}</a>}
                 {(b.status === 'cancelada' || b.status === 'faltou') && freeing !== b.id && usableWindow(new Date(b.starts_at), new Date(b.ends_at), new Date()) && <button className="btn-inline" onClick={() => setFreeing(b.id)}>Oferecer a vaga</button>}
                 {(b.status === 'pendente' || b.status === 'confirmada') && !b.proposed_starts_at && proposing !== b.id && <button onClick={() => setProposing(b.id)}>Sugerir outro horário</button>}
                 {b.status !== 'cancelada' && b.status !== 'faltou' && can(role, 'clientes') && <button onClick={() => setTrying(trying === b.id ? null : b.id)}><Icon name="camera" size={14} />Antes e depois</button>}
