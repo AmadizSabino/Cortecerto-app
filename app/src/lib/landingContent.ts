@@ -38,4 +38,5 @@ export const FOUNDER = {
  * /experimentar and at sign-up (Francisco approved the button 2026-11-30). Portuguese mobile, digits only.
  * Leave it empty and the button is hidden everywhere.
  */
-export const CONTACT_WHATSAPP = ''
+// Francisco's personal mobile for now (2026-11-30). To change it later, edit only this line.
+export const CONTACT_WHATSAPP = '965738127'
