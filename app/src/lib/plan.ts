@@ -10,6 +10,8 @@ export const PLAN = {
   extraPriceCents: 990,
   vatRate: 0.23,
   trialDays: 30,
+  /** Optional yearly plan: pay this many months, get 12 (Francisco approved 2026-11-30). Offered only at the end of the trial, to salons using the app. */
+  annualMonths: 10,
   provisional: false,
 }
 
