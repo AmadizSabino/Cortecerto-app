@@ -4,11 +4,16 @@ import { salonMeta } from '../../../worker/meta'
 
 it('accepts a demo request with a salon and a 9-digit phone, cleaned', () => {
   const r = readDemoRequest({ salon: '  Barbearia do Zé <b>', name: 'José', phone: '912 345 678', city: 'Setúbal' })
-  expect(r).toEqual({ ok: true, salon: 'Barbearia do Zé  b', name: 'José', phone: '912 345 678', city: 'Setúbal', call: false, question: '', where: '' })
+  expect(r).toEqual({ ok: true, salon: 'Barbearia do Zé  b', name: 'José', phone: '912 345 678', city: 'Setúbal', kind: 'demo', email: '', question: '', where: '' })
   expect(readDemoRequest({ salon: '', phone: '912345678' }).ok).toBe(false)
   // "Peça que lhe liguemos": no salon needed, the question is kept.
   expect(readDemoRequest({ kind: 'ligar', name: 'Rita', phone: '912345678', question: 'Dá para unhas?', where: 'faq' }))
-    .toMatchObject({ ok: true, salon: 'Contacto: Rita', call: true, question: 'Dá para unhas?', where: 'faq' })
+    .toMatchObject({ ok: true, salon: 'Pedido de contacto: Rita', kind: 'ligar', question: 'Dá para unhas?', where: 'faq' })
+  // A written question needs a way to answer; a suggestion needs only the text.
+  expect(readDemoRequest({ kind: 'pergunta', question: 'Dá para unhas?' })).toEqual({ ok: false, message: 'Deixe um telemóvel ou um email para lhe respondermos.' })
+  expect(readDemoRequest({ kind: 'pergunta', question: 'Dá para unhas?', email: 'Rita@Mail.pt' })).toMatchObject({ ok: true, salon: 'Pergunta', email: 'rita@mail.pt' })
+  expect(readDemoRequest({ kind: 'sugestao', question: '' }).ok).toBe(false)
+  expect(readDemoRequest({ kind: 'sugestao', question: 'Lista de espera por SMS', salon: 'Barba e Beer' })).toMatchObject({ ok: true, salon: 'Barba e Beer', phone: '' })
   expect(readDemoRequest({ salon: 'X', phone: '1234' })).toEqual({ ok: false, message: 'Escreva um telemóvel com 9 dígitos.' })
 })
 

@@ -7,6 +7,7 @@ import { loadMySalon, type Role } from '../lib/mySalon'
 import { themeById, themeStyle } from '../lib/themes'
 import { HELP_GROUPS, SCREEN_LABEL, helpMessage, searchHelp, topicsFor, type HelpTopic } from '../lib/help'
 import { COMPANY_DETAILS } from '../lib/legal'
+import AskFounder from '../components/AskFounder'
 
 function Topic({ t, open, here }: { t: HelpTopic; open?: boolean; here?: boolean }) {
   return (
@@ -74,9 +75,9 @@ export default function HelpPage() {
       })}
 
       <section className="card soft">
-        <strong>Ainda com dúvidas?</strong>
-        <p className="muted small" style={{ margin: '4px 0 10px' }}>Escreva-nos com o nome do salão e o que estava a tentar fazer.</p>
-        <a className="btn inline sm" href={`mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Ajuda: ${salon.name}`)}`}>Enviar email</a>
+        <strong>Ainda com dúvidas, ou tem uma ideia?</strong>
+        <p className="muted small" style={{ margin: '4px 0 10px' }}>Peça que lhe liguemos, escreva a pergunta ou deixe uma sugestão. Ou escreva para <a href={`mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Ajuda: ${salon.name}`)}`}>{COMPANY_DETAILS.email}</a>.</p>
+        <AskFounder page="painel" where="ajuda" salon={salon.name} start="pergunta" />
       </section>
     </main></div>
   )
