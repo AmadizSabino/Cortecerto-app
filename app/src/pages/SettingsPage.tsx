@@ -132,7 +132,7 @@ export default function SettingsPage() {
       {'address' in salon! && <>
         <label><span>Morada <span className="muted">(aparece na página de marcação)</span></span><input value={info.address} placeholder="Rua das Flores 12, Lisboa" onChange={e => setInfo({ ...info, address: e.target.value })} /></label>
         <label><span>Novidades <span className="muted">(opcional)</span></span><textarea rows={2} value={info.news} placeholder="Chegou a nova pomada mate. Experimente na próxima visita." onChange={e => setInfo({ ...info, news: e.target.value })} /></label>
-        <label><span>Link de avaliações Google <span className="muted">(opcional, para o poster)</span></span><input value={info.review} placeholder="https://g.page/r/…" onChange={e => setInfo({ ...info, review: e.target.value })} /></label>
+        <label><span>Link de avaliações Google <span className="muted">(opcional: poster e "Pedir avaliação Google" depois da visita)</span></span><input value={info.review} placeholder="https://g.page/r/…" onChange={e => setInfo({ ...info, review: e.target.value })} /></label>
       </>}
       <label>WhatsApp<input inputMode="tel" value={info.whatsapp} onChange={e => setInfo({ ...info, whatsapp: e.target.value })} /></label>
       <label>Sinal por marcação (€)<input inputMode="decimal" value={info.deposit} onChange={e => setInfo({ ...info, deposit: e.target.value })} /></label>

@@ -24,7 +24,7 @@ export interface HelpTopic {
 export const HELP_GROUPS = ['Começar', 'A agenda', 'Clientes', 'No salão', 'Promoções e vendas', 'Gestão do salão', 'Conta e assinatura'] as const
 
 export const SCREEN_LABEL: Record<string, string> = {
-  '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
+  '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/importar': 'Clientes › Importar', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
   '/poster': 'Poster com QR', '/convidar': 'Convidar clientes', '/clube': 'Clube', '/pacotes': 'Pacotes', '/promocoes': 'Social Media Manager',
   '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos', '/vales': 'Vales-presente',
   '/estatisticas': 'Estatísticas', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
@@ -114,12 +114,22 @@ export const HELP: HelpTopic[] = [
     tip: 'Quanto mais clientes marcarem pelo link, menos tempo passa ao telefone.',
   },
   {
-    id: 'primeiros-passos', group: 'Começar', title: 'Primeiros passos', screen: '/painel', need: 'definicoes', words: 'configurar começar checklist',
+    id: 'servicos-foto', group: 'Começar', title: 'Pôr os serviços a partir de uma foto da tabela', screen: '/precos', need: 'definicoes', words: 'foto tabela preços ia montar importar serviços',
     steps: [
-      'No separador Hoje, o cartão "Primeiros passos" mostra o que falta configurar.',
-      'Toque em Configurar ao lado de cada passo: abre o ecrã certo.',
+      'Ao criar o salão, no passo "Serviços e preços", toque em "Preencher com uma foto da tabela de preços".',
+      'Tire uma foto à tabela (ou escolha uma captura do Instagram ou do Google). A IA lê os serviços, as durações e os preços.',
+      'Os preços que não estavam na foto ficam vazios: escolha-os. O preço é sempre seu.',
+      'Antes de ter conta, pode ver a sua página em cortecerto.pt/experimentar.',
+    ],
+    tip: 'A foto é lida só para preencher a lista e não fica guardada.',
+  },
+  {
+    id: 'primeiros-passos', group: 'Começar', title: 'As 5 vitórias do primeiro dia', screen: '/painel', need: 'definicoes', words: 'configurar começar checklist primeiros passos vitórias',
+    steps: [
+      'No separador Hoje, o cartão "As 5 vitórias do primeiro dia" mostra o que falta: avisos no telemóvel, marcação de teste, importar clientes, link no Instagram e no Google, e o poster.',
+      'Toque em "Fazer agora" ao lado de cada passo: abre o ecrã certo.',
       'Nos passos que se fazem fora da app (por exemplo, pôr o link no Instagram), toque em "Já fiz".',
-      'Quando estiver tudo feito, o cartão desaparece. Pode também tocar em Esconder.',
+      'Quando chegar a primeira marcação online de um cliente, o cartão desaparece. Pode também tocar em Esconder.',
     ],
   },
 
@@ -161,6 +171,15 @@ export const HELP: HelpTopic[] = [
       'Marque e toque em "Enviar por WhatsApp" para o cliente ficar com a data.',
     ],
     tip: 'É o melhor momento para marcar: o cliente ainda está na cadeira.',
+  },
+  {
+    id: 'avaliacao-google', group: 'A agenda', title: 'Pedir uma avaliação no Google', screen: '/painel', need: 'agenda', words: 'avaliação google estrelas review opinião',
+    steps: [
+      'Em Mais > Definições, cole o "Link de avaliações Google" do seu perfil no Google (no Google, "Pedir avaliações" > copiar link).',
+      'Depois do serviço, toque em Concluída. Aparece "Pedir avaliação Google" na marcação.',
+      'Toque: abre o WhatsApp com a mensagem e o link prontos. Só tem de enviar.',
+    ],
+    tip: 'Mais avaliações no Google trazem mais clientes novos. Peça a quem saiu contente, no próprio dia.',
   },
   {
     id: 'mudar-hora', group: 'A agenda', title: 'Mudar a hora de uma marcação', screen: '/painel', need: 'agenda', words: 'editar alterar mudar hora sugerir horário',
@@ -238,6 +257,16 @@ export const HELP: HelpTopic[] = [
       'Toque em Guardar. Quando ele marcar online, a agenda guarda esse tempo sozinha. O cliente continua a ver só o serviço.',
       'Só para uma marcação? No Hoje, toque em Editar na marcação e mude a Duração.',
     ],
+  },
+  {
+    id: 'importar', group: 'Clientes', title: 'Importar os clientes que já tem', screen: '/importar', need: 'clientes', words: 'importar excel csv buk fresha booksy treatwell contactos vcf lista mudar',
+    steps: [
+      'Toque em Clientes e depois em Importar.',
+      'Escolha o ficheiro exportado do seu programa antigo (CSV), um ficheiro de contactos (.vcf), ou cole uma lista com nome e telemóvel.',
+      'Veja quantos clientes novos encontrámos e toque em Importar.',
+      'Os clientes que já estavam na lista ficam como estão. Ninguém recebe mensagens: depois pode convidá-los a marcar online.',
+    ],
+    tip: 'No Excel, guarde a folha como CSV antes de a escolher.',
   },
   {
     id: 'cliente-novo', group: 'Clientes', title: 'Registar um cliente novo', screen: '/clientes', need: 'clientes', words: 'novo cliente registar adicionar lista',

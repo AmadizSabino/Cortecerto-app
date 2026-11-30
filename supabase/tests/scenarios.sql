@@ -875,4 +875,22 @@ do $$ begin insert into salon_photos (salon_id, path, kind) values ((select id f
 do $$ begin update professionals set photo_path = 'x/rui.jpg' where name = 'Rui'; raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
 update professionals set photo_path = 'x/rui.jpg', photo_consent_at = now(), bio = 'Degradés e barba' where name = 'Rui';
 select pg_temp.check(count(*) = 1, 'a team photo needs the person to agree') from professionals where photo_path is not null;
+-- 0045: tips by email during the free trial
+update salons set created_at = now(), subscription = 'experimental', tips_email = true, is_demo = false where id = :'salon';
+set role service_role;
+select pg_temp.check(count(*) = 1 and bool_and(kind = 'dia0'), 'a new salon is due the welcome email') from trial_emails_due() where salon_id = :'salon';
+select pg_temp.check(count(*) = 1, 'claiming it returns the owner email') from claim_trial_email(:'salon', 'dia0') where owner_email is not null;
+select pg_temp.check(count(*) = 0, 'it is never sent twice') from claim_trial_email(:'salon', 'dia0');
+select pg_temp.check(count(*) = 0, 'and is no longer due') from trial_emails_due() where salon_id = :'salon';
+select trial_email_result(:'salon', 'dia0', true);
+reset role;
+update salons set created_at = now() - interval '7 days' where id = :'salon';
+set role service_role;
+select pg_temp.check(count(*) = 1 and bool_and(kind = 'dia7'), 'a week later the week-one email is due') from trial_emails_due() where salon_id = :'salon';
+select stop_trial_emails(:'salon');
+select pg_temp.check(count(*) = 0, 'an owner who said no gets nothing more') from trial_emails_due() where salon_id = :'salon';
+reset role;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin perform claim_trial_email((select id from salons limit 1), 'dia1'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%permission denied%' and sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+reset role; reset request.jwt.claim.sub;
 \echo All database checks passed

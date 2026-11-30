@@ -9,6 +9,7 @@ import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
 import { INDUSTRIES, industryById, industryPath, saveSector, savedSector, signupFor, type Industry, type IndustryId, type Palette } from '../lib/industries'
 import Icon, { WhatsAppIcon } from '../components/Icon'
+import AskFounder from '../components/AskFounder'
 import { MockAssistant, MockChat, Shot } from './landing/Mockups'
 import ReminderDemo from './landing/ReminderDemo'
 import './landing/landing.css'
@@ -112,6 +113,7 @@ const AI_MORE: [string, string, string][] = [
 
 /** The questions that decide a sign-up come first; the first FAQ_OPEN are open. */
 const FAQ: [string, string][] = [
+  ['E se não me trouxer marcações?', `Se no primeiro mês pago a sua página não receber pelo menos ${PLAN.guaranteeOnline} marcações online feitas pelos clientes (sem contar marcações de teste nem as que o salão regista), o segundo mês é grátis. Basta pedir por WhatsApp ou email no fim desse mês: confirmamos na agenda e acrescentamos 30 dias à assinatura.`],
   ['As mensagens de WhatsApp têm custo?', 'Não. As mensagens saem do WhatsApp do próprio salão, como se as escrevesse à mão. A CorteCerto não cobra nada por mensagem.'],
   ['Tenho de dar o cartão para experimentar?', `Não. Cria o salão só com o email. Ao fim dos ${PLAN.trialDays} dias decide se continua: nada é cobrado sozinho.`],
   ['Os meus clientes precisam de instalar alguma coisa?', 'Não. Marcam numa página web, a partir do link ou do QR, sem criar conta. Só o salão pode, se quiser, instalar a CorteCerto no telemóvel como uma app.'],
@@ -399,6 +401,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
               : ind.id === 'barbearias' ? <a href={`/s/${EXAMPLE_SLUG}?src=site-exemplo`} target="_blank" rel="noreferrer" className="lp-ghost">Ver uma página de marcação a funcionar ›</a>
               : <a href="#experimentar" className="lp-ghost">Ver como funciona ›</a>}
           </div>
+          <p className="lp-remembered lp-try"><Link to="/experimentar" onClick={() => track('cta', { page: 'site', detail: 'experimentar' })}>📷 Ou veja já o seu salão: tire uma foto à tabela de preços ›</Link></p>
           {remembered && <p className="lp-remembered"><Link to={industryPath(remembered.id)}>Continuar em {remembered.name} ›</Link></p>}
           <ul className="lp-trust">{TRUST.map(t => <li key={t}><Check />{t}</li>)}</ul>
         </div>
@@ -537,6 +540,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
             {['Marcações, clientes e profissionais sem limite', 'Página de marcação e poster com QR', 'Lembretes por WhatsApp sem custo por mensagem', 'Fila de espera, sinais por MB Way e estatísticas', '10 ferramentas de IA incluídas', 'Ajuda em português, por pessoas'].map(p => <li key={p}><Check />{p}</li>)}
           </ul>
           <Link to={signup} className="lp-cta lg block" onClick={() => track('cta', { page: 'site', detail: 'preco' })}>Criar o meu salão grátis</Link>
+          <p className="lp-guarantee"><Icon name="shield" size={16} />Garantia: se no primeiro mês pago não receber pelo menos {PLAN.guaranteeOnline} marcações online, o segundo mês é grátis.</p>
           <p className="lp-guarantee"><Icon name="shield" size={16} />Sem fidelização. Cancela quando quiser e leva os seus dados.</p>
         </div>
         <div className="lp-price-side">
@@ -578,6 +582,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <div className="lp-faq">
           {[...(ind?.faq ?? []), ...FAQ].map(([q, a], i) => <details key={q} open={i < FAQ_OPEN}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
+        <p className="center"><AskFounder page="site" where="faq" /></p>
       </section>
 
       <section className="lp-final">
@@ -590,6 +595,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <p className="lp-final-note">Sem cartão · Sem fidelização · {price} + IVA por mês depois</p>
       </section>
 
+      <AskFounder page="site" where="flutuante" floating />
       <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><Link to={signup} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
 
       <footer className="lp-foot">

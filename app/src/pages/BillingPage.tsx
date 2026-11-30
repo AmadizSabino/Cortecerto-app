@@ -8,6 +8,9 @@ import { PLAN } from '../lib/plan'
 import { listInvoices, openInvoice, type Invoice } from '../lib/invoices'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
+import { valueSummary, type ValueBooking, type ValueSummary } from '../lib/valueSummary'
+import { COMPANY_DETAILS } from '../lib/legal'
+import { track } from '../lib/track'
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -20,6 +23,9 @@ export default function BillingPage() {
   const [openError, setOpenError] = useState('')
   // This salon's price (migration 0040): 9,90 € when the account has an older salon. Before 0040: the plan price.
   const [price, setPrice] = useState(PLAN.priceCents)
+  // What the app did since the salon started (owner only: money).
+  const [value, setValue] = useState<ValueSummary | null>(null)
+  const [plan, setPlan] = useState<'mensal' | 'anual'>('mensal')
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => {
@@ -27,6 +33,13 @@ export default function BillingPage() {
     loadMySalon(session.user.id).then(r => {
       setRole(r.role); setSalon(r.salon)
       if (r.salon && r.role === 'dono') listInvoices(r.salon.id).then(setInvoices)
+      if (r.salon && r.role === 'dono') {
+        const s = r.salon
+        Promise.all([
+          supabase.from('bookings').select('created_at,starts_at,status,source,client_name,client_phone,price_cents,reminder_sent_at').eq('salon_id', s.id).limit(5000),
+          supabase.from('opening_hours').select('weekday,opens,closes').eq('salon_id', s.id),
+        ]).then(([bk, h]) => { if (!bk.error) setValue(valueSummary((bk.data ?? []) as ValueBooking[], h.data ?? [], s.timezone)) })
+      }
       if (r.salon) supabase.rpc('salon_price_cents', { p_salon: r.salon.id }).then(({ data, error }) => { if (!error && typeof data === 'number') setPrice(data) })
     })
   }, [session])
@@ -47,9 +60,30 @@ export default function BillingPage() {
     cancelada: 'Assinatura cancelada',
   }[b.kind]
 
+  const days = Math.max(1, Math.round((Date.now() - new Date((salon as Salon & { created_at?: string }).created_at ?? Date.now()).getTime()) / 86_400_000))
+  // The yearly plan is offered quietly: near the end of the trial or after it, to salons that use the app.
+  const endingSoon = b.kind === 'terminou' || b.kind === 'ativa' || b.kind === 'em_atraso' || (b.kind === 'experimental' && b.daysLeft <= 10)
+  const offerAnnual = endingSoon && (value?.online ?? 0) >= 5
+  const yearCents = price * PLAN.annualMonths
+  const continueText = `Olá Francisco! Quero continuar com o ${salon.name} na CorteCerto, no plano ${plan === 'anual' ? `anual (${euros(yearCents)} + IVA por ano)` : `mensal (${euros(price)} + IVA por mês)`}.`
+  const continueHref = `mailto:${COMPANY_DETAILS.email}?subject=${encodeURIComponent(`Continuar: ${salon.name}`)}&body=${encodeURIComponent(continueText)}`
+
   return (
     <div className="themed" style={themeStyle(themeById(salon.theme))}><main className="page">
       <header className="row"><h1>Assinatura<HelpLink /></h1><Link to="/mais">‹ Mais</Link></header>
+      {value && value.bookings > 0 && (
+        <section className="card value-card">
+          <strong>O que a CorteCerto fez pelo {salon.name}</strong>
+          <p className="muted small" style={{ marginTop: 2 }}>{days < 45 ? `Nos primeiros ${days} ${days === 1 ? 'dia' : 'dias'}` : 'Desde que começou'}</p>
+          <div className="stats kpis">
+            <div className="stat"><b>{value.online}</b><span>{value.online === 1 ? 'marcação feita' : 'marcações feitas'} online pelos clientes</span></div>
+            {value.outOfHours > 0 && <div className="stat"><b>{value.outOfHours}</b><span>feitas com o salão fechado</span></div>}
+            <div className="stat"><b>{euros(value.onlineCents)}</b><span>em serviços marcados online</span></div>
+            {value.reminders > 0 && <div className="stat"><b>{value.reminders}</b><span>{value.reminders === 1 ? 'lembrete enviado' : 'lembretes enviados'} com um toque</span></div>}
+          </div>
+          {value.onlineCents > 0 && <p className="small" style={{ marginBottom: 0 }}>A assinatura custa {euros(Math.round(price * (1 + PLAN.vatRate)))} por mês com IVA.</p>}
+        </section>
+      )}
       <section className="card">
         <strong>{status}</strong>
         {b.kind === 'experimental' && salon.trial_ends_at && <p className="muted">Até {fmt(salon.trial_ends_at)}. Até lá pode usar tudo, sem pagar nada.</p>}
@@ -57,6 +91,24 @@ export default function BillingPage() {
         <p>{PLAN.name}: {euros(price)} + IVA por mês ({euros(Math.round(price * (1 + PLAN.vatRate)))} com IVA), com tudo incluído e sem limites de marcações, clientes ou profissionais.</p>
         {price < PLAN.priceCents && <p className="small muted">É o preço de um salão extra: esta conta tem outro salão a {euros(PLAN.priceCents)} + IVA.</p>}
       </section>
+      {endingSoon && (
+        <section className="card">
+          <strong>Continuar com a CorteCerto</strong>
+          {offerAnnual && (
+            <div className="choices two plan-choice" role="radiogroup" aria-label="Plano">
+              <button type="button" role="radio" aria-checked={plan === 'mensal'} className={plan === 'mensal' ? 'choice on' : 'choice'} onClick={() => setPlan('mensal')}>
+                <span><span className="t">Mensal</span><small>{euros(price)} + IVA por mês</small></span>
+              </button>
+              <button type="button" role="radio" aria-checked={plan === 'anual'} className={plan === 'anual' ? 'choice on' : 'choice'} onClick={() => setPlan('anual')}>
+                <span><span className="t">Anual</span><small>{euros(yearCents)} + IVA por ano: 12 meses pelo preço de {PLAN.annualMonths}</small></span>
+              </button>
+            </div>
+          )}
+          <a className="btn" href={continueHref} target="_blank" rel="noreferrer" onClick={() => track('cta', { page: 'painel', detail: `continuar-${plan}`, salon: salon.id })}>Quero continuar</a>
+          <p className="muted small" style={{ marginBottom: 0 }}>Enviamos a fatura para pagar por MB WAY ou transferência. Nada é cobrado sozinho e pode cancelar quando quiser.</p>
+          <p className="small" style={{ marginBottom: 0 }}><b>Garantia:</b> se no primeiro mês pago não receber pelo menos {PLAN.guaranteeOnline} marcações online dos clientes, o segundo mês é grátis. Peça-nos no fim desse mês.</p>
+        </section>
+      )}
       <section className="card">
         <strong>Como pagar</strong>
         <p className="muted">Todos os meses recebe aqui a fatura, com os dados para pagamento. Avisamos antes de o período grátis terminar.</p>

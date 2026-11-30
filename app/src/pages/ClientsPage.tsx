@@ -330,6 +330,7 @@ export default function ClientsPage() {
       <header className="row"><h1>Clientes<HelpLink /></h1>
         <span className="row">
           <Link className="btn ghost inline sm" to="/convidar"><Icon name="userPlus" size={16} />Convidar</Link>
+          {registerReady && <Link className="btn ghost inline sm" to="/importar">Importar</Link>}
           {registerReady && <button className="btn inline sm" onClick={() => setRegistering({ name: '', phone: '' })}><Icon name="plus" size={16} />Novo cliente</button>}
         </span>
       </header>

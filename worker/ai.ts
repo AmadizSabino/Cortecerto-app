@@ -217,12 +217,12 @@ async function usedThisMonth(env: AiEnv, salonId: string, feature: string): Prom
 /** What a request used, for its cost (migration 0027 prices it from the settings). */
 export interface Usage { model: string; input_tokens?: number; output_tokens?: number; images?: number }
 
-async function log(env: AiEnv, salonId: string, feature: string, status: string, userId: string | null, usage?: Usage, client: ClientKeys = {}) {
+export async function log(env: AiEnv, salonId: string, feature: string, status: string, userId: string | null, usage?: Usage, client: ClientKeys = {}) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return
   await fetch(`${env.SUPABASE_URL}/rest/v1/ai_requests`, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify({ salon_id: salonId, feature, status, created_by: userId, ...usage, ...client }),
+    body: JSON.stringify({ salon_id: salonId || null, feature, status, created_by: userId, ...usage, ...client }),
   }).then(async r => {
     // Before migrations 0027 and 0029 the usage and client columns are missing: keep the row without them.
     if (!r.ok && (usage || client.client_device || client.client_ip)) await log(env, salonId, feature, status, userId)
@@ -235,7 +235,7 @@ async function log(env: AiEnv, salonId: string, feature: string, status: string,
  */
 export interface ClientKeys { client_device?: string; client_ip?: string }
 
-async function clientKeys(env: AiEnv, request: Request, device: unknown): Promise<ClientKeys> {
+export async function clientKeys(env: AiEnv, request: Request, device: unknown): Promise<ClientKeys> {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return {}
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SUPABASE_SERVICE_ROLE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const hash = async (v: string) => [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(v)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('')
@@ -245,7 +245,7 @@ async function clientKeys(env: AiEnv, request: Request, device: unknown): Promis
 }
 
 /** True when this phone, or this connection (three times as many), used the feature `daily` times in the last 24 hours. */
-async function overDaily(env: AiEnv, feature: string, daily: number, c: ClientKeys): Promise<boolean> {
+export async function overDaily(env: AiEnv, feature: string, daily: number, c: ClientKeys): Promise<boolean> {
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const used = (col: string, v: string) => count(env, `ai_requests?select=id&feature=eq.${feature}&status=eq.feito&${col}=eq.${v}&created_at=gte.${since}`)
   if (c.client_device && await used('client_device', c.client_device) >= daily) return true
@@ -253,7 +253,7 @@ async function overDaily(env: AiEnv, feature: string, daily: number, c: ClientKe
   return false
 }
 
-async function count(env: AiEnv, path: string): Promise<number> {
+export async function count(env: AiEnv, path: string): Promise<number> {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return 0
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     method: 'HEAD', headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, Prefer: 'count=exact' },

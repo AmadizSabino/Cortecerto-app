@@ -14,6 +14,9 @@ import { clearInvite, savedInvite } from '../lib/referral'
 import { industryById, savedSector } from '../lib/industries'
 import { chooseSalon } from '../lib/mySalon'
 import { PLAN } from '../lib/plan'
+import { clearDraft, draftDays, draftWhatsapp, loadDraft, priceText, requestDraft, type SetupDraft } from '../lib/setupDraft'
+import { photoToDataUrl } from '../lib/ai'
+import AskFounder from '../components/AskFounder'
 
 interface ServiceRow { name: string; duration: string; price: string }
 interface DayRow { open: boolean; opens: string; closes: string }
@@ -24,6 +27,8 @@ const ERRORS: Record<string, string> = {
   limite_saloes: 'Esta conta já tem 10 salões, o máximo. Fale connosco se precisar de mais.',
 }
 
+const fromDraft = (d: SetupDraft): ServiceRow[] => d.services.map(s => ({ name: s.name, duration: String(s.duration_min), price: priceText(s.price_cents) }))
+
 const toRows = (t: SalonType): ServiceRow[] =>
   SUGGESTED_SERVICES[t].map(s => ({ name: s.name, duration: String(s.duration_min), price: (s.price_cents / 100).toFixed(2).replace('.', ',') }))
 
@@ -33,19 +38,23 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1)
   // The kind of business chosen on the site (/unhas, /spa...) is where the wizard starts. The salon can change it.
   const [start] = useState(() => industryById(savedSector()))
-  const first: SalonType = start?.type ?? 'barbearia'
-  const [profile, setProfile] = useState<Profile>({ type: first, areas: start?.areas ?? [], booking_mode: 'ambos', work_place: 'salao' })
+  // "Veja o seu salão em 1 minuto" (/experimentar): what the AI read from the salon's photo fills the wizard.
+  const [draft] = useState(() => new URLSearchParams(location.search).has('novo') ? null : loadDraft())
+  const first: SalonType = draft?.type ?? start?.type ?? 'barbearia'
+  const [profile, setProfile] = useState<Profile>({ type: first, areas: draft ? [] : start?.areas ?? [], booking_mode: 'ambos', work_place: 'salao' })
   const type = profile.type
-  const [name, setName] = useState('')
-  const [slug, setSlug] = useState('')
+  const [name, setName] = useState(draft?.name ?? '')
+  const [slug, setSlug] = useState(draft?.name ? slugify(draft.name) : '')
   const [slugTouched, setSlugTouched] = useState(false)
-  const [services, setServices] = useState<ServiceRow[]>(() => [first, ...(start?.areas ?? [])].flatMap(toRows))
-  const [team, setTeam] = useState<string[]>([''])
-  const [days, setDays] = useState<DayRow[]>(WEEKDAYS.map((_, i) => ({ open: i >= 2, opens: '09:00', closes: i === 6 ? '14:00' : '19:00' })))
-  const [whatsapp, setWhatsapp] = useState('')
+  const [services, setServices] = useState<ServiceRow[]>(() => draft?.services.length ? fromDraft(draft) : [first, ...(start?.areas ?? [])].flatMap(toRows))
+  const [team, setTeam] = useState<string[]>(draft?.team.length ? draft.team : [''])
+  const [days, setDays] = useState<DayRow[]>(() => (draft && draftDays(draft.hours)) || WEEKDAYS.map((_, i) => ({ open: i >= 2, opens: '09:00', closes: i === 6 ? '14:00' : '19:00' })))
+  const [whatsapp, setWhatsapp] = useState(draft ? draftWhatsapp(draft.phone) : '')
+  // Step 2: "Preencher com uma foto da tabela" (same AI as /experimentar).
+  const [reading, setReading] = useState('')
   const [mbway, setMbway] = useState('')
   const [deposit, setDeposit] = useState('0')
-  const [theme, setTheme] = useState(TYPE_DEFAULT[first])
+  const [theme, setTheme] = useState(draft?.theme || TYPE_DEFAULT[first])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
@@ -76,11 +85,25 @@ export default function OnboardingPage() {
   const setSvc = (i: number, patch: Partial<ServiceRow>) => setServices(s => s.map((r, j) => j === i ? { ...r, ...patch } : r))
   const setDay = (i: number, patch: Partial<DayRow>) => setDays(d => d.map((r, j) => j === i ? { ...r, ...patch } : r))
 
+  async function fillFromPhoto(file: File | undefined) {
+    if (!file) return
+    setReading('A ler a tabela… cerca de 20 segundos')
+    let image = ''
+    try { image = await photoToDataUrl(file, 1600) } catch { return setReading('Não foi possível abrir essa imagem.') }
+    const r = await requestDraft({ image, sector: type })
+    if (r.status !== 'feito') return setReading(r.message)
+    if (!r.draft.services.length) return setReading('Não encontrámos serviços nessa imagem. Experimente uma foto mais próxima.')
+    setServices(fromDraft(r.draft))
+    const empty = r.draft.services.filter(s => s.price_cents == null).length
+    setReading(`Lemos ${r.draft.services.length} serviços.${empty ? ` Escolha o preço dos ${empty} que estão vazios.` : ''} Confirme e ajuste.`)
+  }
+
   function validate(): string {
     if (step === 1 && (!name.trim() || !/^[a-z0-9-]{3,40}$/.test(slug))) return 'Indique o nome do salão e um link com pelo menos 3 letras.'
     if (step === 2) {
       const rows = services.filter(s => s.name.trim())
       if (rows.length === 0) return 'Adicione pelo menos um serviço.'
+      if (rows.some(s => !s.price.trim())) return 'Escolha o preço de cada serviço (os que estão vazios não vinham na foto).'
       if (rows.some(s => isNaN(parseEuros(s.price)) || !(Number(s.duration) >= 5))) return 'Verifique o preço e a duração (mínimo 5 min) de cada serviço.'
     }
     if (step === 3) {
@@ -129,6 +152,7 @@ export default function OnboardingPage() {
       if (!refError && !heard) await supabase.from('salons').update({ heard_from: 'amigo', heard_detail: inviter.slice(0, 120) }).eq('id', salonId)
     }
     clearInvite()
+    clearDraft()
     // Before migration 0004 this fails quietly; the panel then asks again once it can record it.
     await recordAcceptance(REQUIRED, salonId ?? null)
     nav('/no-ar', { replace: true })
@@ -136,11 +160,12 @@ export default function OnboardingPage() {
 
   return (
     <main className="page">
-      <p className="muted">Passo {step} de 4</p>
+      <div className="row"><p className="muted">Passo {step} de 4</p><AskFounder page="registo" where={`passo${step}`} /></div>
       <form onSubmit={next}>
         {step === 1 && <>
           <h1>{another ? 'Mais um salão' : 'O seu salão'}</h1>
           {another && <p className="card soft small">Este salão fica na mesma conta, com link, agenda, equipa e clientes próprios. Muda de um para o outro em Mais › Os seus salões. Tem {PLAN.trialDays} dias grátis e depois custa {euros(PLAN.extraPriceCents)} + IVA por mês.</p>}
+          {draft && <p className="card soft small">Trouxemos o que viu na pré-visualização. Confirme cada passo e ajuste o que precisar.</p>}
           {inviter && <p className="card soft small invite-note">🎁 <b>{inviter}</b> convidou-o para a CorteCerto. Quando pagar o primeiro mês, ganham os dois um mês grátis.</p>}
           <BusinessProfile value={profile} onChange={changeProfile} onMainChange={pickType} />
           <label>Nome do salão
@@ -157,12 +182,17 @@ export default function OnboardingPage() {
 
         {step === 2 && <>
           <h1>Serviços e preços</h1>
-          <p className="muted">São sugestões. Ajuste nomes, duração e preços ao seu salão.</p>
+          <p className="muted">{draft ? 'Lidos da sua foto. Confirme nomes, duração e preços: o preço é sempre seu.' : 'São sugestões. Ajuste nomes, duração e preços ao seu salão.'}</p>
+          <label className="btn inline sm photo-fill">
+            <input type="file" accept="image/*" hidden onChange={e => fillFromPhoto(e.target.files?.[0])} />
+            📷 Preencher com uma foto da tabela de preços
+          </label>
+          {reading && <p className="card soft small" role="status">{reading}</p>}
           {services.map((s, i) => (
             <div key={i} className="card svc-row">
               <input aria-label="Serviço" placeholder="Serviço" value={s.name} onChange={e => setSvc(i, { name: e.target.value })} />
               <label>Min<input inputMode="numeric" value={s.duration} onChange={e => setSvc(i, { duration: e.target.value })} /></label>
-              <label>€<input inputMode="decimal" value={s.price} onChange={e => setSvc(i, { price: e.target.value })} /></label>
+              <label>€<input inputMode="decimal" value={s.price} placeholder="?" aria-invalid={!s.price.trim() && Boolean(s.name.trim())} onChange={e => setSvc(i, { price: e.target.value })} /></label>
               <button type="button" className="link" onClick={() => setServices(r => r.filter((_, j) => j !== i))}>Remover</button>
             </div>
           ))}

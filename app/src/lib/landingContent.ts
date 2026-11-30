@@ -32,3 +32,4 @@ export const FOUNDER = {
   /** The same promise for every other kind of business (the barber story stays on /barbearias). Francisco approved 2026-11-28. */
   quoteAll: 'Criei a CorteCerto depois de ver de perto quanto tempo um negócio pequeno perde a responder a mensagens e a remarcar clientes. As plataformas que existiam cobravam por cada pessoa e ficavam com os clientes. Fiz o contrário: um preço para toda a equipa, os clientes são seus e quem responde sou eu. Construímos isto com os primeiros salões, e queremos construí-lo consigo.',
 }
+

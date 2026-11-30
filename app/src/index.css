@@ -718,3 +718,44 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .style-dots { display: flex; justify-content: center; gap: 8px; padding: 8px 0 0; }
 .style-dots button { width: 8px; height: 8px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: var(--line); }
 .style-dots button.sel { background: var(--accent); }
+
+/* /experimentar: "Veja o seu salão em 1 minuto" (TryPage) */
+.try-page .lead { font-size: 1.05rem; }
+.try-photo { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 16px; border: 2px dashed var(--line); border-radius: 16px; background: var(--card); cursor: pointer; }
+.try-photo img { max-width: 100%; max-height: 260px; border-radius: 10px; object-fit: contain; }
+.try-icon { font-size: 2rem; line-height: 1; }
+.try-bar { position: sticky; top: 0; z-index: 20; display: grid; gap: 6px; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 6px 16px -12px rgba(0,0,0,.4); font-size: .95rem; }
+.try-bar .btn { margin-top: 4px; }
+.try-bar .link { justify-self: center; }
+.hero textarea.try-name, .try-name { resize: none; line-height: 1.15; font: inherit; font-family: var(--heading-font, inherit); font-size: 1.5rem; font-weight: 700; line-height: 1.15; background: transparent; color: var(--fg); border: 1px dashed transparent; border-radius: 8px; padding: 2px 6px; min-width: 0; }
+.hero textarea.try-name:hover, .hero textarea.try-name:focus { border-color: var(--line); }
+.photo-fill { cursor: pointer; margin: 4px 0 10px; }
+@media (min-width: 720px) { .try-bar { grid-template-columns: 1fr auto auto; align-items: center; } .try-bar .btn { margin-top: 0; width: auto; } }
+
+/* Clientes › Importar (ImportPage) */
+.import-summary { margin: 0 0 12px; padding-left: 18px; }
+.import-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-bottom: 8px; }
+.import-table th, .import-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.import-table th { font-weight: 600; color: var(--muted); }
+.setup .setup-text { display: grid; gap: 1px; flex: 1; min-width: 60%; }
+.setup .setup-text small { text-decoration: none; }
+.setup li.meta { border-top: 1px dashed var(--line); padding-top: 6px; font-weight: 600; }
+.setup .setup-actions { display: grid; justify-items: end; gap: 2px; }
+
+/* "Dúvidas ou sugestões?" (components/AskFounder) */
+.ask-founder { cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid #1fa855; color: #13803e !important; background: #fff; font-weight: 600; text-decoration: none; font-size: .95rem; }
+.ask-founder svg { color: #1fa855; }
+.ask-panel { display: block; text-align: left; margin: 10px auto 0; max-width: 360px; padding: 14px; border: 1px solid var(--line, #e5e0d6); border-radius: 14px; background: var(--card, #fff); color: var(--fg, #1d1b18); }
+.ask-panel .ask-form { display: grid; gap: 8px; }
+.ask-panel label { display: grid; gap: 4px; font-size: .9rem; }
+.ask-modes { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--soft, #f1ece4); }
+.ask-modes button { flex: 1; border: 0; background: transparent; padding: 6px 8px; border-radius: 999px; font: inherit; font-size: .88rem; cursor: pointer; color: inherit; }
+.ask-modes button.sel { background: var(--card, #fff); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.ask-panel .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ask-panel.floating { position: fixed; right: 16px; left: 16px; margin: 0 0 0 auto; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 11; box-shadow: 0 12px 30px -10px rgba(0,0,0,.35); }
+@media (max-width: 720px) { .ask-panel.floating { bottom: calc(144px + env(safe-area-inset-bottom)); } }
+.ask-founder.floating { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
+@media (max-width: 720px) { .ask-founder.floating { bottom: calc(84px + env(safe-area-inset-bottom)); padding: 12px; } .ask-founder.floating span { display: none; } }
+.link-guide summary { display: grid; gap: 2px; cursor: pointer; }
+.link-guide h3 { margin: 14px 0 4px; font-size: 1rem; }
+.link-guide ol { margin: 0 0 8px; padding-left: 18px; }
