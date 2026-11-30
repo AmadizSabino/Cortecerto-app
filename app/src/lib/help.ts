@@ -124,12 +124,12 @@ export const HELP: HelpTopic[] = [
     tip: 'A foto é lida só para preencher a lista e não fica guardada.',
   },
   {
-    id: 'primeiros-passos', group: 'Começar', title: 'Primeiros passos', screen: '/painel', need: 'definicoes', words: 'configurar começar checklist',
+    id: 'primeiros-passos', group: 'Começar', title: 'As 5 vitórias do primeiro dia', screen: '/painel', need: 'definicoes', words: 'configurar começar checklist primeiros passos vitórias',
     steps: [
-      'No separador Hoje, o cartão "Primeiros passos" mostra o que falta configurar.',
-      'Toque em Configurar ao lado de cada passo: abre o ecrã certo.',
+      'No separador Hoje, o cartão "As 5 vitórias do primeiro dia" mostra o que falta: avisos no telemóvel, marcação de teste, importar clientes, link no Instagram e no Google, e o poster.',
+      'Toque em "Fazer agora" ao lado de cada passo: abre o ecrã certo.',
       'Nos passos que se fazem fora da app (por exemplo, pôr o link no Instagram), toque em "Já fiz".',
-      'Quando estiver tudo feito, o cartão desaparece. Pode também tocar em Esconder.',
+      'Quando chegar a primeira marcação online de um cliente, o cartão desaparece. Pode também tocar em Esconder.',
     ],
   },
 

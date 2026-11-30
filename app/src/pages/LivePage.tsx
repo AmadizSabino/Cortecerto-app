@@ -44,7 +44,7 @@ export default function LivePage() {
       <div className="live-hero">
         <span className="live-badge" aria-hidden="true"><Icon name="check" size={32} /></span>
         <h1>O seu salão está no ar!</h1>
-        <p className="muted">Os clientes de {salon.name} já podem marcar sozinhos, a qualquer hora. Faltam 3 coisas rápidas.</p>
+        <p className="muted">Os clientes de {salon.name} já podem marcar sozinhos, a qualquer hora. Faltam 4 coisas rápidas.</p>
       </div>
 
       <ol className="live-steps">
@@ -67,6 +67,11 @@ export default function LivePage() {
           <h2>3. Faça uma marcação de teste</h2>
           <p className="muted small">Marque como se fosse um cliente e veja o aviso chegar. Depois cancele-a em Hoje.</p>
           <Link className="btn" to={`/s/${salon.slug}?teste=1`}><Icon name="calendar" size={16} />Fazer uma marcação de teste</Link>
+        </li>
+        <li className="card">
+          <h2>4. Traga os seus clientes</h2>
+          <p className="muted small">Importe a lista do programa que usava, do Excel ou dos contactos do telemóvel. Ninguém recebe mensagens: depois decide quem convidar.</p>
+          <Link className="btn ghost" to="/importar"><Icon name="users" size={16} />Importar clientes</Link>
         </li>
       </ol>
       <p className="center"><Link to="/painel">Ir para o painel ›</Link></p>

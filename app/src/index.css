@@ -737,3 +737,7 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .import-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-bottom: 8px; }
 .import-table th, .import-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .import-table th { font-weight: 600; color: var(--muted); }
+.setup .setup-text { display: grid; gap: 1px; flex: 1; min-width: 60%; }
+.setup .setup-text small { text-decoration: none; }
+.setup li.meta { border-top: 1px dashed var(--line); padding-top: 6px; font-weight: 600; }
+.setup .setup-actions { display: grid; justify-items: end; gap: 2px; }
