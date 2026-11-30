@@ -68,6 +68,11 @@ label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 40
 input:not([type=checkbox]):not([type=radio]), select, textarea { font: inherit; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); color: var(--fg); width: 100%; min-width: 0; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+/* Phones: text fields at 16px or more. Smaller ones make iPhone Safari zoom in when tapped, and the page
+   then stays wider than the screen (sideways scrolling). */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: max(16px, 1em) !important; }
+}
 
 /* Choices, days and times */
 .choices { display: grid; gap: 10px; }
