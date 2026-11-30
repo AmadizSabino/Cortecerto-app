@@ -110,6 +110,7 @@ export default function BillingPage() {
           )}
           <a className="btn" href={continueHref} target="_blank" rel="noreferrer" onClick={() => track('cta', { page: 'painel', detail: `continuar-${plan}`, salon: salon.id })}>Quero continuar</a>
           <p className="muted small" style={{ marginBottom: 0 }}>Enviamos a fatura para pagar por MB WAY ou transferência. Nada é cobrado sozinho e pode cancelar quando quiser.</p>
+          <p className="small" style={{ marginBottom: 0 }}><b>Garantia:</b> se no primeiro mês pago não receber pelo menos {PLAN.guaranteeOnline} marcações online dos clientes, o segundo mês é grátis. Peça-nos no fim desse mês.</p>
         </section>
       )}
       <section className="card">

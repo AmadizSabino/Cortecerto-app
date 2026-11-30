@@ -12,6 +12,11 @@ export const PLAN = {
   trialDays: 30,
   /** Optional yearly plan: pay this many months, get 12 (Francisco approved 2026-11-30). Offered only at the end of the trial, to salons using the app. */
   annualMonths: 10,
+  /**
+   * Guarantee (Francisco approved 2026-11-30): if the first paid month brings fewer than this many online
+   * bookings by clients, the second month is free. Manual: the salon asks, the admin checks and adds 30 days.
+   */
+  guaranteeOnline: 10,
   provisional: false,
 }
 

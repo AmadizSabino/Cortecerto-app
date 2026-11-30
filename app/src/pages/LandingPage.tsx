@@ -113,6 +113,7 @@ const AI_MORE: [string, string, string][] = [
 
 /** The questions that decide a sign-up come first; the first FAQ_OPEN are open. */
 const FAQ: [string, string][] = [
+  ['E se não me trouxer marcações?', `Se no primeiro mês pago a sua página não receber pelo menos ${PLAN.guaranteeOnline} marcações online feitas pelos clientes (sem contar marcações de teste nem as que o salão regista), o segundo mês é grátis. Basta pedir por WhatsApp ou email no fim desse mês: confirmamos na agenda e acrescentamos 30 dias à assinatura.`],
   ['As mensagens de WhatsApp têm custo?', 'Não. As mensagens saem do WhatsApp do próprio salão, como se as escrevesse à mão. A CorteCerto não cobra nada por mensagem.'],
   ['Tenho de dar o cartão para experimentar?', `Não. Cria o salão só com o email. Ao fim dos ${PLAN.trialDays} dias decide se continua: nada é cobrado sozinho.`],
   ['Os meus clientes precisam de instalar alguma coisa?', 'Não. Marcam numa página web, a partir do link ou do QR, sem criar conta. Só o salão pode, se quiser, instalar a CorteCerto no telemóvel como uma app.'],
@@ -539,6 +540,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
             {['Marcações, clientes e profissionais sem limite', 'Página de marcação e poster com QR', 'Lembretes por WhatsApp sem custo por mensagem', 'Fila de espera, sinais por MB Way e estatísticas', '10 ferramentas de IA incluídas', 'Ajuda em português, por pessoas'].map(p => <li key={p}><Check />{p}</li>)}
           </ul>
           <Link to={signup} className="lp-cta lg block" onClick={() => track('cta', { page: 'site', detail: 'preco' })}>Criar o meu salão grátis</Link>
+          <p className="lp-guarantee"><Icon name="shield" size={16} />Garantia: se no primeiro mês pago não receber pelo menos {PLAN.guaranteeOnline} marcações online, o segundo mês é grátis.</p>
           <p className="lp-guarantee"><Icon name="shield" size={16} />Sem fidelização. Cancela quando quiser e leva os seus dados.</p>
         </div>
         <div className="lp-price-side">
