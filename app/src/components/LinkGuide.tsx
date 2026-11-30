@@ -38,3 +38,29 @@ export default function LinkGuide({ link, open }: { link: string; open?: boolean
     </details>
   )
 }
+
+/**
+ * The same steps as chips, one network at a time: used on "O seu salão está no ar" right after
+ * sign-up, so the owner sees from minute one that we help with every network.
+ */
+export function NetworkSteps({ link }: { link: string }) {
+  const [sel, setSel] = useState(PLACES[0].id)
+  const [copied, setCopied] = useState(false)
+  const p = PLACES.find(x => x.id === sel)!
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); track('cta', { page: 'painel', detail: `no-ar-link-${sel}` }) } catch { /* blocked */ }
+  }
+  return (
+    <div className="network-steps">
+      <div className="network-chips" role="tablist" aria-label="Onde pôr o link">
+        {PLACES.map(x => <button key={x.id} type="button" role="tab" aria-selected={x.id === sel} className={x.id === sel ? 'sel' : ''}
+          onClick={() => { setSel(x.id); setCopied(false) }}>{x.name.replace(' (Pesquisa e Maps)', '')}</button>)}
+      </div>
+      <ol className="small">{p.steps.map(s => <li key={s}>{s}</li>)}</ol>
+      <div className="row" style={{ justifyContent: 'flex-start' }}>
+        <button type="button" className="sm" onClick={copy}><Icon name="copy" size={16} />{copied ? 'Copiado' : 'Copiar o link'}</button>
+        {p.open && <a className="btn ghost inline sm" href={p.open[1]} target="_blank" rel="noreferrer">{p.open[0]}</a>}
+      </div>
+    </div>
+  )
+}

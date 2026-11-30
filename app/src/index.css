@@ -523,6 +523,10 @@ body.no-scroll { overflow: hidden; }
 @keyframes live-pop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
 .live-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .live-steps h2 { margin-top: 0; font-size: 1.1rem; }
+.network-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.network-chips button { border: 1px solid var(--line, #e5e0d6); background: var(--card, #fff); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer; color: inherit; }
+.network-chips button.sel { border-color: var(--accent, #b5462f); background: var(--accent, #b5462f); color: #fff; font-weight: 600; }
+.network-steps ol { margin: 8px 0; padding-left: 18px; }
 .live-steps .card .card { box-shadow: none; padding: 0; border: 0; background: none; }
 .live-link { font-weight: 600; word-break: break-all; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .live .actions { display: flex; flex-wrap: wrap; gap: 8px; }

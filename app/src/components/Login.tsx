@@ -62,6 +62,7 @@ export default function Login() {
         <p className="muted" style={{ marginTop: -4 }}>30 dias grátis, sem cartão e sem fidelização.</p>
         <AskFounder page="registo" where="registo" />
         {draft && <p className="card soft small">A página{draft.name ? <> de <b>{draft.name}</b></> : ''} que montámos fica guardada. Crie a conta e a seguir só tem de confirmar.</p>}
+        <p className="muted small" style={{ margin: '0 0 8px' }}>Depois de criar o salão, ajudamos a pôr o link de marcações no Instagram, Google, Facebook, TikTok e WhatsApp.</p>
         <ol className="signup-steps" aria-label="Como funciona">
           <li className="now"><b>Conta</b><span>Email e palavra-passe</span></li>
           <li><b>Salão</b><span>Nome, serviços e horário</span></li>
