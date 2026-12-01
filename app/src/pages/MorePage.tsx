@@ -16,6 +16,7 @@ import { publicOrigin } from '../lib/publicOrigin'
 interface Item { to: string; icon: string; label: string; hint: string; need: keyof typeof NEED; show?: (s: Salon) => boolean }
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'No salão', items: [
+    { to: '/numeros', icon: 'chart', label: 'Os meus números', hint: 'Visitas do mês, objetivo e clientes a contactar', need: 'numeros' },
     { to: '/fila', icon: 'queue', label: 'Fila de espera', hint: 'Clientes sem marcação, por ordem de chegada', need: 'fila', show: s => s.booking_mode !== 'marcacao' && s.work_place !== 'domicilio' },
     { to: '/lembretes', icon: 'bell', label: 'Lembretes', hint: 'Avisar os clientes de amanhã por WhatsApp', need: 'lembretes' },
     { to: '/estilos', icon: 'scissors', label: 'Estilos', hint: 'Fotos, passo a passo e o que os clientes veem', need: 'estilos' },

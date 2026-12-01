@@ -924,4 +924,14 @@ set role anon;
 select pg_temp.check(cancel_series_by_client(:'s1') = 4, 'the client cancels the whole series from the first visit');
 reset role;
 select pg_temp.check(count(*) = 0, 'nothing of the series is left booked') from bookings where series_id = :'s1' and status in ('pendente', 'confirmada');
+-- 0047: the team's numbers and the commission sheet
+update professionals set visit_target = 80 where id = :'rui';
+do $$ begin update professionals set visit_target = 0 where name = 'Rui'; raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into commission_payouts (salon_id, professional_id, month, visits, amount_cents) values (:'salon', :'rui', date_trunc('month', now())::date, 12, 9600);
+select pg_temp.check(count(*) = 1, 'the owner marks a month of commission as paid') from commission_payouts where professional_id = :'rui';
+do $$ begin insert into commission_payouts (salon_id, professional_id, month, amount_cents) values ((select id from salons limit 1), (select id from professionals where name='Rui'), (date_trunc('month', now()) + interval '3 days')::date, 1); raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+select pg_temp.check(count(*) = 0, 'the team cannot see what was paid') from commission_payouts;
+reset role; reset request.jwt.claim.sub;
 \echo All database checks passed

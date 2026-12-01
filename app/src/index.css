@@ -221,6 +221,8 @@ button:disabled { opacity: .5; cursor: default; }
 .setup li.done > span:not(.check-mark) { color: var(--muted); text-decoration: line-through; }
 .progress { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--accent); }
+.progress.goal { display: flex; height: 10px; margin-top: 10px; }
+.progress.goal > span.booked { opacity: .35; }
 .small { font-size: .85rem; }
 .legal h2 { margin-top: 20px; }
 .legal p { line-height: 1.5; }
@@ -776,3 +778,4 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .series-list li { padding: 6px 10px; border-radius: 10px; background: var(--soft, rgba(0,0,0,.04)); }
 .card.repeat { display: grid; gap: 8px; }
 .card.repeat h3, .card.repeat p { margin: 0; }
+.comm-table tr.paid-row td { border-top: 0; padding-top: 0; }
