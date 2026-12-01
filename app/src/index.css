@@ -770,3 +770,9 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .link-guide summary { display: grid; gap: 2px; cursor: pointer; }
 .link-guide h3 { margin: 14px 0 4px; font-size: 1rem; }
 .link-guide ol { margin: 0 0 8px; padding-left: 18px; }
+
+/* Repeat bookings (RepeatSeries): the planned visits. */
+.series-list { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+.series-list li { padding: 6px 10px; border-radius: 10px; background: var(--soft, rgba(0,0,0,.04)); }
+.card.repeat { display: grid; gap: 8px; }
+.card.repeat h3, .card.repeat p { margin: 0; }

@@ -25,6 +25,7 @@ import ShopReservations from '../components/ShopReservations'
 import TermsGate from '../TermsGate'
 import RemindersCard from '../RemindersCard'
 import NextVisit from '../NextVisit'
+import { RepeatFromAgenda } from '../components/RepeatSeries'
 import BookingEditor from '../BookingEditor'
 import InstallCard from '../InstallCard'
 import { PushNudge } from '../components/PushToggle'
@@ -64,6 +65,7 @@ export default function AgendaPage() {
   const [offs, setOffs] = useState<{ id: string; professional_id: string | null; starts_at: string; ends_at: string; reason: string | null }[]>([])
   const [pending, setPending] = useState<LegalDoc[] | null>(null)
   const [nextFor, setNextFor] = useState<string | null>(null) // booking id with the next-visit panel open
+  const [repeatFor, setRepeatFor] = useState<string | null>(null) // booking id with the repeat panel open (migration 0046)
   // Bookings whose client was asked for a Google review (this device): the button shows it was sent.
   const [asked, setAsked] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('cc-avaliacao') ?? '[]')) } catch { return new Set() } })
   function markAsked(id: string) {
@@ -317,6 +319,7 @@ export default function AgendaPage() {
             <div style={{ minWidth: 0 }}>
               <div className="who"><b>{b.client_name}</b><span className={`tag ${b.status}`}>{STATUS_LABEL[b.status]}</span></div>
               <div className="muted small" style={{ marginTop: 2 }}>{b.package_summary ?? svc?.name} · {pros[b.professional_id]?.name}{svc && <> · {euros(bookingPrice(b, services))}</>}{b.client_pack_id && ' · pago com pack'}</div>
+              {b.series_id && <div className="small muted"><Icon name="calendar" size={14} /> Marcação repetida</div>}
               {cardById(b.style) && <div className="small style-booked"><Link to={`/estilos?e=${b.style}`}><Icon name="scissors" size={14} />Escolheu o estilo <b>{cardById(b.style)!.name}</b></Link></div>}
               {b.location === 'domicilio' && (
                 <div className="proposal home-visit">
@@ -382,6 +385,7 @@ export default function AgendaPage() {
                 {hasPhone && <a className="wa" href={waLink(b.client_phone, msg)} target="_blank" rel="noreferrer"><WhatsAppIcon size={16} />WhatsApp</a>}
                 {!locked && <>
                 {b.status === 'concluida' && nextFor !== b.id && <button onClick={() => setNextFor(b.id)}>Próxima visita</button>}
+                {b.status !== 'cancelada' && b.status !== 'faltou' && b.location !== 'domicilio' && !b.package_id && repeatFor !== b.id && <button onClick={() => setRepeatFor(b.id)}>Repetir</button>}
                 {b.status === 'concluida' && hasPhone && salon.google_review_url && <a className={asked.has(b.id) ? 'wa sent' : 'wa'} href={waLink(b.client_phone, reviewMessage(b.client_name, salon.name, salon.google_review_url))} target="_blank" rel="noreferrer"
                   onClick={() => markAsked(b.id)}><WhatsAppIcon size={16} />{asked.has(b.id) ? 'Avaliação pedida ✓' : 'Pedir avaliação Google'}</a>}
                 {(b.status === 'cancelada' || b.status === 'faltou') && freeing !== b.id && usableWindow(new Date(b.starts_at), new Date(b.ends_at), new Date()) && <button className="btn-inline" onClick={() => setFreeing(b.id)}>Oferecer a vaga</button>}
@@ -402,6 +406,10 @@ export default function AgendaPage() {
             {proposing === b.id && (
               <ProposeTime salon={salon} booking={b} serviceName={svc?.name ?? ''} onClose={() => setProposing(null)}
                 onDone={nb => setBookings(bs => bs.map(x => x.id === nb.id ? nb : x))} />
+            )}
+            {repeatFor === b.id && svc && pros[b.professional_id] && (
+              <RepeatFromAgenda salon={salon} booking={b} service={svc} pro={pros[b.professional_id]}
+                onClose={() => setRepeatFor(null)} onDone={() => reload()} />
             )}
             {nextFor === b.id && svc && pros[b.professional_id] && (
               <NextVisit salon={salon} booking={b} service={svc} pro={pros[b.professional_id]}

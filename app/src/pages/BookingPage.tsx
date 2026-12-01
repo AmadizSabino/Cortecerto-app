@@ -34,6 +34,7 @@ import type { VoucherSettings } from '../lib/vouchers'
 import ShopView from '../components/ShopView'
 import type { Product } from '../lib/shop'
 import { publicOrigin } from '../lib/publicOrigin'
+import RepeatSeries from '../components/RepeatSeries'
 
 const ERRORS: Record<string, string> = {
   horario_ocupado: 'Esse horário acabou de ser ocupado. Escolha outro, por favor.',
@@ -559,6 +560,8 @@ export default function BookingPage() {
     const msg = `Olá! Acabei de marcar ${service!.name} com ${proName(slot!.proId)} para ${longDate(slot!.start)} às ${formatTime(slot!.start, tz)}. Nome: ${name}.`
     const manage = manageLink(publicOrigin(), done)
     const isDemo = done === DEMO
+    // Repeat visits (migration 0046): plain salon bookings only, when the salon allows it.
+    const canRepeat = (salon.repeat_max ?? 0) > 0 && !combo && !atHome && !service!.id.startsWith('pacote-')
     const owesDeposit = salon.deposit_cents > 0 && Boolean(salon.mbway_number) && doneDeposit !== 'nenhum'
     return (
       <div className="themed" style={themeStyle(theme)}>
@@ -593,6 +596,12 @@ export default function BookingPage() {
           <div className="stack" style={{ marginTop: 16 }}>
             <button className="btn ghost" onClick={addToCalendar}><Icon name="calendar" size={18} />Adicionar ao calendário</button>
           </div>
+          {canRepeat && (
+            <RepeatSeries salon={salon} bookingId={done} first={slot!.start} mode="cliente" demo={isDemo}
+              service={service!} pro={{ id: slot!.proId, name: proName(slot!.proId) }} hours={hoursFor(hours, slot!.proId)}
+              durationMin={Math.max(eff?.duration_min ?? service!.duration_min, myMinutes?.service === service!.id ? myMinutes.minutes : 0)}
+              afterMin={service!.gap_min ?? 0} />
+          )}
           {salon.whatsapp && (
             <div className="card">
               <h3>Quer dizer alguma coisa ao salão?</h3>

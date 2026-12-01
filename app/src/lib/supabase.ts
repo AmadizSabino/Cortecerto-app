@@ -12,6 +12,7 @@ export interface Salon {
   whatsapp: string | null; mbway_number: string | null
   deposit_cents: number; theme: string; timezone: string
   client_change_hours?: number | null // migration 0007
+  repeat_max?: number // migration 0046: visits a client may add at once by repeating a booking; 0 = off
   is_demo?: boolean // migration 0028: a demo salon; its booking page never saves bookings
   address?: string | null; news?: string | null; google_review_url?: string | null // migration 0016
   logo_path?: string | null; cover_path?: string | null; about?: string | null // migration 0019
@@ -41,6 +42,7 @@ export interface Booking {
   en_route_at?: string | null; started_at?: string | null; finished_at?: string | null
   package_id?: string | null; package_summary?: string | null; package_request_id?: string | null; waiting_min?: number; client_pack_id?: string | null
   style?: string | null // migration 0030: the style card the client picked
+  series_id?: string | null // migration 0046: repeat bookings share the first booking's id
 }
 
 export const euros = (cents: number) =>

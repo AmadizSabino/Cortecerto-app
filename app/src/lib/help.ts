@@ -75,6 +75,17 @@ export const HELP: HelpTopic[] = [
     ],
   },
   {
+    id: 'repetir', group: 'A agenda', title: 'Marcar visitas repetidas (de tantas em tantas semanas)', screen: '/painel', need: 'agenda', words: 'repetir série todos os meses semanas recorrente fixo habitual próximas visitas',
+    steps: [
+      'Na agenda, numa marcação, toque em "Repetir".',
+      'Escolha de quanto em quanto tempo (por exemplo 4 semanas) e quantas visitas a mais.',
+      'A app mostra as datas: à mesma hora quando está livre, senão a hora livre mais próxima.',
+      'Toque em "Marcar as visitas" e, se quiser, envie as datas ao cliente por WhatsApp.',
+      'Os clientes também podem repetir no fim da marcação online. Em Definições escolhe até quantas visitas, ou desliga.',
+    ],
+    tip: 'Só a primeira visita pede sinal. O cliente pode cancelar uma visita ou todas as seguintes no link da marcação.',
+  },
+  {
     id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android',
     steps: [
       'Abra o painel no telemóvel e toque em Mais.',

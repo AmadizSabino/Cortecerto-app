@@ -893,4 +893,35 @@ reset role;
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$ begin perform claim_trial_email((select id from salons limit 1), 'dia1'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%permission denied%' and sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
 reset role; reset request.jwt.claim.sub;
+-- 0046: repeat bookings
+select create_booking(:'salon', :'corte', :'rui', date_trunc('hour', now()) + interval '40 days 10 hours', 'Série', '937700000', true) as s1 \gset
+select create_booking(:'salon', :'corte', :'rui', date_trunc('hour', now()) + interval '68 days 10 hours', 'Outro', '937800000', false) as blocker \gset
+set role anon;
+select pg_temp.check(count(*) = 3 and count(booking_id) = 2 and bool_or(error = 'horario_ocupado'), 'a client repeats a booking; a taken date is reported and skipped')
+  from create_booking_series(:'s1', array[date_trunc('hour', now()) + interval '54 days 10 hours', date_trunc('hour', now()) + interval '68 days 10 hours', date_trunc('hour', now()) + interval '82 days 10 hours']);
+select pg_temp.check(count(*) = 3, 'the manage page sees the whole series') from series_for_client(:'s1');
+select pg_temp.check(bool_and(error = 'intervalo_curto'), 'repeats must be at least a week apart from the first visit')
+  from create_booking_series(:'s1', array[date_trunc('hour', now()) + interval '41 days 10 hours']);
+reset role;
+select pg_temp.check(count(*) = 3 and count(*) filter (where deposit = 'nenhum' and id <> :'s1') = 2, 'all visits share the series; only the first can owe a deposit')
+  from bookings where series_id = :'s1';
+update salons set repeat_max = 2 where id = :'salon';
+select set_config('t.s1', :'s1', false) \g /dev/null
+set role anon;
+do $$ begin perform create_booking_series(current_setting('t.s1')::uuid, array[now() + interval '120 days']); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%repeticoes_a_mais%' then raise; end if; end $$;
+reset role;
+update salons set repeat_max = 0 where id = :'salon';
+set role anon;
+do $$ begin perform create_booking_series(current_setting('t.s1')::uuid, array[now() + interval '120 days']); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%repetir_desligado%' then raise; end if; end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(count(booking_id) = 1, 'the salon can still repeat when clients cannot')
+  from create_booking_series(:'s1', array[date_trunc('hour', now()) + interval '96 days 10 hours']);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.check(status = 'confirmada', 'a repeat booked by the salon is confirmed') from bookings where series_id = :'s1' and starts_at = date_trunc('hour', now()) + interval '96 days 10 hours';
+update salons set repeat_max = 6 where id = :'salon';
+set role anon;
+select pg_temp.check(cancel_series_by_client(:'s1') = 4, 'the client cancels the whole series from the first visit');
+reset role;
+select pg_temp.check(count(*) = 0, 'nothing of the series is left booked') from bookings where series_id = :'s1' and status in ('pendente', 'confirmada');
 \echo All database checks passed
