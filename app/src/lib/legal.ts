@@ -20,9 +20,10 @@ export interface LegalDoc {
   sections: LegalSection[]
 }
 
-// Registered office address still to add (DL 7/2004, art. 10): Francisco is choosing a domiciliação address.
 /** CorteCerto's company, as it appears on payment requests and in the legal texts. */
 export const COMPANY_DETAILS = { name: 'Amadiz Sabino Consulting, Lda.', nipc: '510900801', city: 'Setúbal', email: 'admin@cortecerto.pt' }
+/** Registered office (DL 7/2004, art. 10). Shown ONLY as the small line at the foot of the legal pages, nowhere else. */
+export const COMPANY_ADDRESS = 'Rua Sociedade Musical, n.º 57, 2925-292 Azeitão, Setúbal, Portugal'
 const COMPANY = `${COMPANY_DETAILS.name}, NIPC ${COMPANY_DETAILS.nipc}, com sede em ${COMPANY_DETAILS.city}, email ${COMPANY_DETAILS.email}`
 
 export const TERMS: LegalDoc = {
