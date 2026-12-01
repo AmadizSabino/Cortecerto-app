@@ -792,3 +792,10 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .style-editor .photos button { position: absolute; top: 4px; right: 4px; min-height: 0; padding: 2px 6px; font-size: .75rem; }
 .style-editor ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
 .style-editor ol li input { width: 100%; }
+
+/* Vales, round 2 (migration 0049). */
+.mbway-pay { display: grid; gap: 10px; margin: 8px 0; padding: 14px; border-radius: 14px; border: 2px solid var(--accent); background: var(--card); }
+.mbway-pay h3 { margin: 0; }
+.mbway-pay ol { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+.mbway-pay .big-num { font-size: 1.25rem; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.voucher-title { font-size: 1.4rem; font-weight: 700; color: var(--accent); margin: 4px 0 0; }
