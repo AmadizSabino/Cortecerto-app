@@ -818,3 +818,9 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .install-hero { text-align: center; }
 .install-hero .btn { font-size: 1.1rem; min-height: 56px; }
 .install-done { border-color: #34c759; }
+/* AI photos left (components/AiTryOn.tsx, lib/ai.ts leftText) */
+.ai-left { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; font-size: .9rem; font-weight: 600; color: var(--accent); }
+.ai-left.none { color: var(--muted); }
+.ai-quota { display: grid; gap: 6px; }
+.ai-quota .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 10%, var(--card)); overflow: hidden; }
+.ai-quota .bar span { display: block; height: 100%; background: var(--accent); }

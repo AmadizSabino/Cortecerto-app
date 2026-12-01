@@ -11,7 +11,13 @@ export type AiFeature =
   | 'try-on' | 'before-after' | 'cut-suggestions' | 'reference-notes'
   | 'owner-assistant' | 'whatsapp-assistant' | 'review-reply' | 'weekly-report' | 'price-suggestions' | 'promo-caption' | 'social-plan' | 'style-draft'
 
-export interface AiResult { status: 'feito' | 'indisponivel' | 'limite' | 'erro'; text?: string; image?: string; message?: string }
+/**
+ * What is left of a limited feature (worker/ai.ts): `today` for this client (try-on: 4 per person
+ * in 24 hours), `month` for the salon (try-on 50, before-after 200 per calendar month).
+ */
+export interface AiLeft { today?: number; dailyMax?: number; month?: number; monthlyMax?: number }
+
+export interface AiResult { status: 'feito' | 'indisponivel' | 'limite' | 'erro' | 'quota'; text?: string; image?: string; message?: string; left?: AiLeft | null }
 
 export const AI_FEATURES: { id: AiFeature; title: string; where: string; what: string; kind: 'text' | 'image' }[] = [
   { id: 'try-on', title: 'Antes e depois para o cliente', where: 'Página de marcação', what: 'O cliente tira uma selfie e vê o corte, a cor ou as unhas antes de marcar.', kind: 'image' },
@@ -29,7 +35,7 @@ export const AI_FEATURES: { id: AiFeature; title: string; where: string; what: s
 ]
 
 /** Calls one AI feature. Salon features send the person's session; client features send the salon id. */
-export async function runAi(feature: AiFeature, input: Record<string, unknown>, salonId?: string): Promise<AiResult> {
+export async function runAi(feature: AiFeature, input: Record<string, unknown>, salonId?: string, quota = false): Promise<AiResult> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   try {
@@ -37,7 +43,7 @@ export async function runAi(feature: AiFeature, input: Record<string, unknown>, 
       method: 'POST',
       // X-Salon: the salon chosen in the panel, for owners with several (migration 0040).
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(token && chosenSalonId() ? { 'X-Salon': chosenSalonId()! } : {}) },
-      body: JSON.stringify({ salon: salonId, input, ...(token ? {} : { device: deviceId() }) }),
+      body: JSON.stringify({ salon: salonId, input, ...(token ? {} : { device: deviceId() }), ...(quota ? { quota: true } : {}) }),
     })
     const body = await res.json().catch(() => null) as AiResult | null
     // An older Worker without /api/ai answers 404 without JSON: the feature is simply not there yet.
@@ -46,6 +52,32 @@ export async function runAi(feature: AiFeature, input: Record<string, unknown>, 
   } catch {
     return { status: 'erro', message: 'Sem ligação. Tente de novo.' }
   }
+}
+
+/** Only how many uses are left, without generating anything (null when the feature has no limit or the AI is off). */
+export async function aiLeft(feature: AiFeature, salonId?: string): Promise<AiLeft | null> {
+  const r = await runAi(feature, {}, salonId, true)
+  return r.status === 'quota' ? r.left ?? null : null
+}
+
+/** How many more a person can make now: the smaller of today's and the salon's month. */
+export function canMake(l: AiLeft): number {
+  return Math.min(l.today ?? Infinity, l.month ?? Infinity)
+}
+
+const fotos = (n: number) => `${n} foto${n === 1 ? '' : 's'}`
+
+/** The line under the button, in plain words. `who`: the client on the booking page, or the salon. */
+export function leftText(l: AiLeft, who: 'client' | 'salon'): string {
+  if (who === 'client') {
+    if (l.month === 0) return 'As experiências com IA deste salão acabaram este mês. No salão mostram-lhe como fica.'
+    if (l.today === 0) return `Já usou as ${fotos(l.dailyMax ?? 4)} de hoje. Amanhã pode experimentar de novo.`
+    const n = canMake(l)
+    return Number.isFinite(n) ? `Pode gerar mais ${fotos(n)} hoje${l.dailyMax ? ` (até ${l.dailyMax} por dia)` : ''}.` : ''
+  }
+  if (l.month === undefined) return ''
+  if (l.month === 0) return `Já usou as ${fotos(l.monthlyMax ?? 0)} deste mês. No dia 1 o contador recomeça.`
+  return `Restam ${fotos(l.month)} este mês, de ${l.monthlyMax}. No dia 1 o contador recomeça.`
 }
 
 /**

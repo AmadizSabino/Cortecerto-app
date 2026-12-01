@@ -7,6 +7,8 @@
  *   { status: 'feito', text?, image? }   done
  *   { status: 'indisponivel', message }  not switched on yet (no key), or still being built
  *   { status: 'limite', message }        the salon used this month's allowance, or the client today's
+ *   { status: 'quota', left }            with { quota: true } in the body: only what is left, nothing generated
+ * Limited features also send `left` ({ today?, dailyMax?, month?, monthlyMax? }) with 'feito' and 'limite'.
  *   { status: 'erro', message }          the provider failed
  *
  * Switching on:
@@ -149,7 +151,7 @@ export async function handleAi(request: Request, env: AiEnv, name: string): Prom
   const feature = FEATURES[name]
   if (!feature) return json({ status: 'erro', message: 'Funcionalidade desconhecida.' }, 404)
 
-  let body: { salon?: unknown; input?: unknown; device?: unknown } = {}
+  let body: { salon?: unknown; input?: unknown; device?: unknown; quota?: unknown } = {}
   try { body = await request.json() } catch { /* empty body */ }
   const input = (body.input && typeof body.input === 'object' ? body.input : {}) as Input
 
@@ -167,6 +169,12 @@ export async function handleAi(request: Request, env: AiEnv, name: string): Prom
     if (!UUID.test(salonId)) return json({ status: 'erro', message: 'Salão inválido.' }, 400)
   }
 
+  // How many are left, so the pages can say it before each use ("Pode gerar mais 3 hoje"). Nothing is generated or logged.
+  if (body.quota === true) {
+    const client = feature.who === 'client' ? await clientKeys(env, request, body.device) : {}
+    return json({ status: 'quota', left: await leftFor(env, name, feature, salonId, client) ?? null })
+  }
+
   if (feature.who === 'salon' && role !== 'dono' && typeof input.context === 'string') input.context = noMoney(input.context)
   const prompt = feature.prompt(input)
   if (typeof prompt !== 'string') return json({ status: 'erro', message: prompt.error }, 400)
@@ -177,13 +185,16 @@ export async function handleAi(request: Request, env: AiEnv, name: string): Prom
     return json({ status: 'indisponivel', message: feature.building ? 'Esta funcionalidade está em desenvolvimento.' : 'A IA ainda não está ligada. Em breve.' })
   }
   const client = feature.who === 'client' ? await clientKeys(env, request, body.device) : {}
-  if (feature.daily && await overDaily(env, name, feature.daily, client)) {
+  const left = await leftFor(env, name, feature, salonId, client)
+  if (left?.today === 0) {
     await log(env, salonId, name, 'limite', userId, undefined, client)
-    return json({ status: 'limite', message: `Já usou as ${feature.daily} vezes de hoje. Pode experimentar de novo amanhã, ou peça no salão.` })
+    return json({ status: 'limite', left, message: `Já usou as ${feature.daily} vezes de hoje. Pode experimentar de novo amanhã, ou peça no salão.` })
   }
-  if (feature.monthly && await usedThisMonth(env, salonId, name) >= feature.monthly) {
+  if (left?.month === 0) {
     await log(env, salonId, name, 'limite', userId, undefined, client)
-    return json({ status: 'limite', message: 'Atingiu o limite deste mês para esta funcionalidade.' })
+    return json({ status: 'limite', left, message: feature.who === 'client'
+      ? 'Este salão já usou todas as experiências com IA deste mês. No salão mostram-lhe como fica.'
+      : `Já usou as ${feature.monthly} deste mês. No dia 1 o contador recomeça.` })
   }
 
   try {
@@ -191,7 +202,7 @@ export async function handleAi(request: Request, env: AiEnv, name: string): Prom
       ? await ownerAssistant(env, { salonId, system: feature.system!, question: str(input.question, 500), context: str(input.context, 20000), model: env.AI_MODEL || DEFAULT_MODEL, money: role === 'dono' })
       : feature.kind === 'text' ? await askClaude(env, feature, prompt, str(input.image, 3_000_000)) : await editImage(env, name, input, prompt)
     await log(env, salonId, name, 'feito', userId, r.usage, client)
-    return json({ status: 'feito', ...(feature.kind === 'text' ? { text: r.out } : { image: r.out }) })
+    return json({ status: 'feito', left: minusOne(left), ...(feature.kind === 'text' ? { text: r.out } : { image: r.out }) })
   } catch (e) {
     await log(env, salonId, name, 'erro', userId, undefined, client)
     console.error('ai', name, e instanceof Error ? e.message : e)
@@ -256,6 +267,40 @@ export async function clientKeys(env: AiEnv, request: Request, device: unknown):
   const d = typeof device === 'string' && /^[\w-]{8,64}$/.test(device) ? device : ''
   const ip = request.headers.get('CF-Connecting-IP') ?? ''
   return { ...(d ? { client_device: await hash(`d:${d}`) } : {}), ...(ip ? { client_ip: await hash(`i:${ip}`) } : {}) }
+}
+
+/**
+ * What is left of a limited feature: `today` for this client (24 hours, the phone or the shared
+ * connection, whichever is closer to its limit), `month` for the salon (calendar month).
+ */
+export interface Left { today?: number; dailyMax?: number; month?: number; monthlyMax?: number }
+
+async function leftFor(env: AiEnv, name: string, feature: Feature, salonId: string, c: ClientKeys): Promise<Left | undefined> {
+  if (!feature.daily && !feature.monthly) return undefined
+  const out: Left = {}
+  if (feature.monthly) {
+    out.monthlyMax = feature.monthly
+    out.month = Math.max(0, feature.monthly - await usedThisMonth(env, salonId, name))
+  }
+  if (feature.daily && (c.client_device || c.client_ip)) {
+    const u = await usedToday(env, name, c)
+    out.dailyMax = feature.daily
+    out.today = Math.max(0, Math.min(feature.daily - u.device, feature.daily * 3 - u.ip))
+  }
+  return out
+}
+
+export const minusOne = (l?: Left): Left | undefined => l && {
+  ...l,
+  ...(l.today !== undefined ? { today: Math.max(0, l.today - 1) } : {}),
+  ...(l.month !== undefined ? { month: Math.max(0, l.month - 1) } : {}),
+}
+
+async function usedToday(env: AiEnv, feature: string, c: ClientKeys): Promise<{ device: number; ip: number }> {
+  const since = new Date(Date.now() - 86_400_000).toISOString()
+  const used = (col: string, v: string) => count(env, `ai_requests?select=id&feature=eq.${feature}&status=eq.feito&${col}=eq.${v}&created_at=gte.${since}`)
+  const [device, ip] = await Promise.all([c.client_device ? used('client_device', c.client_device) : 0, c.client_ip ? used('client_ip', c.client_ip) : 0])
+  return { device, ip }
 }
 
 /** True when this phone, or this connection (three times as many), used the feature `daily` times in the last 24 hours. */
