@@ -49,6 +49,8 @@ export default function ManagePage() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
+  // The other visits when this booking is part of a repeat series (migration 0046).
+  const [series, setSeries] = useState<{ id: string; starts_at: string; status: string }[]>([])
 
   async function load() {
     const { data, error } = await supabase.rpc('booking_for_client', { p_booking: id })
@@ -57,6 +59,7 @@ export default function ManagePage() {
     const row = (data ?? [])[0] as ClientBooking | undefined
     setB(row ?? null)
     if (row) setDate(dateInTz(new Date(row.starts_at), row.salon_timezone))
+    supabase.rpc('series_for_client', { p_booking: id }).then(({ data, error }) => setSeries(error ? [] : (data ?? [])))
   }
   useEffect(() => { load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -93,6 +96,7 @@ export default function ManagePage() {
   const dayText = (d: Date) => d.toLocaleDateString('pt-PT', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' })
   const state = changeState(b)
   const days = Array.from({ length: 14 }, (_, i) => addDays(dateInTz(new Date(), tz), i))
+  const later = series.filter(x => x.id !== b.id && new Date(x.starts_at) > start && (x.status === 'pendente' || x.status === 'confirmada'))
   const statusText: Record<string, string> = {
     pendente: 'A aguardar confirmação do salão', confirmada: 'Confirmada', concluida: 'Concluída', faltou: 'Não compareceu', cancelada: 'Cancelada',
   }
@@ -115,6 +119,17 @@ export default function ManagePage() {
     if (error) { setError(errorText(error.message)); return }
     notifyChange(bookingId)
     setMode('ver'); setNotice('A sua marcação foi cancelada. O salão já pode ver a vaga livre.')
+    load()
+  }
+
+  /** Cancels this visit and the later ones of the series that may still be changed. */
+  async function cancelSeries() {
+    setSaving(true); setError('')
+    const { data, error } = await supabase.rpc('cancel_series_by_client', { p_booking: bookingId })
+    setSaving(false)
+    if (error) { setError(errorText(error.message)); return }
+    notifyChange(bookingId)
+    setMode('ver'); setNotice(data === 1 ? 'A sua marcação foi cancelada.' : `${data} visitas canceladas. O salão já pode ver as vagas livres.`)
     load()
   }
 
@@ -175,6 +190,22 @@ export default function ManagePage() {
         </label>
       )}
 
+      {mode === 'ver' && series.length > 1 && (
+        <div className="card">
+          <h3>As suas visitas seguidas</h3>
+          <ul className="series-list">
+            {series.map(x => (
+              <li key={x.id} className={x.status === 'cancelada' ? 'muted' : ''}>
+                {x.id === b.id ? <b>{dayText(new Date(x.starts_at))}, {formatTime(new Date(x.starts_at), tz)} (esta)</b>
+                  : <Link to={`/m/${x.id}`}>{dayText(new Date(x.starts_at))}, {formatTime(new Date(x.starts_at), tz)}</Link>}
+                {x.status !== 'pendente' && x.status !== 'confirmada' && <small> · {statusText[x.status]}</small>}
+              </li>
+            ))}
+          </ul>
+          <p className="muted small" style={{ margin: 0 }}>Toque numa visita para a mudar ou cancelar.</p>
+        </div>
+      )}
+
       {mode === 'ver' && <>
         {state === 'pode' && <>
           <p className="muted">Pode cancelar ou mudar {limitText(b.client_change_hours!)}.</p>
@@ -197,7 +228,8 @@ export default function ManagePage() {
           <p>Quer mesmo cancelar a marcação de {dayText(start)} às {formatTime(start, tz)}?</p>
           {b.deposit === 'pago' && <p className="muted">Já pagou o sinal. Fale com o salão sobre a devolução.</p>}
           {error && <p className="error">{error}</p>}
-          <button className="btn" onClick={cancel} disabled={saving}>{saving ? 'A cancelar…' : 'Sim, cancelar'}</button>
+          <button className="btn" onClick={cancel} disabled={saving}>{saving ? 'A cancelar…' : later.length ? 'Cancelar só esta' : 'Sim, cancelar'}</button>
+          {later.length > 0 && <button className="btn ghost" style={{ marginTop: 8 }} onClick={cancelSeries} disabled={saving}>Cancelar esta e as {later.length} seguintes</button>}
           <button className="link back" onClick={() => setMode('ver')}>Não, manter</button>
         </div>
       )}

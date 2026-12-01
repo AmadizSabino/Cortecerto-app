@@ -22,6 +22,7 @@ import PricesPage from './pages/PricesPage'
 import RoomsPage from './pages/RoomsPage'
 import VouchersPage from './pages/VouchersPage'
 import StatsPage from './pages/StatsPage'
+import MyNumbersPage from './pages/MyNumbersPage'
 import LandingPage from './pages/LandingPage'
 import { INDUSTRY_IDS } from './lib/industries'
 import TeamPage from './pages/TeamPage'
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="/salas" element={<RoomsPage />} />
         <Route path="/vales" element={<VouchersPage />} />
         <Route path="/estatisticas" element={<StatsPage />} />
+        <Route path="/numeros" element={<MyNumbersPage />} />
         <Route path="/equipa" element={<TeamPage />} />
         <Route path="/acessos" element={<TeamPage />} />
         <Route path="/convidar" element={<InvitePage />} />

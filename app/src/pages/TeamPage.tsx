@@ -13,7 +13,7 @@ import Icon from '../components/Icon'
 import { mediaUrl, removeMedia, uploadMedia } from '../lib/brand'
 
 /** photo_path, bio, photo_consent_at: migration 0043 (absent before it). */
-interface Pro { id?: string; name: string; active: boolean; photo_path?: string | null; bio?: string | null; photo_consent_at?: string | null }
+interface Pro { id?: string; name: string; active: boolean; photo_path?: string | null; bio?: string | null; photo_consent_at?: string | null; visit_target?: number | null }
 interface Member { user_id: string; email: string; professional_id: string | null; created_at: string; access?: Level }
 interface Invite { id: string; email: string; professional_id: string | null; created_at: string; access?: Level }
 
@@ -39,13 +39,18 @@ function ProRow({ salonId, pro, pay, payReady, onSaved }: {
   const [value, setValue] = useState(pay?.commission_type === 'percentagem' ? String(pay.commission_percent ?? '').replace('.', ',')
     : pay?.commission_type === 'montante' ? ((pay.commission_cents ?? 0) / 100).toFixed(2).replace('.', ',') : '')
   const [state, setState] = useState<{ ok: boolean; text: string }>()
+  // Monthly goal in visits (migration 0047), shown in their "Os meus números".
+  const targets = 'visit_target' in pro
+  const [target, setTarget] = useState(pro.visit_target ? String(pro.visit_target) : '')
 
   async function save() {
     setState(undefined)
     if (!name.trim()) { setState({ ok: false, text: 'Indique o nome.' }); return }
     const parsed = parsePay(type, value)
     if (typeof parsed === 'string') { setState({ ok: false, text: parsed }); return }
-    const row = { salon_id: salonId, name: name.trim(), active, ...(photos && pro.id ? { bio: bio.trim() || null } : {}) }
+    const goal = target.trim() ? Number(target.replace(/\D/g, '')) : null
+    if (goal !== null && (!goal || goal > 2000)) { setState({ ok: false, text: 'O objetivo vai de 1 a 2000 visitas por mês.' }); return }
+    const row = { salon_id: salonId, name: name.trim(), active, ...(photos && pro.id ? { bio: bio.trim() || null } : {}), ...(targets ? { visit_target: goal } : {}) }
     const res = pro.id
       ? await supabase.from('professionals').update(row).eq('id', pro.id).select('id').single()
       : await supabase.from('professionals').insert(row).select('id').single()
@@ -113,6 +118,11 @@ function ProRow({ salonId, pro, pay, payReady, onSaved }: {
             </label>
           )}
         </div>
+      )}
+      {targets && (
+        <label>Objetivo por mês <span className="muted">(visitas, opcional: a pessoa vê-o em Os meus números)</span>
+          <input inputMode="numeric" value={target} placeholder="Ex.: 120" onChange={e => setTarget(e.target.value)} style={{ maxWidth: 140 }} />
+        </label>
       )}
       <div className="row">
         <small className="muted">{payReady ? payLabel(pay, euros) : ''}</small>

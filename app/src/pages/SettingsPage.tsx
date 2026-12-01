@@ -22,7 +22,7 @@ export default function SettingsPage() {
   const [session, setSession] = useState<Session | null>()
   const [salon, setSalon] = useState<Salon | null>()
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [info, setInfo] = useState({ name: '', whatsapp: '', mbway: '', deposit: '0', theme: '', change: '2', address: '', news: '', review: '', place: '' })
+  const [info, setInfo] = useState({ name: '', whatsapp: '', mbway: '', deposit: '0', theme: '', change: '2', repeat: '6', address: '', news: '', review: '', place: '' })
   const [allThemes, setAllThemes] = useState(false)
   const [services, setServices] = useState<SvcRow[]>([])
   // Mais › Serviços e preços opens /definicoes#servicos: jump to the catalogue once it has loaded.
@@ -49,7 +49,7 @@ export default function SettingsPage() {
     setSalon(s)
     if (!s || mine.role !== 'dono') return
     setProfile(s.areas ? { type: s.type as SalonType, areas: s.areas, booking_mode: s.booking_mode ?? 'ambos', work_place: s.work_place ?? 'salao' } : null)
-    setInfo({ name: s.name, whatsapp: s.whatsapp ?? '', mbway: s.mbway_number ?? '', deposit: centsToText(s.deposit_cents), theme: s.theme, change: s.client_change_hours == null ? '' : String(s.client_change_hours), address: s.address ?? '', news: s.news ?? '', review: s.google_review_url ?? '', place: s.place_word ?? '' })
+    setInfo({ name: s.name, whatsapp: s.whatsapp ?? '', mbway: s.mbway_number ?? '', deposit: centsToText(s.deposit_cents), theme: s.theme, change: s.client_change_hours == null ? '' : String(s.client_change_hours), repeat: String(s.repeat_max ?? 6), address: s.address ?? '', news: s.news ?? '', review: s.google_review_url ?? '', place: s.place_word ?? '' })
     const [sv, hr] = await Promise.all([
       supabase.from('services').select('*').eq('salon_id', s.id).order('name'),
       supabase.from('opening_hours').select('weekday,opens,closes').eq('salon_id', s.id),
@@ -102,6 +102,8 @@ export default function SettingsPage() {
         mbway_number: info.mbway.replace(/\D/g, '') || null, deposit_cents: parseEuros(info.deposit), theme: info.theme,
         // Only once migration 0007 has added the column, so saving still works before it.
         ...('client_change_hours' in s ? { client_change_hours: info.change === '' ? null : Number(info.change) } : {}),
+        // Repeat bookings (migration 0046).
+        ...('repeat_max' in s ? { repeat_max: Number(info.repeat) } : {}),
         // Profile shown on the booking page (migration 0016); skipped if the columns aren't there yet.
         ...('address' in s ? { address: info.address.trim() || null, news: info.news.trim() || null, google_review_url: info.review.trim() || null } : {}),
         // Business profile (migration 0022).
@@ -149,6 +151,15 @@ export default function SettingsPage() {
         <label>Clientes podem cancelar ou mudar online
           <select value={info.change} onChange={e => setInfo({ ...info, change: e.target.value })}>
             {CHANGE_OPTIONS.map(o => <option key={String(o.value)} value={o.value == null ? '' : String(o.value)}>{o.label}</option>)}
+          </select>
+        </label>
+      )}
+
+      {'repeat_max' in salon! && (
+        <label>Clientes podem repetir a marcação
+          <select value={info.repeat} onChange={e => setInfo({ ...info, repeat: e.target.value })}>
+            <option value="0">Não (só o salão marca visitas repetidas)</option>
+            {[2, 3, 4, 6, 8, 12].map(n => <option key={n} value={n}>Sim, até {n} visitas a mais de cada vez</option>)}
           </select>
         </label>
       )}

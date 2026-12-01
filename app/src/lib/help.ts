@@ -27,7 +27,7 @@ export const SCREEN_LABEL: Record<string, string> = {
   '/painel': 'Hoje', '/semana': 'Semana', '/clientes': 'Clientes', '/importar': 'Clientes › Importar', '/mais': 'Mais', '/lembretes': 'Lembretes', '/fila': 'Fila de espera',
   '/poster': 'Poster com QR', '/convidar': 'Convidar clientes', '/clube': 'Clube', '/pacotes': 'Pacotes', '/promocoes': 'Social Media Manager',
   '/ia': 'Assistente IA', '/estilos': 'Estilos', '/loja': 'Loja', '/indicar': 'Convidar um colega', '/definicoes': 'Definições', '/horarios': 'Horários e folgas', '/equipa': 'Equipa', '/precos': 'Preços por profissional', '/salas': 'Salas e equipamentos', '/vales': 'Vales-presente',
-  '/estatisticas': 'Estatísticas', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
+  '/estatisticas': 'Estatísticas', '/numeros': 'Os meus números', '/marca': 'Marca e galeria', '/domicilio': 'Ao domicílio', '/assinatura': 'Assinatura', '/palavra-passe': 'Palavra-passe',
 }
 
 export const HELP: HelpTopic[] = [
@@ -73,6 +73,17 @@ export const HELP: HelpTopic[] = [
       'Toque em "Guardar alterações".',
       'Depois de cada marcação desse serviço, esses minutos ficam livres e os clientes não conseguem marcar neles.',
     ],
+  },
+  {
+    id: 'repetir', group: 'A agenda', title: 'Marcar visitas repetidas (de tantas em tantas semanas)', screen: '/painel', need: 'agenda', words: 'repetir série todos os meses semanas recorrente fixo habitual próximas visitas',
+    steps: [
+      'Na agenda, numa marcação, toque em "Repetir".',
+      'Escolha de quanto em quanto tempo (por exemplo 4 semanas) e quantas visitas a mais.',
+      'A app mostra as datas: à mesma hora quando está livre, senão a hora livre mais próxima.',
+      'Toque em "Marcar as visitas" e, se quiser, envie as datas ao cliente por WhatsApp.',
+      'Os clientes também podem repetir no fim da marcação online. Em Definições escolhe até quantas visitas, ou desliga.',
+    ],
+    tip: 'Só a primeira visita pede sinal. O cliente pode cancelar uma visita ou todas as seguintes no link da marcação.',
   },
   {
     id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android',
@@ -465,6 +476,26 @@ export const HELP: HelpTopic[] = [
       'Opcional: escreva uma frase sobre a pessoa, marque que ela autorizou e toque em "Juntar foto". A foto e a frase aparecem quando o cliente escolhe com quem marcar.',
       'As comissões de cada mês estão em Estatísticas (só o dono vê).',
     ],
+  },
+  {
+    id: 'comissoes-pagas', group: 'Gestão do salão', title: 'Pagar as comissões do mês', screen: '/estatisticas', need: 'estatisticas', words: 'comissão pagar pago folha excel funcionário fim do mês ordenado',
+    steps: [
+      'Abra Mais › Estatísticas e escolha "Este mês" ou "Mês passado".',
+      'Em Comissões vê, por profissional, as visitas concluídas e a comissão.',
+      'Toque em "Descarregar a folha (Excel)" para ter cada visita, para conferir com a pessoa.',
+      'Depois de pagar, toque em "Marcar como pago". Fica registado o valor e o dia.',
+    ],
+    tip: 'Só o dono vê valores em euros. A equipa vê as suas visitas em Os meus números.',
+  },
+  {
+    id: 'numeros', group: 'A agenda', title: 'Ver os meus números (visitas, objetivo e clientes)', screen: '/numeros', need: 'numeros', words: 'meus números objetivo meta visitas mês comissão clientes habituais contactar',
+    steps: [
+      'Abra Mais › Os meus números.',
+      'Vê as visitas do mês, as que já estão marcadas e a comparação com o mês passado até ao mesmo dia.',
+      'Se o salão definiu um objetivo, a barra mostra quanto falta.',
+      'Em "Clientes habituais a contactar" estão os clientes que já deviam ter voltado: toque em Convidar para mandar a mensagem por WhatsApp.',
+    ],
+    tip: 'Cada pessoa vê só os seus números, sem euros. O objetivo é definido pelo gestor em Mais › Equipa. A conta tem de estar ligada ao profissional da agenda.',
   },
   {
     id: 'acessos', group: 'Gestão do salão', title: 'Dar acesso ao painel a alguém da equipa', screen: '/equipa', need: 'acessos', words: 'acesso convite equipa nível receção gestor',

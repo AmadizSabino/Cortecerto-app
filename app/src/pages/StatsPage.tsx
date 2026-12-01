@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { euros, supabase, type Booking, type Salon, type Service } from '../lib/supabase'
@@ -7,7 +7,9 @@ import { computeStats, monthlyRevenue, PERIODS, periodRange, type Period, type R
 import { themeById, themeStyle } from '../lib/themes'
 import { loadMySalon, type Role } from '../lib/mySalon'
 import { can } from '../lib/access'
-import { commissions, payLabel, type Pay } from '../lib/commission'
+import { commissionFor, commissions, payLabel, type Pay } from '../lib/commission'
+import { bookingPrice } from '../lib/pricing'
+import { download, toCsv } from '../lib/csv'
 import HelpLink from '../HelpLink'
 import { shopSales, type Order } from '../lib/shop'
 
@@ -43,6 +45,9 @@ export default function StatsPage() {
   const [period, setPeriod] = useState<Period>('mes')
   const [pay, setPay] = useState<Record<string, Pay> | null>(null)
   const [orders, setOrders] = useState<Order[] | null>(null) // the shop (migration 0032); null before it
+  // Commission marked as paid, by professional and month (migration 0047); null before it.
+  const [payError, setPayError] = useState('')
+  const [payouts, setPayouts] = useState<Record<string, { paid_at: string; amount_cents: number }> | null>(null)
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   useEffect(() => {
@@ -55,6 +60,8 @@ export default function StatsPage() {
       if (!s) return
       supabase.from('product_orders').select('*').eq('salon_id', s.id).in('status', ['pago', 'entregue']).limit(20000)
         .then(({ data, error }) => setOrders(error ? null : (data ?? []) as Order[]))
+      supabase.from('commission_payouts').select('professional_id,month,paid_at,amount_cents').eq('salon_id', s.id)
+        .then(({ data, error }) => setPayouts(error ? null : Object.fromEntries((data ?? []).map((p: { professional_id: string; month: string; paid_at: string; amount_cents: number }) => [`${p.professional_id}|${p.month}`, p]))))
       const [sv, pr, bk, py] = await Promise.all([
         supabase.from('services').select('id,name,duration_min,price_cents').eq('salon_id', s.id),
         supabase.from('professionals').select('id,name').eq('salon_id', s.id),
@@ -81,6 +88,37 @@ export default function StatsPage() {
   const shop = useMemo(() => orders
     ? shopSales(orders, zonedToUtc(range.from, '00:00', tz).toISOString(), zonedToUtc(addDays(range.to, 1), '00:00', tz).toISOString())
     : null, [orders, tz, range.from, range.to])
+
+  // The monthly sheet: mark a month's commission as paid (this month or last; owner only).
+  const sheet = payouts !== null && (period === 'mes' || period === 'mes_anterior')
+  async function markPaid(proId: string, r: { visits: number; commission: number } | null) {
+    if (!salon) return
+    setPayError('')
+    const key = `${proId}|${range.from}`
+    const { error } = r
+      ? await supabase.from('commission_payouts').upsert({ salon_id: salon.id, professional_id: proId, month: range.from, visits: r.visits, amount_cents: r.commission, paid_at: new Date().toISOString() })
+      : await supabase.from('commission_payouts').delete().eq('professional_id', proId).eq('month', range.from)
+    if (error) { setPayError('Não foi possível guardar. Tente de novo.'); return }
+    setPayouts(p => {
+      const next = { ...p }
+      if (r) next[key] = { paid_at: new Date().toISOString(), amount_cents: r.commission }
+      else delete next[key]
+      return next
+    })
+  }
+  function downloadSheet() {
+    if (!all || !pay) return
+    const from = zonedToUtc(range.from, '00:00', tz).toISOString()
+    const to = zonedToUtc(addDays(range.to, 1), '00:00', tz).toISOString()
+    const rows = all.filter(b => b.status === 'concluida' && b.starts_at >= from && b.starts_at < to && pay[b.professional_id]?.commission_type !== 'nenhuma' && pay[b.professional_id])
+      .map(b => {
+        const price = bookingPrice(b, services)
+        return [pros[b.professional_id] ?? '', dateInTz(new Date(b.starts_at), tz), b.client_name, services[b.service_id]?.name ?? '',
+          (price / 100).toFixed(2).replace('.', ','), (commissionFor(pay[b.professional_id], price) / 100).toFixed(2).replace('.', ',')]
+      })
+      .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+    download(`comissoes-${range.from.slice(0, 7)}.csv`, toCsv(['Profissional', 'Data', 'Cliente', 'Serviço', 'Preço (€)', 'Comissão (€)'], rows))
+  }
 
   if (session === undefined) return <main className="page">A carregar…</main>
   if (!session) return <Navigate to="/painel" replace />
@@ -158,12 +196,20 @@ export default function StatsPage() {
               <tbody>
                 {Object.entries(pros).map(([id, name]) => {
                   const r = comm[id] ?? { visits: 0, revenue: 0, commission: 0 }
-                  return <tr key={id}><td>{name}<br /><small className="muted">{payLabel(pay?.[id], euros)}</small></td><td>{r.visits}</td><td>{euros(r.revenue)}</td><td><b>{euros(r.commission)}</b></td></tr>
+                  const paid = sheet ? payouts![`${id}|${range.from}`] : undefined
+                  return <Fragment key={id}>
+                    <tr><td>{name}<br /><small className="muted">{payLabel(pay?.[id], euros)}</small></td><td>{r.visits}</td><td>{euros(r.revenue)}</td><td><b>{euros(r.commission)}</b></td></tr>
+                    {sheet && (paid || r.commission > 0) && <tr className="paid-row"><td colSpan={4}>{paid
+                      ? <><span className="ok small">Pago ✓ {euros(paid.amount_cents)} a {new Date(paid.paid_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}</span> <button className="link small" onClick={() => markPaid(id, null)}>Desfazer</button></>
+                      : <button className="sm" onClick={() => markPaid(id, r)}>Marcar {euros(r.commission)} como pago</button>}</td></tr>}
+                  </Fragment>
                 })}
               </tbody>
               <tfoot><tr><td>Total</td><td></td><td></td><td><b>{euros(Object.values(comm).reduce((s, r) => s + r.commission, 0))}</b></td></tr></tfoot>
             </table>
-            <p className="muted small">Visitas concluídas no período, ao preço da marcação. Defina as comissões em <Link to="/equipa">Mais &gt; Equipa</Link>.</p>
+            {payError && <p className="error small">{payError}</p>}
+            <button className="btn ghost inline sm" onClick={downloadSheet}>Descarregar a folha (Excel)</button>
+            <p className="muted small">Visitas concluídas no período, ao preço da marcação. Defina as comissões em <Link to="/equipa">Mais &gt; Equipa</Link>. A folha traz cada visita, para conferir com a pessoa. A equipa vê as suas visitas em Os meus números, sem euros.</p>
           </section>
         )}
 
