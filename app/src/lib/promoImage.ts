@@ -45,6 +45,8 @@ function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, 
 export async function promoImage(o: {
   theme: Theme; salonName: string; title: string; offer: string; when: string; link: string
   photo: string | null; logo: string | null
+  /** The words on the bottom band; "Marque online" when not given. */
+  cta?: string
 }): Promise<Blob> {
   const c = document.createElement('canvas')
   c.width = W; c.height = H
@@ -94,7 +96,7 @@ export async function promoImage(o: {
   ctx.fillRect(0, H - 150, W, 150)
   ctx.fillStyle = o.theme.accentInk
   ctx.font = `700 44px ${FONT.sans}`
-  ctx.fillText('Marque online', 72, H - 86)
+  ctx.fillText(o.cta ?? 'Marque online', 72, H - 86)
   ctx.font = `400 34px ${FONT.sans}`
   ctx.fillText(o.link.replace(/^https?:\/\//, '').replace(/\?.*$/, ''), 72, H - 40)
 

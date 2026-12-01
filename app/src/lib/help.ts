@@ -51,9 +51,30 @@ export const HELP: HelpTopic[] = [
       'Em "Na sua página", ligue os vales, escreva os valores à escolha (ex.: 25, 50, 75), a validade e como pagam. Toque em Guardar.',
       'Quando alguém pede um vale na sua página, aparece em "À espera de pagamento". Ao receber o dinheiro, toque em "Recebi o pagamento" e depois em "Enviar o vale" por WhatsApp.',
       'Ao balcão: em "Vender ao balcão", escolha o valor ou o serviço, escreva quem compra e toque em "Vender vale".',
-      'Na visita, escreva o código em "Procurar um vale", toque em "Usar na visita" e desconte o que a pessoa gastou. O resto fica no vale.',
+      'Na visita, procure o código ou o nome em "Todos os vales", toque em "Usar na visita" e desconte o que a pessoa gastou. O resto fica no vale.',
+      'Em "Todos os vales" veja cada vale pelo estado (ativo, usado, expirado, cancelado) e de onde veio. Um vale ativo pode ser cancelado por um gestor.',
     ],
-    tip: 'O dinheiro dos vales vai direto para o salão. Partilhe o link dos vales no Instagram antes do Natal e do Dia da Mãe.',
+    tip: 'O dinheiro dos vales vai direto para o salão. Quem pede online vê o seu número MB WAY e o valor para copiar, e paga na app do banco.',
+  },
+  {
+    id: 'vales-oferta', group: 'Clientes', title: 'Oferecer um vale (aniversário, agradecimento, prémio)', screen: '/vales', need: 'vales', words: 'oferta oferecer parabéns aniversário obrigado prémio desculpa brinde vale grátis',
+    steps: [
+      'Abra Mais > Vales-presente e, em "Oferecer um vale", toque em "Criar um vale de oferta" ou no nome de quem faz anos.',
+      'Escolha o título (Parabéns!, Obrigado!…) ou escreva o seu, e o valor ou o serviço.',
+      'Escreva o nome e o telemóvel de quem recebe (quem faz anos já vem preenchido).',
+      'Toque em "Criar o vale" e depois em "Enviar o vale" por WhatsApp.',
+    ],
+    tip: 'Um vale oferecido fica logo ativo e não conta como venda nas contas do mês.',
+  },
+  {
+    id: 'vales-redes', group: 'Clientes', title: 'Divulgar os vales no Instagram, Facebook e no balcão', screen: '/vales', need: 'vales', words: 'redes sociais instagram facebook tiktok bio post publicar poster qr cartaz divulgar vales',
+    steps: [
+      'Abra Mais > Vales-presente e vá a "Divulgar nas redes".',
+      'Toque em "Publicar nas redes": a app faz a imagem com os seus valores e a legenda. No telemóvel escolha a rede; no computador descarregue a imagem e copie a legenda.',
+      'Toque em "Link para a bio" e cole o link na bio do Instagram ou na página do Facebook.',
+      'Para o balcão, toque em "Poster com QR" e imprima.',
+    ],
+    tip: 'Em "Todos os vales" vê quais vieram das redes e quais do poster. Publique duas semanas antes do Natal, do Dia da Mãe e do Dia do Pai.',
   },
   {
     id: 'salas', group: 'Gestão do salão', title: 'Cabines, salas e máquinas partilhadas', screen: '/salas', need: 'salas', words: 'sala cabine equipamento máquina laser marquesa recurso sobreposição',

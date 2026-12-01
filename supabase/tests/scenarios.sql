@@ -947,4 +947,17 @@ reset role; reset request.jwt.claim.sub;
 set role anon;
 select pg_temp.check(count(*) = 1 and bool_and(name = 'Degradé da casa'), 'clients see only the active styles of the salon') from salon_styles;
 reset role;
+-- 0049: vouchers the salon gives away, and where requests came from
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into gift_vouchers (salon_id, amount_cents, balance_cents, buyer_name, to_name, title, message, source, status, paid_at, expires_on)
+  values (:'salon', 2000, 2000, 'Barba e Beer', 'Ana', 'Parabéns!', 'Um presente nosso.', 'oferta', 'ativo', now(), current_date + 90) returning code as offcode \gset
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.check(title = 'Parabéns!' and source = 'oferta' and status = 'ativo', 'the holder sees the salon''s gift with its title') from voucher_view(:'salon', :'offcode');
+select id as v4 from request_voucher(:'salon', 2500, null, 'Rita Lopes', '936800000') \gset
+select set_voucher_src(:'v4', 'redes');
+select set_voucher_src(:'v4', 'cartaz');
+reset role;
+select pg_temp.check(src = 'redes', 'an online request keeps where it came from, once') from gift_vouchers where id = :'v4';
+do $$ begin update gift_vouchers set source = 'outro' where source = 'oferta'; raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
 \echo All database checks passed
