@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { track, type TrackPage } from './track'
 
 /**
  * Installing the app on the phone.
@@ -31,17 +32,6 @@ export function platform(ua = typeof navigator === 'undefined' ? '' : navigator.
   return 'desktop'
 }
 
-/** Steps to install by hand, when the browser doesn't offer the one-tap prompt. */
-export function manualSteps(p: Platform, ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): string {
-  if (p === 'ios') return /crios|fxios|edgios/i.test(ua)
-    ? 'No iPhone, abra este link no Safari, toque em Partilhar e depois em "Adicionar ao ecrã principal".'
-    : 'Toque em Partilhar (o quadrado com a seta) e depois em "Adicionar ao ecrã principal".'
-  if (p === 'android') return /samsungbrowser/i.test(ua)
-    ? 'Toque no menu ☰ e depois em "Adicionar página a" > "Ecrã principal".'
-    : 'Toque no menu ⋮ do Chrome e depois em "Instalar app" ou "Adicionar ao ecrã principal".'
-  return 'No Chrome ou no Edge, clique no ícone de instalar na barra de endereço, ou no menu ⋮ > "Instalar CorteCerto".'
-}
-
 /** Install state for a component: whether the one-tap prompt is available, and a function to use it. */
 export function useInstall() {
   const [, force] = useState(0)
@@ -54,15 +44,17 @@ export function useInstall() {
     canPrompt: saved !== null,
     installed: installed || isStandalone(),
     platform: platform(),
-    /** Opens the browser's install dialog. Returns false when the browser doesn't offer one (show manualSteps). */
-    async install(): Promise<boolean> {
+    /** Opens the browser's install dialog. Returns false when the browser doesn't offer one (show InstallGuide). */
+    async install(page: TrackPage = 'painel'): Promise<boolean> {
       const e = saved
       if (!e) return false
       saved = null // the event can be used only once
       notify()
       await e.prompt()
       const { outcome } = await e.userChoice
-      if (outcome === 'accepted') { installed = true; notify() }
+      // Only a real install counts in /admin > Site; a "Cancelar" is a 'cta' click, to see where people give up.
+      if (outcome === 'accepted') { installed = true; notify(); track('instalar', { page }) }
+      else track('cta', { page, detail: 'instalar-recusou' })
       return true
     },
   }
@@ -81,3 +73,38 @@ export const iphoneSafari = (ua = typeof navigator === 'undefined' ? '' : naviga
 /** Opened inside Instagram, Facebook or another app's browser, which cannot install anything. */
 export const inAppBrowser = (ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) =>
   /fbav|fban|instagram|line\/|tiktok|musical_ly|; wv\)/i.test(ua)
+
+/**
+ * Which browser the person is in, for the step-by-step pictures (components/InstallGuide.tsx).
+ * Testers could not install from the text-only steps: on iPhone Safari 26 the Share button moved
+ * into the "···" menu, and "Partilhar" alone did not tell them where to look.
+ */
+export type GuideKind =
+  | 'ios-safari'     // iPhone Safari up to 18: Share in the bottom bar
+  | 'ios-safari-26'  // iPhone Safari 26: Share inside the ··· menu (bottom right)
+  | 'ipad-safari'    // iPad Safari: Share at the top right
+  | 'ios-chrome'     // Chrome on iPhone: Share in the address bar, top right
+  | 'ios-other'      // Firefox, Edge… on iPhone: easier to open in Safari
+  | 'inapp'          // Instagram, Facebook, TikTok browser: cannot install
+  | 'android'        // Chrome on Android, when the one-tap prompt did not come
+  | 'android-samsung'
+  | 'desktop'        // Chrome or Edge on a computer, when the prompt did not come
+  | 'mac-safari'     // Safari on a Mac (17+): File > Add to Dock
+  | 'desktop-other'  // Firefox on a computer: cannot install
+
+export function guideKind(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): GuideKind {
+  if (inAppBrowser(ua)) return 'inapp'
+  const p = platform(ua)
+  const ipad = /ipad/i.test(ua) || (/macintosh/i.test(ua) && /mobile/i.test(ua))
+  if (p === 'ios') {
+    if (/crios/i.test(ua)) return 'ios-chrome'
+    if (/fxios|edgios|opios/i.test(ua) || !/safari/i.test(ua)) return 'ios-other'
+    if (ipad) return 'ipad-safari'
+    const v = Number(/version\/(\d+)/i.exec(ua)?.[1] ?? 0)
+    return v >= 26 ? 'ios-safari-26' : 'ios-safari'
+  }
+  if (p === 'android') return /samsungbrowser/i.test(ua) ? 'android-samsung' : 'android'
+  if (/firefox/i.test(ua)) return 'desktop-other'
+  if (/macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg\//i.test(ua)) return 'mac-safari'
+  return 'desktop'
+}

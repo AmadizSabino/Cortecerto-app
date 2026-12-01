@@ -107,11 +107,11 @@ export const HELP: HelpTopic[] = [
     tip: 'Só a primeira visita pede sinal. O cliente pode cancelar uma visita ou todas as seguintes no link da marcação.',
   },
   {
-    id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android',
+    id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android descarregar download app ecrã',
     steps: [
       'Abra o painel no telemóvel e toque em Mais.',
-      'Em "App no telemóvel", toque em Instalar.',
-      'No Android (Chrome), confirme em Instalar. No iPhone (Safari), toque no botão Partilhar e depois em "Adicionar ao ecrã principal".',
+      'Em "App no telemóvel", toque em Instalar (no iPhone o botão diz "Instalar em 3 toques" ou "4 toques").',
+      'No Android e no computador (Chrome ou Edge) abre-se uma janela: confirme em Instalar. No iPhone aparecem imagens com o sítio exato onde tocar: Partilhar (no iOS 26 fica dentro dos três pontos ···, em baixo à direita), depois "Adicionar ao ecrã principal" e "Adicionar".',
       'A partir daí abra a CorteCerto pelo ícone, como qualquer outra app. Fica com a sessão iniciada.',
     ],
     tip: 'Para a sua equipa, envie o link /app (por exemplo cortecerto.pt/app): mostra o passo certo para cada telemóvel. No iPhone, abra-o no Safari.',
