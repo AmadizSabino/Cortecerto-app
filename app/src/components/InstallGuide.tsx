@@ -37,11 +37,11 @@ function steps(kind: GuideKind, name: string): { intro?: ReactNode; list: Step[]
       sheet, add, done] }
     case 'ios-other': return { copy: true, intro: <>Neste browser o iPhone não deixa instalar. Copie o link, abra o <b>Safari</b>, cole-o na barra de endereço e volte a tocar em Instalar.</>, list: [] }
     case 'inapp': return { copy: true, list: [
-      { pic: 'inapp', text: <>Abriu dentro de outra app (Instagram, Facebook…), que não deixa instalar. Toque nos <b>três pontos</b>, em cima à direita, e escolha <b>Abrir no browser</b> (ou <b>Abrir no Safari</b>).</> },
+      { pic: 'inapp', text: <>Abriu dentro de outra app (Instagram, Facebook…), que não deixa instalar. Toque nos <b>três pontos</b>, em cima à direita, e escolha <b>Abrir no browser</b> (ou <b>Abrir no {/android/i.test(typeof navigator === 'undefined' ? '' : navigator.userAgent) ? 'Chrome' : 'Safari'}</b>).</> },
       { text: <>Na página que abre, toque outra vez em Instalar. Se não encontrar a opção, copie o link e cole-o no Safari ou no Chrome.</> }] }
     case 'android': return { list: [
-      { pic: 'android-dots', text: <>Toque no menu <b>⋮</b>, em cima à direita.</> },
-      { pic: 'android-menu', text: <>Toque em <b>Instalar app</b> (ou <b>Adicionar ao ecrã principal</b>).</> },
+      { pic: 'android-dots', text: <>Toque no menu <b>⋮</b>, em cima à direita. Se o link abriu dentro do WhatsApp, Gmail ou Instagram, toque primeiro em <b>⋮</b> &gt; <b>Abrir no Chrome</b>.</> },
+      { pic: 'android-menu', text: <>Deslize o menu e toque em <b>Instalar app</b> (ou <b>Adicionar ao ecrã principal</b>).</> },
       { pic: 'confirm', text: <>Confirme em <b>Instalar</b>.</> },
       done] }
     case 'android-samsung': return { list: [

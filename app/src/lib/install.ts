@@ -32,6 +32,14 @@ export function platform(ua = typeof navigator === 'undefined' ? '' : navigator.
   return 'desktop'
 }
 
+function waitForPrompt(ms: number): Promise<void> {
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(t); listeners.delete(done); resolve() }
+    const t = setTimeout(done, ms)
+    listeners.add(done)
+  })
+}
+
 /** Install state for a component: whether the one-tap prompt is available, and a function to use it. */
 export function useInstall() {
   const [, force] = useState(0)
@@ -46,6 +54,9 @@ export function useInstall() {
     platform: platform(),
     /** Opens the browser's install dialog. Returns false when the browser doesn't offer one (show InstallGuide). */
     async install(page: TrackPage = 'painel'): Promise<boolean> {
+      // Chrome on Android offers its dialog only after the person has spent a little time on the site,
+      // so on a first visit the event can arrive just after the tap: wait for it a moment (not on iPhone, which has none).
+      if (!saved && platform() !== 'ios') await waitForPrompt(2500)
       const e = saved
       if (!e) return false
       saved = null // the event can be used only once

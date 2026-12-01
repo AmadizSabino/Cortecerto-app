@@ -24,12 +24,16 @@ export default function InstallPage() {
   const noDialog = kind.startsWith('ios') || kind.startsWith('ipad') || kind === 'mac-safari' || kind === 'desktop-other' || kind === 'inapp'
   const [steps, setSteps] = useState(noDialog)
   const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
   const guideRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { track('cta', { page: 'outra', detail: `instalar-pagina-${kind}`, key: 'instalar-pagina' }) }, [kind])
 
   async function tap() {
-    if (await inst.install()) { setDone(true); return }
+    setBusy(true)
+    const opened = await inst.install()
+    setBusy(false)
+    if (opened) { setDone(true); return }
     track('cta', { page: 'outra', detail: `instalar-passos-${kind}` })
     setSteps(true)
     setTimeout(() => guideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
@@ -54,7 +58,7 @@ export default function InstallPage() {
         <a className="btn" style={{ marginTop: 24 }} href={store}>{p === 'ios' ? 'Instalar na App Store' : 'Instalar no Google Play'}</a>
       ) : (
         <section className="install-hero" style={{ marginTop: 24 }}>
-          {!noDialog && <button className="btn" onClick={tap}>{p === 'desktop' ? 'Instalar neste computador' : 'Instalar a app'}</button>}
+          {!noDialog && <button className="btn" onClick={tap} disabled={busy}>{busy ? 'A abrir…' : p === 'desktop' ? 'Instalar neste computador' : 'Instalar a app'}</button>}
           {!noDialog && !steps && <p className="muted small">Abre-se uma janela a perguntar se quer instalar: toque em <b>Instalar</b>. Mais nada.</p>}
           {noDialog && kind !== 'inapp' && kind !== 'desktop-other' && kind !== 'ios-other' && (
             <p style={{ margin: 0 }}>{p === 'ios'
