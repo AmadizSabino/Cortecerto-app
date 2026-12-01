@@ -40,7 +40,8 @@ import HelpLink from '../HelpLink'
 import AiTryOn from '../components/AiTryOn'
 import AskAssistant from '../components/AskAssistant'
 import { styleOptions } from '../lib/styles'
-import { cardById } from '../lib/styleCatalog'
+import { cardById, type StyleCard } from '../lib/styleCatalog'
+import { loadOwnStyles, ownCard } from '../lib/ownStyles'
 import { publicOrigin } from '../lib/publicOrigin'
 
 const STATUS_LABEL: Record<Booking['status'], string> = {
@@ -66,6 +67,8 @@ export default function AgendaPage() {
   const [pending, setPending] = useState<LegalDoc[] | null>(null)
   const [nextFor, setNextFor] = useState<string | null>(null) // booking id with the next-visit panel open
   const [repeatFor, setRepeatFor] = useState<string | null>(null) // booking id with the repeat panel open (migration 0046)
+  const [ownStyles, setOwnStyles] = useState<StyleCard[]>([]) // the salon's own styles (migration 0048)
+  const styleById = (id: string | null | undefined) => ownStyles.find(c => c.id === id) ?? cardById(id)
   // Bookings whose client was asked for a Google review (this device): the button shows it was sent.
   const [asked, setAsked] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('cc-avaliacao') ?? '[]')) } catch { return new Set() } })
   function markAsked(id: string) {
@@ -119,6 +122,7 @@ export default function AgendaPage() {
       ])
       setServices(Object.fromEntries((sv.data ?? []).map(x => [x.id, x])))
       setPros(Object.fromEntries((pr.data ?? []).map(x => [x.id, x])))
+      loadOwnStyles(s.id).then(list => setOwnStyles(list.map(ownCard)))
     })()
   }, [session])
 
@@ -320,7 +324,7 @@ export default function AgendaPage() {
               <div className="who"><b>{b.client_name}</b><span className={`tag ${b.status}`}>{STATUS_LABEL[b.status]}</span></div>
               <div className="muted small" style={{ marginTop: 2 }}>{b.package_summary ?? svc?.name} · {pros[b.professional_id]?.name}{svc && <> · {euros(bookingPrice(b, services))}</>}{b.client_pack_id && ' · pago com pack'}</div>
               {b.series_id && <div className="small muted"><Icon name="calendar" size={14} /> Marcação repetida</div>}
-              {cardById(b.style) && <div className="small style-booked"><Link to={`/estilos?e=${b.style}`}><Icon name="scissors" size={14} />Escolheu o estilo <b>{cardById(b.style)!.name}</b></Link></div>}
+              {styleById(b.style) && <div className="small style-booked"><Link to={`/estilos?e=${b.style}`}><Icon name="scissors" size={14} />Escolheu o estilo <b>{styleById(b.style)!.name}</b></Link></div>}
               {b.location === 'domicilio' && (
                 <div className="proposal home-visit">
                   <b><Icon name="home" size={14} /> Ao domicílio</b>{addresses[b.id]?.zone_name ? ` · ${addresses[b.id].zone_name}` : ''}{b.travel_min ? ` · ${b.travel_min} min de viagem` : ''}{b.home_fee_cents ? ` · deslocação e taxas ${euros(b.home_fee_cents)}` : ''}
@@ -398,7 +402,7 @@ export default function AgendaPage() {
             {trying === b.id && (
               <AiTryOn feature="before-after" title={`Antes e depois · ${b.client_name.split(' ')[0]}`}
                 intro="Tire a foto do antes e mostre ao cliente como vai ficar."
-                styles={styleOptions(salon.type, [...(cardById(b.style) ? [cardById(b.style)!.name] : []), ...Object.values(services).map(s => s.name)])} initialStyle={cardById(b.style)?.name ?? svc?.name} />
+                styles={styleOptions(salon.type, [...(styleById(b.style) ? [styleById(b.style)!.name] : []), ...Object.values(services).map(s => s.name)])} initialStyle={styleById(b.style)?.name ?? svc?.name} />
             )}
             {freeing === b.id && (
               <FreeSlot salon={salon} freed={b} proName={pros[b.professional_id]?.name ?? ''} onClose={() => setFreeing(null)} onFilled={reload} />

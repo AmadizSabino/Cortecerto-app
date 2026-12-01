@@ -16,7 +16,7 @@ import { manageLink } from '../lib/clientChanges'
 import { effective, priceRange, type Overrides } from '../lib/pricing'
 import { loadOverrides } from '../lib/pricingData'
 import AiTryOn from '../components/AiTryOn'
-import { ClientFacts, StyleSheet, StyleStrip } from '../components/StyleCards'
+import { ClientFacts, StyleSheet, StyleStrip, StyleVideo } from '../components/StyleCards'
 import { cardById, cardsFor, salonTypes, type StyleCard } from '../lib/styleCatalog'
 import { styleOptions } from '../lib/styles'
 import { benefitList, type Club } from '../lib/club'
@@ -35,6 +35,7 @@ import ShopView from '../components/ShopView'
 import type { Product } from '../lib/shop'
 import { publicOrigin } from '../lib/publicOrigin'
 import RepeatSeries from '../components/RepeatSeries'
+import { loadOwnStyles, ownCard } from '../lib/ownStyles'
 
 const ERRORS: Record<string, string> = {
   horario_ocupado: 'Esse horário acabou de ser ocupado. Escolha outro, por favor.',
@@ -144,6 +145,8 @@ export default function BookingPage() {
   // Style cards (migration 0030): the one open, the one the client picked for this booking, and whether they're trying it on.
   const [styleOpen, setStyleOpen] = useState<StyleCard | null>(null)
   const [styleId, setStyleId] = useState<string>()
+  // The salon's own styles with photos (migration 0048), shown first as "Da casa".
+  const [ownStyles, setOwnStyles] = useState<StyleCard[]>([])
   const [tryingStyle, setTryingStyle] = useState(false)
   const [address, setAddress] = useState('')
   const [addressNotes, setAddressNotes] = useState('')
@@ -198,6 +201,7 @@ export default function BookingPage() {
         supabase.from('salon_club').select('*').eq('salon_id', s.id).eq('active', true).maybeSingle(), // migration 0018
       ])
       setServices(sv.data ?? []); setPros(pr.data ?? []); setHours(hr); setOverrides(ov.overrides)
+      loadOwnStyles(s.id, true).then(list => setOwnStyles(list.map(ownCard).filter(c => c.photos?.length)))
       const svcIds = (sv.data ?? []).map(x => x.id)
       if (svcIds.length) supabase.from('service_resources').select('service_id,resource_id,resources(active)').in('service_id', svcIds)
         .then(({ data, error }) => {
@@ -350,8 +354,8 @@ export default function BookingPage() {
   // The promotion covers this service and time: the price the database will charge.
   const promoOn = Boolean(promo && service && slot && applies(promo, service.id, slot.start, tz))
   const skipPro = pros.length === 1
-  const styleCards = salon ? cardsFor(salonTypes(salon), salon.styles_hidden ?? []) : []
-  const chosenStyle = cardById(styleId)
+  const styleCards = salon ? [...ownStyles, ...cardsFor(salonTypes(salon), salon.styles_hidden ?? [])] : []
+  const chosenStyle = ownStyles.find(c => c.id === styleId) ?? cardById(styleId)
 
   /** The client's own length for this service, if the salon set one (asked once per phone). */
   async function lookUpMyTime(p = phone): Promise<number | null> {
@@ -735,15 +739,22 @@ export default function BookingPage() {
           </>}
           {services.length > 0 && styleCards.length > 0 && <>
             <div className="step-title"><h2>Inspire-se</h2></div>
-            <p className="muted small" style={{ margin: '-4px 0 8px' }}>Toque num estilo para ver como é e quanto dura. Fotos ilustrativas, criadas por IA.</p>
+            <p className="muted small" style={{ margin: '-4px 0 8px' }}>Toque num estilo para ver como é e quanto dura. {ownStyles.length ? 'Os primeiros são trabalhos do salão; os outros são fotos ilustrativas, criadas por IA.' : 'Fotos ilustrativas, criadas por IA.'}</p>
             <StyleStrip cards={styleCards} chosen={styleId} onOpen={c => { setStyleOpen(c); setTryingStyle(false) }} />
             {chosenStyle && <p className="small style-chosen"><Icon name="check" size={14} />Vai pedir: <b>{chosenStyle.name}</b> <button className="link" onClick={() => setStyleId(undefined)}>Tirar</button></p>}
           </>}
           {styleOpen && (
             <StyleSheet card={styleOpen} onClose={() => setStyleOpen(null)}>
               <ClientFacts card={styleOpen} />
+              {styleOpen.own && styleOpen.serviceId && services.find(x => x.id === styleOpen.serviceId) && <p className="small muted">Marca-se como <b>{services.find(x => x.id === styleOpen.serviceId)!.name}</b>.</p>}
+              {styleOpen.own && <StyleVideo card={styleOpen} />}
               <div className="actions">
-                <button className="btn-inline" onClick={() => { setStyleId(styleOpen.id); setStyleOpen(null) }}>
+                <button className="btn-inline" onClick={() => {
+                  setStyleId(styleOpen.id); setStyleOpen(null)
+                  // A salon style booked as one of its services picks that service.
+                  const linked = styleOpen.serviceId ? services.find(x => x.id === styleOpen.serviceId && !x.packages_only) : undefined
+                  if (linked && linked.id !== service?.id && !combo) { setService(linked); setSlot(undefined); if (proId && proId !== ANY && !effective(linked, proId, overrides) && !skipPro) setProId(undefined) }
+                }}>
                   <Icon name="check" size={16} />{styleId === styleOpen.id ? 'Escolhido' : 'Quero este estilo'}</button>
                 {!tryingStyle && <button onClick={() => setTryingStyle(true)}><Icon name="camera" size={16} />Experimentar com a minha foto</button>}
               </div>
