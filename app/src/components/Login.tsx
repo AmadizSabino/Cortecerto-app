@@ -7,7 +7,7 @@ import { askSalonOnEntry } from '../lib/mySalon'
 import { loadDraft } from '../lib/setupDraft'
 import AskFounder from './AskFounder'
 
-type Mode = 'entrar' | 'criar' | 'link' | 'esqueci'
+type Mode = 'entrar' | 'criar' | 'link' | 'esqueci' | 'codigo'
 /**
  * Login for the salon panel: email and password (works inside the installed app, where an
  * email link would open the browser instead), a new account, or a link by email.
@@ -20,6 +20,8 @@ export default function Login() {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  // The second step of a new account: the code we email (Supabase "Confirm email" on, template with {{ .Token }}).
+  const [code, setCode] = useState('')
   // ?entrou=1: an email link signs in on another page load, and Hoje still asks which salon.
   const back = location.origin + '/painel?entrou=1'
   // ?setor=unhas: the kind of business picked on the site; the salon wizard starts there (lib/industries.ts).
@@ -32,6 +34,25 @@ export default function Login() {
   const [draft] = useState(() => loadDraft())
   useEffect(() => { if (mode === 'criar') track('registo_aberto', { page: 'registo', key: 'registo_aberto' }) }, [mode])
 
+  async function confirmCode(e: React.FormEvent) {
+    e.preventDefault(); setMsg(undefined)
+    const token = code.replace(/\D/g, '')
+    if (token.length < 6) return setMsg({ ok: false, text: 'Escreva o código de 6 algarismos do email.' })
+    setBusy(true)
+    const r = await supabase.auth.verifyOtp({ email, token, type: 'signup' })
+    setBusy(false)
+    if (r.error || !r.data.session) return setMsg({ ok: false, text: 'Esse código não está certo ou já passou do prazo. Confirme ou peça um novo.' })
+    track('passo', { page: 'registo', detail: 'email_confirmado' })
+    location.assign('/painel')
+  }
+
+  async function resend() {
+    setMsg(undefined); setBusy(true)
+    const r = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back } })
+    setBusy(false)
+    setMsg(r.error ? { ok: false, text: authError(r.error.message) } : { ok: true, text: `Enviámos um novo código para ${email}.` })
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg(undefined)
     if ((mode === 'entrar' || mode === 'criar') && password.length < MIN_PASSWORD) return setMsg({ ok: false, text: `A palavra-passe precisa de pelo menos ${MIN_PASSWORD} caracteres.` })
@@ -41,12 +62,20 @@ export default function Login() {
       : mode === 'link' ? await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back } })
       : await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/palavra-passe' })
     setBusy(false)
+    // Signed up before but never confirmed: go to the code step with a fresh code.
+    if (r.error && mode === 'entrar' && /email not confirmed/i.test(r.error.message)) {
+      setMode('codigo'); await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back } })
+      return setMsg({ ok: true, text: `Falta confirmar o email. Enviámos um código para ${email}.` })
+    }
     if (r.error) return setMsg({ ok: false, text: authError(r.error.message) })
     if (mode === 'criar') track('conta_criada', { page: 'registo' })
     if (mode === 'entrar') { askSalonOnEntry(); return location.assign('/painel') }
     if (mode === 'criar' && 'data' in r && r.data && 'session' in r.data && r.data.session) return location.assign('/painel')
+    // Confirm email is on: second step, the code from the email (the link in the same email also works).
+    if (mode === 'criar') { setMode('codigo'); setCode(''); return }
     setMsg({ ok: true, text: {
-      criar: `Conta criada. Enviámos um email para ${email}: abra o link para confirmar e depois entre aqui.`,
+      criar: '',
+      codigo: '',
       link: `Enviámos um link de acesso para ${email}.`,
       esqueci: `Enviámos um link para ${email} para escolher uma nova palavra-passe.`,
       entrar: '',
@@ -57,7 +86,7 @@ export default function Login() {
   const needsPassword = mode === 'entrar' || mode === 'criar'
   return (
     <main className="page">
-      <h1>{mode === 'criar' ? (sector?.signup ?? 'Crie o seu salão') : 'Painel do salão'}</h1>
+      <h1>{mode === 'criar' || mode === 'codigo' ? (sector?.signup ?? 'Crie o seu salão') : 'Painel do salão'}</h1>
       {mode === 'criar' && <>
         <p className="muted" style={{ marginTop: -4 }}>30 dias grátis, sem cartão e sem fidelização.</p>
         <AskFounder page="registo" where="registo" />
@@ -69,11 +98,31 @@ export default function Login() {
           <li><b>No ar</b><span>O seu link de marcação</span></li>
         </ol>
       </>}
-      <div className="chips admin-tabs" role="tablist">
+      {mode === 'codigo' && <ol className="signup-steps" aria-label="Como funciona">
+        <li className="now"><b>Conta</b><span>Código do email</span></li>
+        <li><b>Salão</b><span>Nome, serviços e horário</span></li>
+        <li><b>No ar</b><span>O seu link de marcação</span></li>
+      </ol>}
+      {mode !== 'codigo' && <div className="chips admin-tabs" role="tablist">
         <button role="tab" aria-selected={mode === 'entrar'} className={`chip${mode === 'entrar' ? ' on' : ''}`} onClick={() => go('entrar')}>Entrar</button>
         <button role="tab" aria-selected={mode === 'criar'} className={`chip${mode === 'criar' ? ' on' : ''}`} onClick={() => go('criar')}>Criar conta</button>
-      </div>
-      <form onSubmit={submit} className="card">
+      </div>}
+      {mode === 'codigo' ? (
+        <form onSubmit={confirmCode} className="card">
+          <h2 style={{ marginTop: 0 }}>Confirme o seu email</h2>
+          <p className="muted">Enviámos um código para <b>{email}</b>. Escreva-o aqui. Se não o vir, procure no Spam ou nas Promoções.</p>
+          <label>Código do email
+            <input inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={e => setCode(e.target.value)} placeholder="123456" required
+              style={{ fontSize: '1.4rem', letterSpacing: '.3em', textAlign: 'center' }} />
+          </label>
+          <button className="btn" disabled={busy}>{busy ? 'Um momento…' : 'Confirmar e continuar'}</button>
+          {msg && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.text}</p>}
+          <p className="row" style={{ justifyContent: 'center', gap: 16 }}>
+            <button type="button" className="link" onClick={resend} disabled={busy}>Enviar outro código</button>
+            <button type="button" className="link" onClick={() => go('criar')}>Mudar o email</button>
+          </p>
+        </form>
+      ) : <form onSubmit={submit} className="card">
         {mode === 'link' && <p className="muted small">Receba um link por email e entre sem palavra-passe.</p>}
         {mode === 'esqueci' && <p className="muted small">Enviamos um link para escolher uma nova palavra-passe. Serve também para quem ainda não tem uma.</p>}
         <label>Email<input type="email" autoComplete="email" value={email} onChange={e => { e.target.setCustomValidity(''); setEmail(e.target.value) }} required
@@ -91,12 +140,12 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? 'Um momento…' : { entrar: 'Entrar', criar: 'Criar conta e continuar', link: 'Receber link de acesso', esqueci: 'Enviar link' }[mode]}</button>
         {msg && <p className={msg.ok ? 'ok' : 'error'} role="alert">{msg.text}</p>}
         {mode === 'criar' && <p className="muted small signup-next">{draft ? 'A seguir: confirme os serviços e o horário e publique o link para os clientes marcarem.' : 'A seguir: 4 perguntas rápidas sobre o salão e recebe logo o link para os clientes marcarem.'} Só paga se quiser continuar ao fim de 30 dias.</p>}
-      </form>
-      <p className="row" style={{ justifyContent: 'center', gap: 16 }}>
+      </form>}
+      {mode !== 'codigo' && <p className="row" style={{ justifyContent: 'center', gap: 16 }}>
         {mode !== 'esqueci' && <button className="link" onClick={() => go('esqueci')}>Esqueci-me da palavra-passe</button>}
         {mode !== 'link' && <button className="link" onClick={() => go('link')}>Entrar com link por email</button>}
         {(mode === 'link' || mode === 'esqueci') && <button className="link" onClick={() => go('entrar')}>Entrar com palavra-passe</button>}
-      </p>
+      </p>}
     </main>
   )
 }
