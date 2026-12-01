@@ -608,7 +608,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           <span className="lp-brand"><img src="/icon.svg" alt="" width={24} height={24} />CorteCerto</span>
           <small>{COMPANY_DETAILS.name} · NIPC {COMPANY_DETAILS.nipc} · {COMPANY_DETAILS.city}, Portugal</small>
         </div>
-        <nav>{LEGAL_DOCS.map(d => <Link key={d.id} to={d.path}>{d.title}</Link>)}</nav>
+        <nav><Link to="/app">Instalar a app</Link>{LEGAL_DOCS.map(d => <Link key={d.id} to={d.path}>{d.title}</Link>)}</nav>
       </footer>
     </div>
   )

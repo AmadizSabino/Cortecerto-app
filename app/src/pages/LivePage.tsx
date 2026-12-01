@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import Icon from '../components/Icon'
 import PushToggle from '../components/PushToggle'
+import InstallCard from '../InstallCard'
 import { NetworkSteps } from '../components/LinkGuide'
 import { supabase, type Salon } from '../lib/supabase'
 import { loadMySalon } from '../lib/mySalon'
@@ -57,8 +58,9 @@ export default function LivePage() {
           <p className="muted small">Também tem o <Link to="/poster">poster com QR</Link> para o balcão, e em <Link to="/promocoes">Promoções</Link> faz posts prontos para Instagram, Facebook e TikTok. Este guia fica sempre em <Link to="/mais#divulgar">Mais</Link>.</p>
         </li>
         <li className="card">
-          <h2>2. Ligue os avisos no telemóvel</h2>
-          <p className="muted small">Assim sabe na hora quando alguém marca, mesmo com a app fechada.</p>
+          <h2>2. Instale a app e ligue os avisos</h2>
+          <p className="muted small">Assim sabe na hora quando alguém marca, mesmo com a app fechada. No iPhone os avisos só chegam com a app instalada.</p>
+          <InstallCard always />
           <PushToggle />
         </li>
         <li className="card">

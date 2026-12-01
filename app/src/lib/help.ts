@@ -107,11 +107,11 @@ export const HELP: HelpTopic[] = [
     tip: 'Só a primeira visita pede sinal. O cliente pode cancelar uma visita ou todas as seguintes no link da marcação.',
   },
   {
-    id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android',
+    id: 'instalar', group: 'Começar', title: 'Pôr a app no ecrã do telemóvel', screen: '/mais', need: 'agenda', words: 'instalar ícone iphone android descarregar download app ecrã',
     steps: [
       'Abra o painel no telemóvel e toque em Mais.',
-      'Em "App no telemóvel", toque em Instalar.',
-      'No Android (Chrome), confirme em Instalar. No iPhone (Safari), toque no botão Partilhar e depois em "Adicionar ao ecrã principal".',
+      'Em "App no telemóvel", toque em Instalar (no iPhone o botão diz "Instalar em 3 toques" ou "4 toques").',
+      'No Android e no computador (Chrome ou Edge) abre-se uma janela: confirme em Instalar. No iPhone aparecem imagens com o sítio exato onde tocar: Partilhar (no iOS 26 fica dentro dos três pontos ···, em baixo à direita), depois "Adicionar ao ecrã principal" e "Adicionar".',
       'A partir daí abra a CorteCerto pelo ícone, como qualquer outra app. Fica com a sessão iniciada.',
     ],
     tip: 'Para a sua equipa, envie o link /app (por exemplo cortecerto.pt/app): mostra o passo certo para cada telemóvel. No iPhone, abra-o no Safari.',
@@ -429,14 +429,15 @@ export const HELP: HelpTopic[] = [
     tip: 'Uma oferta só nas horas calmas vale mais do que descontos o tempo todo.',
   },
   {
-    id: 'antes-depois', group: 'Promoções e vendas', title: 'Mostrar ao cliente o antes e depois', screen: '/painel', need: 'clientes', words: 'antes depois ia foto estilo corte simular',
+    id: 'antes-depois', group: 'Promoções e vendas', title: 'Mostrar ao cliente o antes e depois', screen: '/painel', need: 'clientes', words: 'antes depois ia foto estilo corte simular limite restam quantas fotos',
     steps: [
       'Em Hoje, na marcação do cliente, toque em "Antes e depois".',
       'Toque em "Tirar foto" (ou "Escolher foto" para usar uma que já tem).',
       'Escolha o estilo. Começa no serviço marcado; há também estilos como fades ou pompadour, ou "Outro" para escrever o que o cliente quer.',
       'Toque em "Ver o depois". Em cerca de 10 segundos aparece a foto com o novo visual, ao lado da original.',
+      'Por baixo do botão vê quantas fotos com IA ainda tem este mês (200 por mês para o salão). Os clientes, na sua página de marcação, podem gerar até 4 por dia cada, até 50 por mês no total do salão; eles também veem quantas lhes restam.',
     ],
-    tip: 'A foto não é guardada. Também pode usar em Mais › Assistente IA ou na ficha do cliente.',
+    tip: 'A foto não é guardada. Também pode usar em Mais › Assistente IA ou na ficha do cliente. Em Mais › Assistente IA, "Fotos com IA este mês" mostra o que resta. No dia 1 de cada mês os contadores recomeçam.',
   },
   {
     id: 'estilos', group: 'No salão', title: 'Ver as fichas de estilo e escolher o que os clientes veem', screen: '/estilos', need: 'estilos', words: 'estilo ficha corte fade barba unhas maquilhagem foto passo a passo vídeo inspiração',
@@ -466,6 +467,7 @@ export const HELP: HelpTopic[] = [
       'Abra Mais › Assistente IA.',
       'Toque na função que quer usar e siga os passos no ecrã.',
       'Toque em Copiar para usar o resultado numa mensagem ou num post.',
+      'No topo, "Fotos com IA este mês" mostra quantas fotos de antes e depois ainda restam, para o salão e para os clientes.',
     ],
     tip: 'Os telemóveis e emails dos clientes nunca são enviados à IA, e os nomes são trocados por códigos. Os valores em euros só aparecem ao dono.',
   },

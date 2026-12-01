@@ -1,20 +1,43 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import SaveToHome from '../components/SaveToHome'
-import { STORES, platform, useInstall } from '../lib/install'
+import InstallGuide from '../components/InstallGuide'
+import { STORES, guideKind, platform, useInstall } from '../lib/install'
 import { qrPath } from '../lib/qr'
 import { publicOrigin } from '../lib/publicOrigin'
+import { track } from '../lib/track'
 
 /**
  * cortecerto.pt/app: one link (and QR) to install CorteCerto on any device.
- * With the store apps published (STORES), phones go to their store; until then, and on a
- * computer, it installs the web app, which opens on the panel (manifest start_url /painel).
+ * One big "Instalar a app" button: where the browser has its own install dialog (Chrome, Edge,
+ * Android) the button opens it straight away, and the person only confirms. Where it has none
+ * (iPhone and Mac Safari, Firefox, in-app browsers) the steps with pictures are already on the page,
+ * because no website can install itself there.
  */
 export default function InstallPage() {
   const inst = useInstall()
   const p = platform()
+  const kind = guideKind()
   const store = p === 'ios' ? STORES.ios : p === 'android' ? STORES.android : ''
   const here = `${publicOrigin()}/app`
   const qr = qrPath(here)
+  // Safari has no install dialog at all: show the steps without making people tap first.
+  const noDialog = kind.startsWith('ios') || kind.startsWith('ipad') || kind === 'mac-safari' || kind === 'desktop-other' || kind === 'inapp'
+  const [steps, setSteps] = useState(noDialog)
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const guideRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => { track('cta', { page: 'outra', detail: `instalar-pagina-${kind}`, key: 'instalar-pagina' }) }, [kind])
+
+  async function tap() {
+    setBusy(true)
+    const opened = await inst.install()
+    setBusy(false)
+    if (opened) { setDone(true); return }
+    track('cta', { page: 'outra', detail: `instalar-passos-${kind}` })
+    setSteps(true)
+    setTimeout(() => guideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
 
   return (
     <main className="page" style={{ maxWidth: 520 }}>
@@ -24,16 +47,31 @@ export default function InstallPage() {
         <p className="muted" style={{ margin: 0 }}>A app para gerir o salão: agenda, clientes e marcações online.</p>
       </header>
 
-      {inst.installed ? (
-        <div className="card soft" style={{ marginTop: 24 }}>
-          <strong>A app já está instalada neste aparelho.</strong>
-          <p style={{ margin: '8px 0 0' }}><Link to="/painel">Abrir o painel ›</Link></p>
+      {inst.installed || done ? (
+        <div className="card soft install-done" style={{ marginTop: 24 }}>
+          <strong>{done ? 'Pronto, a app está a ser instalada.' : 'A app já está instalada neste aparelho.'}</strong>
+          <p style={{ margin: '8px 0 0' }}>{done
+            ? <>Procure o ícone <b>CorteCerto</b> no ecrã {p === 'desktop' ? 'ou no menu Iniciar' : 'principal'} e abra-a por aí.</>
+            : <Link to="/painel">Abrir o painel ›</Link>}</p>
         </div>
       ) : store ? (
         <a className="btn" style={{ marginTop: 24 }} href={store}>{p === 'ios' ? 'Instalar na App Store' : 'Instalar no Google Play'}</a>
       ) : (
-        <SaveToHome desktop page="painel" name="a CorteCerto" title={p === 'desktop' ? 'Instalar neste computador' : 'Instalar neste telemóvel'}
-          text="Fica com um ícone no ecrã e abre como uma app, sem a barra do browser." />
+        <section className="install-hero" style={{ marginTop: 24 }}>
+          {!noDialog && <button className="btn" onClick={tap} disabled={busy}>{busy ? 'A abrir…' : p === 'desktop' ? 'Instalar neste computador' : 'Instalar a app'}</button>}
+          {!noDialog && !steps && <p className="muted small">Abre-se uma janela a perguntar se quer instalar: toque em <b>Instalar</b>. Mais nada.</p>}
+          {noDialog && kind !== 'inapp' && kind !== 'desktop-other' && kind !== 'ios-other' && (
+            <p style={{ margin: 0 }}>{p === 'ios'
+              ? 'A Apple não deixa nenhum site instalar-se sozinho no iPhone, mas são só uns toques. Siga as imagens:'
+              : 'Siga as imagens:'}</p>
+          )}
+        </section>
+      )}
+
+      {!inst.installed && !done && !store && steps && (
+        <div ref={guideRef} className="card" style={{ marginTop: 16 }}>
+          <InstallGuide link={here} />
+        </div>
       )}
 
       {!inst.installed && p !== 'desktop' && (

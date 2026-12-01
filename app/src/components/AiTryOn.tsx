@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
-import { photoToDataUrl, runAi, type AiFeature } from '../lib/ai'
+import { aiLeft, canMake, leftText, photoToDataUrl, runAi, type AiFeature, type AiLeft } from '../lib/ai'
 
 /**
  * "Antes e depois" with AI: a photo, a style, and the result side by side.
@@ -21,6 +21,11 @@ export default function AiTryOn({ feature, styles, salonId, title, intro, initia
   const [state, setState] = useState<'' | 'a-gerar' | 'mensagem'>('')
   const [message, setMessage] = useState('')
   const [camera, setCamera] = useState(false)
+  // How many photos are left (client: today and the salon's month; salon: the month), shown before each use.
+  const [left, setLeft] = useState<AiLeft | null>(null)
+  useEffect(() => { let on = true; aiLeft(feature, salonId).then(l => { if (on) setLeft(l) }); return () => { on = false } }, [feature, salonId])
+  const who = feature === 'try-on' ? 'client' : 'salon'
+  const none = left !== null && canMake(left) === 0
 
   async function choose(file: File | undefined) {
     if (!file) return
@@ -31,6 +36,7 @@ export default function AiTryOn({ feature, styles, salonId, title, intro, initia
   async function generate() {
     setState('a-gerar'); setMessage('')
     const r = await runAi(feature, { image: photo, style }, salonId)
+    if (r.left) setLeft(r.left)
     if (r.status === 'feito' && r.image) { setResult(r.image); setState('') }
     else { setMessage(r.message ?? 'Não foi possível agora.'); setState('mensagem') }
   }
@@ -66,8 +72,9 @@ export default function AiTryOn({ feature, styles, salonId, title, intro, initia
           <figure><img src={photo} alt="Antes" /><figcaption>Antes</figcaption></figure>
           <figure>{result ? <img src={result} alt={`Depois: ${style}`} /> : <div className="ai-empty">{state === 'a-gerar' ? 'A gerar…' : '?'}</div>}<figcaption>Depois</figcaption></figure>
         </div>
-        <button type="button" className="btn" onClick={generate} disabled={state === 'a-gerar' || !style.trim()}>{state === 'a-gerar' ? 'A gerar…' : 'Ver o depois'}</button>
+        <button type="button" className="btn" onClick={generate} disabled={state === 'a-gerar' || !style.trim() || none}>{state === 'a-gerar' ? 'A gerar…' : 'Ver o depois'}</button>
       </>}
+      {left && leftText(left, who) && <p className={`ai-left${none ? ' none' : ''}`} role="status"><Icon name="spark" size={14} />{leftText(left, who)}</p>}
       {state === 'mensagem' && <p className="muted small" role="status">{message}</p>}
       <p className="muted small" style={{ marginTop: 8 }}>A foto não é guardada. Serve só para esta pré-visualização.</p>
     </section>

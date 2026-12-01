@@ -11,6 +11,7 @@ import { addDays, dateInTz, zonedToUtc } from '../lib/time'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
 import AiTryOn from '../components/AiTryOn'
+import AiPhotosLeft from '../components/AiPhotosLeft'
 import AskAssistant from '../components/AskAssistant'
 import { styleOptions } from '../lib/styles'
 
@@ -104,6 +105,7 @@ export default function AiPage() {
     <div className="themed" style={themeStyle(themeById(salon.theme))}><main className="page">
       <header className="row"><h1>Assistente IA<HelpLink /></h1><Link to="/mais">‹ Mais</Link></header>
       <p className="muted">As funcionalidades de IA da CorteCerto. Enquanto a IA não estiver ligada, aparecem como "Em breve".</p>
+      <AiPhotosLeft salonId={salon.id} />
       {AI_FEATURES.map(f => (
         <section key={f.id} className="card">
           <button className="client-head" onClick={() => setOpen(open === f.id ? null : f.id)} aria-expanded={open === f.id}>
