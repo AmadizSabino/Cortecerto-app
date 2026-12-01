@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { authError, MIN_PASSWORD } from '../lib/auth'
+import { authError, isTooSoon, MIN_PASSWORD } from '../lib/auth'
 import { track } from '../lib/track'
 import { industryById, saveSector } from '../lib/industries'
 import { askSalonOnEntry } from '../lib/mySalon'
@@ -66,6 +66,11 @@ export default function Login() {
     if (r.error && mode === 'entrar' && /email not confirmed/i.test(r.error.message)) {
       setMode('codigo'); await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back } })
       return setMsg({ ok: true, text: `Falta confirmar o email. Enviámos um código para ${email}.` })
+    }
+    // A second tap on "Criar conta" while the first email is on its way: the code is already in the inbox.
+    if (r.error && mode === 'criar' && isTooSoon(r.error.message)) {
+      setMode('codigo'); setCode('')
+      return setMsg({ ok: true, text: `Já enviámos o código para ${email}. Veja a caixa de entrada (e o Spam).` })
     }
     if (r.error) return setMsg({ ok: false, text: authError(r.error.message) })
     if (mode === 'criar') track('conta_criada', { page: 'registo' })
