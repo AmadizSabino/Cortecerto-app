@@ -5,13 +5,19 @@ import { cardImage, cardImages, type StyleCard } from '../lib/styleCatalog'
 /** The AI label every style photo carries: the people in them are not real. */
 export const AI_PHOTO_NOTE = 'Imagem ilustrativa, criada por IA. Não é uma pessoa real.'
 
+/** The style's first photo, or its initial while a salon's own style has no photo yet. */
+function Thumb({ card, w, h }: { card: StyleCard; w: number; h: number }) {
+  const src = cardImage(card)
+  return src ? <img src={src} alt="" loading="lazy" width={w} height={h} /> : <span className="style-ph" aria-hidden="true">{card.name.trim().charAt(0).toUpperCase()}</span>
+}
+
 /** A row of style photos to scroll sideways (booking page). */
 export function StyleStrip({ cards, chosen, onOpen }: { cards: StyleCard[]; chosen?: string; onOpen: (c: StyleCard) => void }) {
   return (
     <div className="style-strip">
       {cards.map(c => (
         <button key={c.id} type="button" className={c.id === chosen ? 'picked' : ''} onClick={() => onOpen(c)} aria-label={`Ver ${c.name}`}>
-          <img src={cardImage(c)} alt="" loading="lazy" width={120} height={150} />
+          <Thumb card={c} w={120} h={150} />
           <span>{c.id === chosen && <Icon name="check" size={14} />}{c.name}</span>
         </button>
       ))}
@@ -25,9 +31,10 @@ export function StyleGrid({ cards, hidden = [], onOpen }: { cards: StyleCard[]; 
     <div className="style-grid">
       {cards.map(c => (
         <button key={c.id} type="button" className={hidden.includes(c.id) ? 'off' : ''} onClick={() => onOpen(c)}>
-          <img src={cardImage(c)} alt="" loading="lazy" width={240} height={300} />
+          <Thumb card={c} w={240} h={300} />
           <span className="t">{c.name}</span>
           {hidden.includes(c.id) && <span className="tag">Escondido</span>}
+          {c.own && !hidden.includes(c.id) && <span className="tag own">Da casa</span>}
         </button>
       ))}
     </div>
@@ -39,6 +46,7 @@ export function StyleGrid({ cards, hidden = [], onOpen }: { cards: StyleCard[]; 
 function StylePhotos({ card }: { card: StyleCard }) {
   const imgs = cardImages(card)
   const [at, setAt] = useState(0)
+  const note = card.own ? 'Trabalho feito no salão.' : imgs.length > 1 ? `O mesmo estilo em pessoas diferentes. ${AI_PHOTO_NOTE}` : AI_PHOTO_NOTE
   const strip = useRef<HTMLDivElement>(null)
   const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' })
   return (
@@ -49,7 +57,7 @@ function StylePhotos({ card }: { card: StyleCard }) {
       {imgs.length > 1 && <div className="style-dots" role="tablist" aria-label="Fotos">
         {imgs.map((src, i) => <button key={src} type="button" role="tab" aria-selected={i === at} aria-label={`Foto ${i + 1}`} className={i === at ? 'sel' : ''} onClick={() => go(i)} />)}
       </div>}
-      <figcaption>{imgs.length > 1 ? `O mesmo estilo em pessoas diferentes. ${AI_PHOTO_NOTE}` : AI_PHOTO_NOTE}</figcaption>
+      <figcaption>{note}</figcaption>
     </figure>
   )
 }
@@ -65,7 +73,7 @@ export function StyleSheet({ card, onClose, children }: { card: StyleCard; onClo
     <div className="style-sheet-wrap" role="dialog" aria-modal="true" aria-label={card.name} onClick={onClose}>
       <div className="style-sheet" onClick={e => e.stopPropagation()}>
         <button type="button" className="style-close" onClick={onClose} aria-label="Fechar"><Icon name="x" size={20} /></button>
-        <StylePhotos card={card} />
+        {cardImages(card).length > 0 && <StylePhotos card={card} />}
         <h2>{card.name}</h2>
         {children}
       </div>
@@ -76,16 +84,17 @@ export function StyleSheet({ card, onClose, children }: { card: StyleCard; onClo
 /** What the client reads: what it is, who it suits, how long it lasts. */
 export function ClientFacts({ card }: { card: StyleCard }) {
   return <>
-    <p>{card.about}</p>
-    <dl className="kv style-kv">
-      <dt>Para quem</dt><dd>{card.suits}</dd>
-      <dt>Dura</dt><dd>{card.upkeep}</dd>
-    </dl>
+    {card.about && <p>{card.about}</p>}
+    {(card.suits || card.upkeep) && <dl className="kv style-kv">
+      {card.suits && <><dt>Para quem</dt><dd>{card.suits}</dd></>}
+      {card.upkeep && <><dt>Dura</dt><dd>{card.upkeep}</dd></>}
+    </dl>}
   </>
 }
 
 /** The video, when the salon partner recorded one (unlisted YouTube, no cookies until played). */
 export function StyleVideo({ card }: { card: StyleCard }) {
+  if (!card.video && card.own) return null
   if (!card.video) return <div className="style-video soon"><Icon name="camera" size={20} /><span>Vídeo em breve, gravado num salão parceiro.</span></div>
   return (
     <div className="style-video">

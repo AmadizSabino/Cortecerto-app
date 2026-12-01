@@ -429,6 +429,17 @@ export const HELP: HelpTopic[] = [
     tip: 'As fotos são ilustrativas, criadas por IA, e não são pessoas reais. O passo a passo é uma referência: cada profissional adapta-o ao cliente. Só o dono e quem tem acesso Gestor podem esconder estilos. Os vídeos chegam aos poucos.',
   },
   {
+    id: 'estilos-casa', group: 'No salão', title: 'Criar um estilo da casa, com fotos do vosso trabalho', screen: '/estilos', need: 'estilosMostrar', words: 'criar estilo próprio da casa foto trabalho nosso corte assinatura unhas sobrancelhas',
+    steps: [
+      'Abra Mais › Estilos e toque em "Criar estilo".',
+      'Escreva o nome. Confirme que a pessoa da foto autorizou (ou que não se vê a cara) e junte até 3 fotos.',
+      'Em "Marca-se como" escolha o serviço: quem escolhe o estilo fica logo com esse serviço e o seu preço.',
+      'Toque em "Escrever o texto com IA" para um rascunho, reveja-o e toque em "Guardar estilo".',
+      'Os estilos da casa aparecem primeiro em "Inspire-se" na sua página, com a etiqueta "Da casa".',
+    ],
+    tip: 'Fotos de nuca, de lado ou só das mãos não mostram quem é e funcionam muito bem. Pode juntar um vídeo do YouTube "não listado".',
+  },
+  {
     id: 'ia', group: 'Promoções e vendas', title: 'Usar o Assistente IA', screen: '/ia', need: 'ia', words: 'ia inteligência artificial antes depois relatório',
     steps: [
       'Abra Mais › Assistente IA.',

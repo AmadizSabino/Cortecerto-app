@@ -934,4 +934,17 @@ do $$ begin insert into commission_payouts (salon_id, professional_id, month, am
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
 select pg_temp.check(count(*) = 0, 'the team cannot see what was paid') from commission_payouts;
 reset role; reset request.jwt.claim.sub;
+-- 0048: the salon's own styles
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into salon_styles (salon_id, name, about, steps, service_id) values (:'salon', 'Degradé da casa', 'O nosso degradé.', array['Máquina 0 nas laterais', 'Tesoura em cima'], :'corte') returning id as st1 \gset
+do $$ begin insert into salon_styles (salon_id, name, photos) values ((select id from salons limit 1), 'Sem autorização', array[(select id from salons limit 1)::text || '/estilo-a.jpg']); raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+do $$ begin insert into salon_styles (salon_id, name, photos, photo_consent_at) values ((select id from salons limit 1), 'Foto alheia', array['outro-salao/estilo-a.jpg'], now()); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%foto_invalida%' then raise; end if; end $$;
+update salon_styles set photos = array[:'salon' || '/estilo-a.jpg'], photo_consent_at = now() where id = :'st1';
+insert into salon_styles (salon_id, name, active) values (:'salon', 'Escondido', false);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+do $$ begin insert into salon_styles (salon_id, name) values ((select id from salons limit 1), 'Da equipa'); raise exception 'SHOULD HAVE FAILED'; exception when insufficient_privilege then null; end $$;
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.check(count(*) = 1 and bool_and(name = 'Degradé da casa'), 'clients see only the active styles of the salon') from salon_styles;
+reset role;
 \echo All database checks passed

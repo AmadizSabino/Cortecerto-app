@@ -28,6 +28,11 @@ export interface StyleCard {
   steps: string[]
   /** Unlisted YouTube video id, when there is one. */
   video?: string
+  /** The salon's own style (migration 0048, lib/ownStyles.ts): its photos (public URLs) instead of the AI ones. */
+  own?: boolean
+  photos?: string[]
+  /** The salon's service this style is booked as, if it chose one. */
+  serviceId?: string | null
 }
 
 const BARBER: SalonType[] = ['barbearia']
@@ -594,9 +599,10 @@ export const salonTypes = (s: { type: string; areas?: string[] | null }) => [s.t
 
 export const cardById = (id: string | null | undefined) => STYLE_CARDS.find(c => c.id === id)
 
-export const cardImage = (c: StyleCard) => `/estilos/${c.id}.webp`
+/** The first photo; '' for a salon's own style without photos yet. */
+export const cardImage = (c: StyleCard) => c.own ? c.photos?.[0] ?? '' : `/estilos/${c.id}.webp`
 
 /** Photos per style: the first one, then the same style on two other people (different skin, hair and age). */
 export const PHOTOS_PER_STYLE = 3
-export const cardImages = (c: StyleCard) =>
+export const cardImages = (c: StyleCard) => c.own ? c.photos ?? [] :
   Array.from({ length: PHOTOS_PER_STYLE }, (_, i) => i === 0 ? cardImage(c) : `/estilos/${c.id}-${i + 1}.webp`)

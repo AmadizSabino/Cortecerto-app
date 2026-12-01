@@ -779,3 +779,16 @@ img.avatar { object-fit: cover; background: var(--soft, #eee); }
 .card.repeat { display: grid; gap: 8px; }
 .card.repeat h3, .card.repeat p { margin: 0; }
 .comm-table tr.paid-row td { border-top: 0; padding-top: 0; }
+
+/* The salon's own styles (migration 0048). */
+.style-ph { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; background: var(--soft, rgba(0,0,0,.06)); color: var(--muted); font-size: 2rem; font-weight: 700; }
+.style-strip .style-ph { width: 112px; height: 140px; aspect-ratio: auto; }
+.style-grid .style-ph { border-radius: 0; }
+.style-grid .tag.own { background: var(--accent); color: var(--accent-fg); }
+.style-editor { display: grid; gap: 10px; }
+.style-editor .photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.style-editor .photos figure { margin: 0; position: relative; }
+.style-editor .photos img { width: 96px; height: 120px; object-fit: cover; border-radius: 10px; display: block; }
+.style-editor .photos button { position: absolute; top: 4px; right: 4px; min-height: 0; padding: 2px 6px; font-size: .75rem; }
+.style-editor ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.style-editor ol li input { width: 100%; }

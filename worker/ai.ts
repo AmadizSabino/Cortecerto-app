@@ -118,6 +118,20 @@ Responde diretamente à pergunta, com datas, horas, clientes, serviços e profis
     system: `És o gestor de redes sociais de um salão em Portugal. ${PT} Dá 3 ideias de posts para esta semana, cada uma com o dia, o que fotografar ou filmar e uma legenda curta. Usa os dados dados; não inventes promoções que não existem.`,
     prompt: i => `Salão: ${str(i.salon, 80)} (${str(i.type, 30)}).\n${str(i.context, 2000)}`,
   },
+  // Salon: a first draft of the texts of one of the salon's own styles (Mais > Estilos), to review.
+  'style-draft': {
+    kind: 'text', who: 'salon', need: 'gestor', monthly: 100,
+    system: `Ajudas um salão a descrever um estilo que faz. ${PT} Responde só com estas linhas, por esta ordem:
+Sobre: uma ou duas frases para o cliente, sobre como fica.
+Para quem: a quem costuma ficar bem, numa frase.
+Dura: quanto tempo dura até à próxima visita.
+Tempo: minutos típicos, só o número.
+Material: ferramentas e produtos, separados por vírgulas.
+Passos:
+- um passo por linha, 4 a 8 passos, curtos e técnicos.
+Não prometas resultados de saúde nem uses marcas.`,
+    prompt: i => str(i.name, 60).length >= 2 ? `Tipo de salão: ${str(i.type, 30) || 'salão'}.\nEstilo: ${str(i.name, 60)}.${str(i.service, 80) ? `\nServiço: ${str(i.service, 80)}.` : ''}` : { error: 'Escreva o nome do estilo.' },
+  },
   // Salon: price ranges for the salon's services in its area. The salon always decides.
   'price-suggestions': {
     kind: 'text', who: 'salon', need: 'gestor', monthly: 20,
