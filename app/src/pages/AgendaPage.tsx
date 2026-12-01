@@ -54,6 +54,8 @@ export default function AgendaPage() {
   const [session, setSession] = useState<Session | null>()
   const [role, setRole] = useState<Role>('dono')
   const [manySalons, setManySalons] = useState(false)
+  // CorteCerto's own team: a shortcut to /admin (the same login can own test salons).
+  const [admin, setAdmin] = useState(false)
   // Just signed in with two or more salons: ask which one first (components/SalonPicker).
   const [picking, setPicking] = useState<SalonChoice[] | null>(null)
   const [salon, setSalon] = useState<Salon | null>()
@@ -103,6 +105,7 @@ export default function AgendaPage() {
 
   useEffect(() => {
     if (!session) return
+    supabase.rpc('is_platform_admin').then(({ data }) => setAdmin(data === true));
     (async () => {
       const mine = await loadMySalon(session.user.id)
       const s = mine.salon
@@ -254,7 +257,10 @@ export default function AgendaPage() {
           <p className="eyebrow">{manySalons ? <Link to="/mais#saloes" className="salon-switch" aria-label={`${salon.name}: mudar de salão`}>{salon.name} ▾</Link> : salon.name} · {new Date().toLocaleDateString('pt-PT', { timeZone: tz, day: 'numeric', month: 'short' }).replace('.', '')}</p>
           <h1>{greeting}<HelpLink screen="/painel" /></h1>
         </div>
-        <span className="avatar">{initials(salon.name)}</span>
+        <span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
+          {admin && <Link className="btn ghost inline sm" to="/admin">Admin</Link>}
+          <span className="avatar">{initials(salon.name)}</span>
+        </span>
       </header>
       {pending && pending.length > 0 && <TermsGate docs={pending} salonId={salon.id} onAccepted={() => setPending([])} />}
       {!(pending && pending.length > 0) && <>
