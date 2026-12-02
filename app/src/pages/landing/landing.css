@@ -618,10 +618,10 @@
   .lp-sbar:not(.on-sector) .lp-scard img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
 }
 /* Home page on computers too: one row of nine photo tiles */
-.lp-sbar:not(.on-sector) ul { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px; }
+.lp-sbar:not(.on-sector) ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .lp-sbar:not(.on-sector) .lp-scard { flex-direction: column; gap: 6px; width: 100%; box-sizing: border-box; padding: 5px 5px 10px; white-space: normal; text-align: center; font-size: .9rem; line-height: 1.15; }
 .lp-sbar:not(.on-sector) .lp-scard img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
-@media (max-width: 1000px) { .lp-sbar:not(.on-sector) ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .lp-sbar:not(.on-sector) ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .lp-sbar:not(.on-sector) ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .lp-sbar:not(.on-sector) .lp-scard { font-size: .82rem; padding: 4px 4px 8px; } }
 /* Movement (Francisco, 2026-11-28): the cards come in one after another, then drift gently out of step,
    and each photo zooms in slowly. Hover lifts and tilts. Off for people who ask for less motion. */

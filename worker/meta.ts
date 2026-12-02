@@ -56,7 +56,7 @@ async function page(request: Request, env: MetaEnv): Promise<Response> {
 }
 
 /** Pages for each kind of business (app/src/lib/industries.ts INDUSTRY_IDS; a test keeps the two lists equal). */
-export const SECTOR_PAGES = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'varios-servicos']
+export const SECTOR_PAGES = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'quiropraxia', 'osteopatia', 'fisioterapia', 'varios-servicos']
 const SECTOR = new RegExp(`^/(${SECTOR_PAGES.join('|')})/?$`)
 
 /** The pre-rendered file for a public site path: "/" -> /landing, "/unhas" -> /setor/unhas. Null for app routes. */

@@ -91,7 +91,7 @@ export function SalonNotes({ salonId }: { salonId: string }) {
 interface AuditRow { id: number; at: string; actor_email: string | null; salon_id: string | null; salon_name: string | null; action: string; details: Record<string, unknown> }
 const ACTION: Record<string, string> = {
   assinatura: 'Assinatura alterada', fatura_enviada: 'Fatura enviada', fatura_paga: 'Fatura paga', fatura_alterada: 'Fatura alterada',
-  fatura_apagada: 'Fatura apagada', dados_faturacao: 'Dados de faturação', definicoes: 'Definições',
+  fatura_apagada: 'Fatura apagada', dados_faturacao: 'Dados de faturação', definicoes: 'Definições', tipo_negocio: 'Tipo de negócio',
 }
 const d = (v: unknown) => typeof v === 'string' && v ? new Date(v).toLocaleDateString('pt-PT') : '—'
 
@@ -108,6 +108,7 @@ function describe(r: AuditRow): string {
   }
   if (r.action.startsWith('fatura')) return [x.numero, typeof x.valor_cents === 'number' && `${(x.valor_cents / 100).toFixed(2).replace('.', ',')} €`, x.metodo && (METHOD_LABEL[x.metodo as PaymentMethod] ?? x.metodo)].filter(Boolean).join(' · ')
   if (r.action === 'definicoes') return String(x.chave ?? '')
+  if (r.action === 'tipo_negocio') return `${x.antes} → ${x.depois}`
   if (r.action === 'dados_faturacao') return [x.nome, x.nif && `NIF ${x.nif}`].filter(Boolean).join(' · ')
   return ''
 }

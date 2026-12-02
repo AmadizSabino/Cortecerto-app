@@ -181,10 +181,14 @@ const PHRASES: Record<string, Phrase[]> = {
     { title: 'Pack de sessões', text: 'Pele lisa sem complicações. {oferta} · {quando}. Marque já: {link}' },
     { title: 'Antes das férias', text: 'Pronta para a praia? {oferta} · {quando}. Marque em {link}' },
   ],
+  terapia: [
+    { title: 'Horas livres', text: 'Ainda há horas livres {quando}. {oferta}. Marque a sua sessão em {link}' },
+    { title: 'Pack de sessões', text: 'Sessões marcadas com tempo e sem esperas: {oferta} · {quando}. Marque em {link}' },
+  ],
 }
 
 /** The closest set of phrases and ideas for the newer types (migration 0022). */
-const family = (type: string) => ({ estetica: 'depilacao', massagem: 'depilacao', spa: 'depilacao', sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro' } as Record<string, string>)[type] ?? type
+const family = (type: string) => ({ estetica: 'depilacao', massagem: 'depilacao', spa: 'depilacao', sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro', quiropraxia: 'terapia', osteopatia: 'terapia', fisioterapia: 'terapia' } as Record<string, string>)[type] ?? type
 export const phrasesFor = (type: string): Phrase[] => [...(PHRASES[family(type)] ?? []), ...PHRASES.todos]
 
 export function fillPhrase(text: string, v: { oferta: string; quando: string; salao: string; link: string }): string {
@@ -196,6 +200,8 @@ export function hashtags(type: string, town?: string | null): string {
   const base: Record<string, string[]> = {
     barbearia: ['barbearia', 'barbeiro', 'degrade', 'barba'], cabeleireiro: ['cabeleireiro', 'cabelo', 'madeixas', 'penteado'],
     unhas: ['unhas', 'nailart', 'manicure', 'gelinho'], depilacao: ['depilacao', 'estetica', 'beleza', 'pelelisa'],
+    quiropraxia: ['quiropraxia', 'quiropratico', 'bemestar', 'postura'], osteopatia: ['osteopatia', 'osteopata', 'bemestar', 'postura'],
+    fisioterapia: ['fisioterapia', 'fisioterapeuta', 'desporto', 'bemestar'],
   }
   const t = town?.split(',').pop()?.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
   return [...(base[type] ?? base.barbearia), ...(t ? [t, `${(base[type] ?? base.barbearia)[0]}${t}`] : []), 'portugal'].map(h => `#${h}`).join(' ')

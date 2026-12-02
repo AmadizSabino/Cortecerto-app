@@ -38,6 +38,7 @@ import { bookingPrice } from '../lib/pricing'
 import Login from '../components/Login'
 import HelpLink from '../HelpLink'
 import AiTryOn from '../components/AiTryOn'
+import { isTherapy } from '../lib/onboarding'
 import AskAssistant from '../components/AskAssistant'
 import { styleOptions } from '../lib/styles'
 import { cardById, type StyleCard } from '../lib/styleCatalog'
@@ -400,7 +401,7 @@ export default function AgendaPage() {
                   onClick={() => markAsked(b.id)}><WhatsAppIcon size={16} />{asked.has(b.id) ? 'Avaliação pedida ✓' : 'Pedir avaliação Google'}</a>}
                 {(b.status === 'cancelada' || b.status === 'faltou') && freeing !== b.id && usableWindow(new Date(b.starts_at), new Date(b.ends_at), new Date()) && <button className="btn-inline" onClick={() => setFreeing(b.id)}>Oferecer a vaga</button>}
                 {(b.status === 'pendente' || b.status === 'confirmada') && !b.proposed_starts_at && proposing !== b.id && <button onClick={() => setProposing(b.id)}>Sugerir outro horário</button>}
-                {b.status !== 'cancelada' && b.status !== 'faltou' && can(role, 'clientes') && <button onClick={() => setTrying(trying === b.id ? null : b.id)}><Icon name="camera" size={14} />Antes e depois</button>}
+                {b.status !== 'cancelada' && b.status !== 'faltou' && can(role, 'clientes') && !isTherapy(salon.type) && <button onClick={() => setTrying(trying === b.id ? null : b.id)}><Icon name="camera" size={14} />Antes e depois</button>}
                 {(b.status === 'pendente' || b.status === 'confirmada') && <button className="link" onClick={() => setEditing(b.id)}>Editar</button>}
                 </>}
               </div>

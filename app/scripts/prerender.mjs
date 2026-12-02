@@ -17,7 +17,7 @@ const ld = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web, iOS, Android',
   inLanguage: 'pt-PT',
-  description: 'Software de marcações online para barbearias, cabeleireiros, unhas, estética, depilação, massagens e spas em Portugal: agenda online, lembretes por WhatsApp, fila de espera e ferramentas de IA.',
+  description: 'Software de marcações online para barbearias, cabeleireiros, unhas, estética, depilação, massagens, spas, quiropraxia, osteopatia e fisioterapia em Portugal: agenda online, lembretes por WhatsApp, fila de espera e ferramentas de IA.',
   offers: { '@type': 'Offer', price: '19.90', priceCurrency: 'EUR', description: 'Por mês, mais IVA. 30 dias grátis, sem cartão.' },
   publisher: { '@type': 'Organization', name: 'Amadiz Sabino Consulting, Lda.' },
 }
