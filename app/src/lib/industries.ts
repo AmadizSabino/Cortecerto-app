@@ -10,7 +10,7 @@ import type { SalonType } from './onboarding'
  * prices are always the salon's.
  */
 
-export const INDUSTRY_IDS = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'varios-servicos'] as const
+export const INDUSTRY_IDS = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'quiropraxia', 'osteopatia', 'fisioterapia', 'varios-servicos'] as const
 export type IndustryId = typeof INDUSTRY_IDS[number]
 
 /** Six colours per sector, checked for AA contrast (white on accent, accent on paper): lib/industries.test.ts. */
@@ -263,6 +263,86 @@ export const INDUSTRIES: Industry[] = [
     ],
     final: 'A próxima manutenção esquecida pode ser a última.',
     meta: { title: 'CorteCerto para sobrancelhas e pestanas · Marcações online', description: 'Lembretes de manutenção do seu WhatsApp, fichas de estilo e packs de sessões. 30 dias grátis, sem cartão.' },
+  },
+  {
+    id: 'quiropraxia', name: 'Quiropraxia', signup: 'Crie a sua clínica de quiropraxia', type: 'quiropraxia', areas: [], place: 'marquesa',
+    palette: P('#2f6b5e', '#26574c', '#dfeee9', '#f6f9f8', '#e9f0ee', '#d6e2de'),
+    pill: 'Para quiropráticos',
+    title: ['Os seus pacientes marcam sozinhos.', 'Você trata.'],
+    lead: 'Primeira consulta, sessões de seguimento e manutenção numa agenda online. O paciente marca a qualquer hora, recebe o lembrete do seu WhatsApp e muda a hora sozinho se não puder vir.',
+    booking: 'Sessão de quiropraxia, quinta 18:30',
+    pains: [
+      'O telefone toca a meio de um ajuste e não pode atender.',
+      'O paciente devia voltar daqui a duas semanas e esquece-se de marcar.',
+      'Uma falta deixa um buraco na agenda que ninguém preenche.',
+    ],
+    hook: 'No fim da sessão, marca logo a próxima. Na véspera, um toque e o lembrete sai do seu WhatsApp.',
+    features: [
+      ['week', 'Primeira consulta e seguimento', 'Cada serviço com a sua duração e preço: a primeira consulta mais longa, as sessões de seguimento mais curtas.'],
+      ['bell', 'Lembretes sem custo', 'Na véspera, um toque por paciente e a mensagem sai do seu WhatsApp, com o link para mudar de hora.'],
+      ['gift', 'Packs de sessões', 'Venda um pack de sessões e a app conta as que faltam a cada visita.'],
+    ],
+    sample: ['Clínica Coluna', 'Rui', 'Sessão de quiropraxia'], demo: 'Terapias', calc: { perWeek: 3, avg: 40 }, styles: false,
+    faq: [
+      ['Posso guardar a ficha clínica do paciente?', 'Não. A CorteCerto trata só das marcações: nome, telemóvel e a hora. Registos clínicos e dados de saúde ficam no seu sistema clínico, como manda o RGPD.'],
+      ['Preciso de tempo entre pacientes.', 'Cada serviço tem um campo Intervalo. Diga quantos minutos precisa entre sessões e a agenda guarda esse tempo.'],
+      ['Tenho duas marquesas e dois quiropráticos.', 'Cada pessoa tem a sua agenda e os seus horários. Junte as marquesas em Salas e equipamentos e nunca ficam duas marcações na mesma à mesma hora.'],
+    ],
+    final: 'O próximo paciente que se esquece pode ser o último.',
+    meta: { title: 'CorteCerto para quiropraxia · Marcações online de pacientes', description: 'Marcações online, lembretes do seu WhatsApp, primeira consulta e seguimento, packs de sessões. 30 dias grátis, sem cartão.' },
+  },
+  {
+    id: 'osteopatia', name: 'Osteopatia', signup: 'Crie a sua clínica de osteopatia', type: 'osteopatia', areas: [], place: 'marquesa',
+    palette: P('#4a5f8a', '#3d4f73', '#e3e8f2', '#f7f8fb', '#eceff5', '#dadfe9'),
+    pill: 'Para osteopatas',
+    title: ['Menos chamadas para marcar.', 'Mais tempo para os pacientes.'],
+    lead: 'Os pacientes escolhem a hora na sua página, recebem o lembrete do seu WhatsApp e mudam a hora sozinhos. Trabalha na clínica, ao domicílio ou nos dois, com a taxa de deslocação que define.',
+    booking: 'Sessão de osteopatia, segunda 10:00',
+    pains: [
+      'Passa os intervalos a responder a mensagens para marcar.',
+      'Trabalha em dois sítios e a agenda está num caderno.',
+      'O paciente falta e a hora fica perdida.',
+    ],
+    hook: 'Um link na bio, no Google e no WhatsApp. O paciente marca sozinho e a sua agenda fica certa.',
+    features: [
+      ['week', 'Horários por dia e por sítio', 'Defina os dias e as horas em que atende, as folgas e as férias. A página só mostra horas livres.'],
+      ['home', 'Domicílio', 'O paciente diz onde é e a app junta a taxa de deslocação que definiu. O preço é sempre seu.'],
+      ['bell', 'Lembretes sem custo', 'Na véspera, um toque por paciente e a mensagem sai do seu WhatsApp, com o link para mudar de hora.'],
+    ],
+    sample: ['Osteo Setúbal', 'Ana', 'Sessão de osteopatia'], demo: 'Terapias', calc: { perWeek: 3, avg: 45 }, styles: false,
+    faq: [
+      ['Posso guardar a ficha clínica do paciente?', 'Não. A CorteCerto trata só das marcações: nome, telemóvel e a hora. Registos clínicos e dados de saúde ficam no seu sistema clínico, como manda o RGPD.'],
+      ['A primeira consulta é mais longa.', 'Cada serviço tem a sua duração e o seu preço. A agenda só mostra as horas onde a consulta cabe inteira.'],
+    ],
+    final: 'A próxima hora vazia pode ser a última.',
+    meta: { title: 'CorteCerto para osteopatia · Marcações online de pacientes', description: 'Marcações online, lembretes do seu WhatsApp, clínica e domicílio na mesma agenda. 30 dias grátis, sem cartão.' },
+  },
+  {
+    id: 'fisioterapia', name: 'Fisioterapia', signup: 'Crie a sua clínica de fisioterapia', type: 'fisioterapia', areas: [], place: 'sala',
+    palette: P('#1f6c87', '#1a5a71', '#dcedf3', '#f5f9fa', '#e7f0f3', '#d3e3e8'),
+    pill: 'Para fisioterapeutas e clínicas',
+    title: ['Cada fisioterapeuta, cada sessão,', 'na hora certa.'],
+    lead: 'A agenda de cada fisioterapeuta, as salas e os equipamentos num só ecrã. Os pacientes marcam online, recebem o lembrete do WhatsApp da clínica e voltam para a sessão seguinte.',
+    booking: 'Sessão de fisioterapia, terça 17:00',
+    pains: [
+      'Os fisioterapeutas têm horários diferentes e ninguém sabe quem está livre.',
+      'O plano tem dez sessões e o paciente deixa de aparecer a meio.',
+      'Dois pacientes marcados para o mesmo equipamento à mesma hora.',
+    ],
+    hook: 'Venda o plano como pack de sessões. A app conta as que faltam e, quando o paciente tarda a voltar, a mensagem já está escrita.',
+    features: [
+      ['week', 'Agenda de cada fisioterapeuta', 'Horários, folgas e férias de cada pessoa. O paciente escolhe com quem quer marcar.'],
+      ['gift', 'Packs de sessões', 'Um plano de várias sessões com preço próprio. A app conta as que faltam a cada visita.'],
+      ['bell', 'Convidar a voltar', 'Quem não voltou aparece numa lista. Um toque e a mensagem sai do WhatsApp da clínica.'],
+    ],
+    sample: ['FisioMove', 'Carlos', 'Sessão de fisioterapia'], demo: 'Terapias', calc: { perWeek: 4, avg: 35 }, styles: false,
+    faq: [
+      ['Posso guardar a ficha clínica do paciente?', 'Não. A CorteCerto trata só das marcações: nome, telemóvel e a hora. Registos clínicos e dados de saúde ficam no seu sistema clínico, como manda o RGPD.'],
+      ['Tenho salas e equipamentos partilhados.', 'Junte-os em Salas e equipamentos e diga que serviços usam cada um. A agenda só marca quando há um livre, sem custo extra.'],
+      ['Aceitam seguros ou acordos?', 'A CorteCerto não trata de seguros nem de faturação a entidades. O preço de cada sessão é o seu e pode escrever na descrição do serviço com que acordos trabalha.'],
+    ],
+    final: 'A próxima sessão esquecida pode ser a última.',
+    meta: { title: 'CorteCerto para fisioterapia · Marcações online de pacientes', description: 'Agenda de cada fisioterapeuta, salas e equipamentos, packs de sessões e lembretes do WhatsApp da clínica. 30 dias grátis, sem cartão.' },
   },
   {
     id: 'varios-servicos', name: 'Faço várias coisas', signup: 'Crie o seu salão', type: null, areas: [], place: 'lugar',

@@ -17,6 +17,7 @@ import { AdminPartners } from './admin/AdminPartners'
 import { DocTags } from './admin/Documents'
 import { docDetail, documentRows } from '../lib/money'
 import { AdminHelp, type AdminTab } from './admin/AdminHelp'
+import { SALON_TYPES } from '../lib/onboarding'
 
 interface AdminSalon extends BillingFields { id: string; name: string; slug: string; type: string; created_at: string; is_demo?: boolean; heard_from?: string | null; heard_detail?: string | null }
 
@@ -32,6 +33,7 @@ const withVat = (Math.round(PLAN.priceCents * (1 + PLAN.vatRate)) / 100).toFixed
 type Tab = AdminTab
 type Filter = 'todos' | 'gratis' | 'ativos' | 'por_pagar' | 'risco'
 const FILTERS: [Filter, string][] = [['todos', 'Todos'], ['gratis', 'Grátis'], ['ativos', 'Ativos'], ['por_pagar', 'Por pagar'], ['risco', 'Em risco']]
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(SALON_TYPES.map(t => [t.id, t.label]))
 const thisMonth = () => new Date().toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
 
 /** CorteCerto's own admin area: every salon's plan, and its invoices. */
@@ -46,6 +48,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('resumo')
   const [filter, setFilter] = useState<Filter>('todos')
   const [sort, setSort] = useState<'recentes' | 'marcacoes' | 'login' | 'saude'>('recentes')
+  const [typeFilter, setTypeFilter] = useState('')
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
   async function load() {
@@ -85,6 +88,7 @@ export default function AdminPage() {
   const rows = new Map<string, AdminSalonRow>((dash?.salons ?? []).map(r => [r.id, r]))
   const extra = extraSalonIds(dash?.salons ?? []) // migration 0040: 9,90 € salons
   const counts = salons.reduce<Record<string, number>>((c, s) => { const k = billingState(s).kind; c[k] = (c[k] ?? 0) + 1; return c }, {})
+  const byType = salons.reduce<Record<string, number>>((c, s) => { c[s.type] = (c[s.type] ?? 0) + 1; return c }, {})
   const matches = (s: AdminSalon) => {
     const k = billingState(s).kind, r = rows.get(s.id)
     if (filter === 'gratis') return k === 'experimental'
@@ -95,7 +99,7 @@ export default function AdminPage() {
   }
   const time = (iso?: string | null) => iso ? new Date(iso).getTime() : 0
   const shown = salons
-    .filter(s => (!q || `${s.name} ${s.slug} ${rows.get(s.id)?.owner_email ?? ''}`.toLowerCase().includes(q.toLowerCase())) && matches(s))
+    .filter(s => (!q || `${s.name} ${s.slug} ${rows.get(s.id)?.owner_email ?? ''}`.toLowerCase().includes(q.toLowerCase())) && matches(s) && (!typeFilter || s.type === typeFilter))
     .sort((a, b) => {
       const ra = rows.get(a.id), rb = rows.get(b.id)
       if (sort === 'marcacoes') return (rb?.bookings_30d ?? 0) - (ra?.bookings_30d ?? 0)
@@ -103,7 +107,7 @@ export default function AdminPage() {
       if (sort === 'saude') return (ra ? health(ra).score : 0) - (rb ? health(rb).score : 0)
       return time(b.created_at) - time(a.created_at)
     })
-  const openSalon = (id: string) => { setTab('saloes'); setFilter('todos'); setQ(''); setOpen(id) }
+  const openSalon = (id: string) => { setTab('saloes'); setFilter('todos'); setTypeFilter(''); setQ(''); setOpen(id) }
 
   return (
     <main className="page wide">
@@ -146,6 +150,12 @@ export default function AdminPage() {
             <option value="saude">Saúde (pior primeiro)</option>
           </select>
         </label>
+        <label className="sort">Tipo
+          <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+            <option value="">Todos ({salons.length})</option>
+            {SALON_TYPES.map(t => <option key={t.id} value={t.id}>{t.label} ({byType[t.id] ?? 0})</option>)}
+          </select>
+        </label>
       </div>
       {shown.map(s => {
         const b = billingState(s)
@@ -155,7 +165,7 @@ export default function AdminPage() {
         return (
           <section key={s.id} className="card">
             <button className="client-head" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
-              <span><b>{s.name}</b><small className="muted">/s/{s.slug} · {s.created_at && `desde ${new Date(s.created_at).toLocaleDateString('pt-PT')}`}</small>
+              <span><b>{s.name}</b><small className="muted">{TYPE_LABEL[s.type] ?? s.type} · /s/{s.slug} · {s.created_at && `desde ${new Date(s.created_at).toLocaleDateString('pt-PT')}`}</small>
                 {r && <small className="muted">Login {since(r.last_sign_in_at)} · {r.bookings_30d} {r.bookings_30d === 1 ? 'marcação' : 'marcações'} em 30 d{r.bookings_30d > 0 && ` · ${Math.round(100 * r.online_30d / r.bookings_30d)}% online`}</small>}</span>
               <span className="tags">
               {s.is_demo && <span className="tag cancelada">Demo</span>}
@@ -259,6 +269,8 @@ function SalonAdmin({ salon, onChanged }: { salon: AdminSalon; onChanged: () => 
       <button className="btn" onClick={savePlan}>Guardar assinatura</button>
       {planMsg && <p className={planMsg.ok ? 'ok' : 'error'}>{planMsg.text}</p>}
 
+      <SalonType salon={salon} onChanged={onChanged} />
+
       <h3 style={{ marginTop: 20 }}>Pedidos de pagamento e faturas</h3>
       {invoices === undefined && <p className="muted">A carregar…</p>}
       {invoices?.length === 0 && <p className="muted">Ainda nada enviado a este salão.</p>}
@@ -313,5 +325,33 @@ function SalonAdmin({ salon, onChanged }: { salon: AdminSalon; onChanged: () => 
       <BillingDetails salonId={salon.id} />
       <SalonNotes salonId={salon.id} />
     </div>
+  )
+}
+
+/** The salon's type of business (migration 0052): moves a salon that signed up under the wrong one. */
+function SalonType({ salon, onChanged }: { salon: AdminSalon; onChanged: () => void }) {
+  const [type, setType] = useState(salon.type)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  async function save() {
+    setMsg(undefined)
+    const { error } = await supabase.rpc('admin_set_salon_type', { p_salon: salon.id, p_type: type })
+    if (error) return setMsg({ ok: false, text: /function|schema cache/i.test(error.message) ? 'Precisa da migração 0052 (supabase/migrations/0052_therapy_types.sql).' : 'Não foi possível mudar o tipo.' })
+    setMsg({ ok: true, text: 'Tipo mudado. Fica no registo de alterações.' })
+    onChanged()
+  }
+  return (
+    <>
+      <h3 style={{ marginTop: 20 }}>Tipo de negócio</h3>
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <label className="grow">Tipo
+          <select value={type} onChange={e => setType(e.target.value)}>
+            {SALON_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </label>
+        <button className="btn" disabled={type === salon.type} onClick={save}>Mudar tipo</button>
+      </div>
+      <p className="muted small">Muda as palavras, as sugestões e os estilos que o salão vê. Os serviços, os preços e as marcações ficam iguais.</p>
+      {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.text}</p>}
+    </>
   )
 }

@@ -11,6 +11,7 @@ import { addDays, dateInTz, zonedToUtc } from '../lib/time'
 import { themeById, themeStyle } from '../lib/themes'
 import HelpLink from '../HelpLink'
 import AiTryOn from '../components/AiTryOn'
+import { isTherapy } from '../lib/onboarding'
 import AiPhotosLeft from '../components/AiPhotosLeft'
 import AskAssistant from '../components/AskAssistant'
 import { styleOptions } from '../lib/styles'
@@ -95,7 +96,7 @@ export default function AiPage() {
     'owner-assistant': <AskAssistant salon={salon} owner={role === 'dono'} />,
     'weekly-report': <TextTool feature="weekly-report" label="Fazer o relatório da semana" build={() => ({ context })} />,
     'review-reply': <TextTool feature="review-reply" label="Escrever resposta" fields={[{ key: 'stars', label: 'Estrelas (1 a 5)', placeholder: '5' }, { key: 'review', label: 'Texto da avaliação', rows: 4 }]} build={v => ({ review: v.review, stars: v.stars, salon: salon.name })} />,
-    'before-after': <AiTryOn feature="before-after" title="Antes e depois" intro="Tire a foto do antes e mostre ao cliente como vai ficar. Também está em Hoje, em cada marcação."
+    'before-after': isTherapy(salon.type) ? <p className="muted">Não está disponível para terapias: fotos de pacientes são dados de saúde.</p> : <AiTryOn feature="before-after" title="Antes e depois" intro="Tire a foto do antes e mostre ao cliente como vai ficar. Também está em Hoje, em cada marcação."
       styles={styleOptions(salon.type, Object.values(services).map(s => s.name))} />,
     'price-suggestions': <TextTool feature="price-suggestions" label="Ver sugestões" fields={[{ key: 'city', label: 'Zona', placeholder: 'Ex.: Lisboa, Arroios' }]}
       build={v => ({ city: v.city || salon.address || '', type: salon.type, services: Object.values(services).map(s => `${s.name}: ${euros(s.price_cents)}, ${s.duration_min} min`).join('\n') })} />,

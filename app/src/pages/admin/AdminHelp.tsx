@@ -43,6 +43,7 @@ const ADMIN_HELP: Record<AdminTab, string[]> = {
   ],
   saloes: [
     'Procure um salão pelo nome e toque para o abrir.',
+    'Em "Tipo" vê quantos salões há de cada negócio (barbearias, quiropraxia, fisioterapia...) e filtra a lista. Dentro do salão, "Tipo de negócio" › "Mudar tipo" corrige quem se registou no tipo errado (fica no registo de alterações).',
     'Para desbloquear um salão que pagou: Estado "Ativa", "Pago até" numa data futura e "Guardar assinatura". (Marcar a fatura como paga em Dinheiro faz isto por si.)',
     'Para dar a fatura ao salão: escolha o PDF e carregue-o. O salão vê-o e descarrega-o em Assinatura.',
     'Em cada salão pode guardar os dados de faturação (NIF, email), escrever notas internas e ver o registo de alterações.',

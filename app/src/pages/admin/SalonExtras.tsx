@@ -91,7 +91,7 @@ export function SalonNotes({ salonId }: { salonId: string }) {
 interface AuditRow { id: number; at: string; actor_email: string | null; salon_id: string | null; salon_name: string | null; action: string; details: Record<string, unknown> }
 const ACTION: Record<string, string> = {
   assinatura: 'Assinatura alterada', fatura_enviada: 'Fatura enviada', fatura_paga: 'Fatura paga', fatura_alterada: 'Fatura alterada',
-  fatura_apagada: 'Fatura apagada', dados_faturacao: 'Dados de faturação', definicoes: 'Definições',
+  fatura_apagada: 'Fatura apagada', dados_faturacao: 'Dados de faturação', definicoes: 'Definições', tipo_negocio: 'Tipo de negócio',
   parceiro_criado: 'Parceiro criado', parceiro_alterado: 'Parceiro alterado', parceiro_apagado: 'Parceiro apagado',
   parceiro_salao: 'Salão ligado a parceiro', parceiro_salao_removido: 'Salão tirado de parceiro',
   parceiro_pagamento: 'Pagamento a parceiro', parceiro_pagamento_apagado: 'Pagamento a parceiro apagado',
@@ -113,6 +113,7 @@ function describe(r: AuditRow): string {
   if (r.action.startsWith('parceiro')) return [x.parceiro ?? x.nome, x.codigo && `código ${x.codigo}`, x.percentagem != null && `${x.percentagem}%`, x.meses != null && `${x.meses} meses`,
     typeof x.valor_cents === 'number' && `${(x.valor_cents / 100).toFixed(2).replace('.', ',')} €`, x.recibo && `recibo ${x.recibo}`, x.ativo === false && 'inativo'].filter(Boolean).join(' · ')
   if (r.action === 'definicoes') return String(x.chave ?? '')
+  if (r.action === 'tipo_negocio') return `${x.antes} → ${x.depois}`
   if (r.action === 'dados_faturacao') return [x.nome, x.nif && `NIF ${x.nif}`].filter(Boolean).join(' · ')
   return ''
 }

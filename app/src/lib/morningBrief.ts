@@ -111,7 +111,7 @@ const IDEAS: Record<string, [string, string][]> = {
     ['Pergunta nos stories', 'Uma pergunta simples aos clientes, para dar conversa e lembrar que existe.'],
   ],
 }
-const family = (t: string) => IDEAS[t] ? t : ({ sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro' } as Record<string, string>)[t] ?? (['depilacao', 'estetica', 'massagem', 'spa'].includes(t) ? 'pele' : 'barbearia')
+const family = (t: string) => IDEAS[t] ? t : ({ sobrancelhas: 'unhas', maquilhagem: 'cabeleireiro' } as Record<string, string>)[t] ?? (['depilacao', 'estetica', 'massagem', 'spa', 'quiropraxia', 'osteopatia', 'fisioterapia'].includes(t) ? 'pele' : 'barbearia')
 
 /** One idea a day, turning over the list. */
 export function postIdea(type: string, today: string): [string, string] {
