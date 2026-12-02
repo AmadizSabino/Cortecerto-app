@@ -191,7 +191,7 @@ export function AdminOps() {
             <label>Máximo de emails por dia (contando com as dicas)<input inputMode="numeric" value={morning.maximo} onChange={e => setMorning({ ...morning, maximo: e.target.value })} /></label>
             <button onClick={() => saveMorning(morning)}>Guardar</button>
           </div>
-          <button className="btn ghost inline sm" onClick={sendMorningSample}>Enviar um exemplo para mim</button>
+          <button className="btn inline sm" onClick={sendMorningSample}>Enviar um exemplo para mim</button>
           <p className="muted small">O email de hoje do salão com mais marcações esta semana, para o seu email de entrada.</p>
           <p className="muted small">O plano grátis da Resend envia 100 emails por dia, contando com os avisos de marcações. Os salões com mais marcações recebem primeiro.</p>
         </section>
