@@ -1,6 +1,6 @@
 /** /admin: a short "how to use this tab" under the tabs, closed until opened. */
 
-export type AdminTab = 'resumo' | 'dinheiro' | 'site' | 'contactos' | 'saloes' | 'sistema'
+export type AdminTab = 'resumo' | 'dinheiro' | 'site' | 'contactos' | 'parceiros' | 'saloes' | 'sistema'
 
 const ADMIN_HELP: Record<AdminTab, string[]> = {
   resumo: [
@@ -31,6 +31,15 @@ const ADMIN_HELP: Record<AdminTab, string[]> = {
     '"Para falar hoje" mostra quem tem o próximo contacto marcado para hoje ou já passou.',
     'Depois de cada conversa, abra o contacto, mude o estado, escreva uma nota e marque o próximo contacto.',
     'Quando o salão criar conta, escolha essa conta no contacto para seguir o resultado.',
+  ],
+  parceiros: [
+    'Parceiros são pessoas que não são salões (um quiroprático, um contabilista, um fornecedor) e que trazem negócios. Cada um tem um código e um link.',
+    'Toque em "+ Novo parceiro", escreva o nome e confirme o código, a percentagem e os meses (por omissão 20% durante 12 meses). Depois toque em "Enviar o código" para lhe mandar o link por WhatsApp.',
+    'Quem criar conta pelo link, ou escrever o código no último passo do registo, fica ligado ao parceiro. Se alguém se esqueceu do código, abra o parceiro e use "Ligar um salão".',
+    'A comissão conta só o que o negócio pagou (pedidos e faturas marcados como pagos em Dinheiro), sem IVA, a partir do primeiro pagamento e durante os meses combinados.',
+    'Para pagar: peça ao parceiro o recibo (recibo verde) do valor "por pagar", faça a transferência e toque em "Registar pagamento" com o número do recibo.',
+    'Mudar a percentagem ou os meses de um parceiro só vale para os negócios que aderirem depois. Desligar "Ativo" faz o código deixar de funcionar no registo.',
+    '"Enviar o resumo" manda ao parceiro quantos negócios trouxe, o que ganhou e o que falta pagar. Tudo o que muda fica no registo de alterações (Sistema).',
   ],
   saloes: [
     'Procure um salão pelo nome e toque para o abrir.',

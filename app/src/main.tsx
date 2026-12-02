@@ -10,7 +10,7 @@ import './lib/install'
 import { captureInvite } from './lib/referral'
 
 installErrorReporting()
-// ?convite=<slug>: a salon invited this one (migration 0034). Kept until the salon is created.
+// ?convite=<slug> (a salon, migration 0034) or ?ref=<code> (a partner, 0053). Kept until the salon is created.
 captureInvite()
 
 createRoot(document.getElementById('root')!).render(

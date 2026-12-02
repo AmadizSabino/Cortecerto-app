@@ -371,6 +371,7 @@ export const HELP: HelpTopic[] = [
       'Abra Mais › Convidar um colega.',
       'Toque em "Enviar por WhatsApp" e escolha o colega. A mensagem já leva o seu link.',
       'O colega cria o salão pelo link e tem 30 dias grátis para experimentar.',
+      'Se o colega criar conta sem o link, pode escrever o seu código no último passo do registo, em "Código de convite": é o fim do seu link de marcação (a parte depois de /s/).',
       'Quando ele pagar o primeiro mês, a CorteCerto junta um mês grátis à sua assinatura e à dele. Vê o estado de cada colega na mesma página.',
     ],
     tip: 'A sua página de marcação também tem, no fim, "É dono de um salão?" com o seu convite: um cliente que tenha um salão também conta.',

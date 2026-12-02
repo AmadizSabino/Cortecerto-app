@@ -10,7 +10,7 @@ import { REQUIRED } from '../lib/legal'
 import { recordAcceptance } from '../lib/acceptance'
 import { parseEuros, slugify, SUGGESTED_SERVICES, WEEKDAYS, type SalonType } from '../lib/onboarding'
 import BusinessProfile, { type Profile } from '../components/BusinessProfile'
-import { clearInvite, savedInvite } from '../lib/referral'
+import { cleanCode, clearInvite, savedInvite } from '../lib/referral'
 import { industryById, savedSector } from '../lib/industries'
 import { chooseSalon } from '../lib/mySalon'
 import { PLAN } from '../lib/plan'
@@ -60,14 +60,28 @@ export default function OnboardingPage() {
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
   const [heard, setHeard] = useState<Heard | ''>('')
   const [heardDetail, setHeardDetail] = useState('')
-  // Invited by another salon (?convite=, migration 0034): who, to show it and record it after sign-up.
-  const [invite] = useState(() => savedInvite())
+  // Invited by another salon (?convite=, migration 0034) or a partner (?ref=, 0053), or a code typed in
+  // step 4: whose it is, to show it and record it after sign-up.
+  const [invite, setInvite] = useState(() => savedInvite() ?? '')
   // ?novo=1 from Mais > Os seus salões: an owner adding another salon to the same account (migration 0040).
   const [another] = useState(() => new URLSearchParams(location.search).has('novo'))
-  const [inviter, setInviter] = useState<string | null>(null)
+  const [inviter, setInviter] = useState<{ kind: 'parceiro' | 'salao'; name: string } | null>(null)
+  const [checked, setChecked] = useState('')
   useEffect(() => {
-    if (!invite) return
-    supabase.from('salons').select('name').eq('slug', invite).maybeSingle().then(({ data }) => { if (data) setInviter((data as { name: string }).name) })
+    const code = cleanCode(invite)
+    setInviter(null); setChecked('')
+    if (code.length < 3) return
+    let live = true
+    const t = setTimeout(async () => {
+      // A partner's code first (before migration 0053 the call fails and only salon invites work).
+      const p = await supabase.rpc('partner_code_name', { p_code: code })
+      const s = typeof p.data === 'string' && p.data ? null : await supabase.from('salons').select('name').eq('slug', code).maybeSingle()
+      if (!live) return
+      if (typeof p.data === 'string' && p.data) setInviter({ kind: 'parceiro', name: p.data })
+      else if (s?.data) setInviter({ kind: 'salao', name: (s.data as { name: string }).name })
+      setChecked(code)
+    }, 400)
+    return () => { live = false; clearTimeout(t) }
   }, [invite])
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
@@ -146,10 +160,13 @@ export default function OnboardingPage() {
     if (salonId) await supabase.from('salons').update({ areas: [...new Set([profile.type, ...profile.areas])], booking_mode: profile.booking_mode, work_place: profile.work_place }).eq('id', salonId)
     // How they heard (migration 0028). Best effort, like the profile above.
     if (salonId && heard) await supabase.from('salons').update({ heard_from: heard, heard_detail: heardDetail.trim() || null }).eq('id', salonId)
-    // Who invited them (migration 0034). Best effort: a wrong or old code is simply ignored.
-    if (salonId && invite && inviter) {
-      const { error: refError } = await supabase.rpc('set_referrer', { p_salon: salonId, p_code: invite })
-      if (!refError && !heard) await supabase.from('salons').update({ heard_from: 'amigo', heard_detail: inviter.slice(0, 120) }).eq('id', salonId)
+    // Who invited them: a partner (0053) or a salon (0034). Best effort: a wrong or old code is simply ignored.
+    if (salonId && inviter) {
+      const code = cleanCode(invite)
+      let { error: refError } = await supabase.rpc('use_invite_code', { p_salon: salonId, p_code: code })
+      if (refError && inviter.kind === 'salao' && /use_invite_code|function/i.test(refError.message)) // before migration 0053
+        refError = (await supabase.rpc('set_referrer', { p_salon: salonId, p_code: code })).error
+      if (!refError && !heard) await supabase.from('salons').update({ heard_from: inviter.kind === 'salao' ? 'amigo' : 'outro', heard_detail: `${inviter.kind === 'parceiro' ? 'Parceiro: ' : ''}${inviter.name}`.slice(0, 120) }).eq('id', salonId)
     }
     clearInvite()
     clearDraft()
@@ -166,7 +183,8 @@ export default function OnboardingPage() {
           <h1>{another ? 'Mais um salão' : 'O seu salão'}</h1>
           {another && <p className="card soft small">Este salão fica na mesma conta, com link, agenda, equipa e clientes próprios. Muda de um para o outro em Mais › Os seus salões. Tem {PLAN.trialDays} dias grátis e depois custa {euros(PLAN.extraPriceCents)} + IVA por mês.</p>}
           {draft && <p className="card soft small">Trouxemos o que viu na pré-visualização. Confirme cada passo e ajuste o que precisar.</p>}
-          {inviter && <p className="card soft small invite-note">🎁 <b>{inviter}</b> convidou-o para a CorteCerto. Quando pagar o primeiro mês, ganham os dois um mês grátis.</p>}
+          {inviter?.kind === 'salao' && <p className="card soft small invite-note">🎁 <b>{inviter.name}</b> convidou-o para a CorteCerto. Quando pagar o primeiro mês, ganham os dois um mês grátis.</p>}
+          {inviter?.kind === 'parceiro' && <p className="card soft small invite-note">🎁 Veio com o código de <b>{inviter.name}</b>. Tem {PLAN.trialDays} dias grátis, sem cartão.</p>}
           <BusinessProfile value={profile} onChange={changeProfile} onMainChange={pickType} />
           <label>Nome do salão
             <input value={name} required onChange={e => { setName(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)) }} />
@@ -234,6 +252,11 @@ export default function OnboardingPage() {
             </select>
           </label>
           {(heard === 'amigo' || heard === 'outro') && <label>{heard === 'amigo' ? 'Quem lhe falou de nós?' : 'Onde?'}<input maxLength={120} value={heardDetail} onChange={e => setHeardDetail(e.target.value)} /></label>}
+          {!another && <label>Código de convite <small className="muted">(opcional)</small>
+            <input value={invite} maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Se alguém lhe deu um código" onChange={e => setInvite(e.target.value)} />
+          </label>}
+          {!another && inviter && <p className="ok small">Código de {inviter.name}.</p>}
+          {!another && !inviter && checked && checked === cleanCode(invite) && <p className="muted small">Não encontrámos este código. Verifique se está bem escrito, ou deixe em branco.</p>}
           <h2>Termos</h2>
           {REQUIRED.map(d => (
             <label key={d.id} className="check">

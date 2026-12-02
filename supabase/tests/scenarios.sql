@@ -996,4 +996,57 @@ select pg_temp.check(count(*) = 0, 'an owner who said no gets nothing more') fro
 reset role;
 do $$ begin perform claim_morning_email((select id from salons limit 1)); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
 do $$ begin perform morning_email_sample(null); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+-- 0053: partners with a personal code earn a share of what the salons they bring pay
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+insert into partners (name, code, email, percent, months) values ('Quiro Ana', 'quiro-ana', 'ana@quiro.pt', 20, 12) returning id as parceiro \gset
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(count(*) = 0, 'a salon owner never sees the partners') from partners;
+do $$ begin perform admin_partners(); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+do $$ begin insert into partners (name, code) values ('Eu', 'eu-mesmo'); raise exception 'SHOULD HAVE FAILED'; exception when insufficient_privilege then null; end $$;
+set role anon; reset request.jwt.claim.sub;
+select pg_temp.check(partner_code_name(' Quiro-Ana ') = 'Quiro Ana', 'the sign-up page shows whose code it is');
+select pg_temp.check(partner_code_name('nada') is null, 'an unknown code shows nothing');
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-0000000000d1','novo@x.pt');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1'; set request.jwt.claim.email='novo@x.pt';
+select create_salon('{"slug":"novo-quiro","name":"Clínica Nova","type":"spa","theme":"b3","deposit_cents":0,
+  "services":[{"name":"Sessão","duration_min":45,"price_cents":4000}],"professionals":["Rita"],
+  "hours":[{"weekday":1,"opens":"09:00","closes":"18:00"}]}'::jsonb) as novo \gset
+select set_config('t.novo', :'novo', false) \g /dev/null
+select pg_temp.check(use_invite_code(:'novo', 'QUIRO-ANA') = '{"tipo": "parceiro", "nome": "Quiro Ana"}'::jsonb, 'the new salon records the partner code');
+select pg_temp.check(use_invite_code(:'novo', 'barb-teste')->>'nome' = 'Quiro Ana', 'only once, and a salon invite does not replace it');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin perform use_invite_code(current_setting('t.novo')::uuid, 'quiro-ana'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+reset role; reset request.jwt.claim.sub;
+-- Paid: a payment request (net 20 €), its invoice (not counted again), a second month, and one after the 12 months
+insert into invoices (salon_id, number, issued_on, amount_cents, file_path, status, paid_on, kind)
+  values (:'novo', 'PED 1', current_date - 40, 2460, 'p/ped1.pdf', 'paga', current_date - 40, 'pedido') returning id as ped1 \gset
+insert into invoices (salon_id, number, issued_on, amount_cents, file_path, status, paid_on, request_id)
+  values (:'novo', 'FT 1', current_date - 39, 2460, 'p/ft1.pdf', 'paga', current_date - 40, :'ped1');
+insert into invoices (salon_id, number, issued_on, amount_cents, file_path, status, paid_on)
+  values (:'novo', 'FT 2', current_date - 10, 2460, 'p/ft2.pdf', 'paga', current_date - 10),
+         (:'novo', 'FT 3', current_date - 9, 2460, 'p/ft3.pdf', 'por_pagar', null),
+         (:'novo', 'FT 13', current_date + 400, 2460, 'p/ft13.pdf', 'paga', current_date + 400);
+update partners set percent = 50 where id = :'parceiro';
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check(paid_net_cents = 4000 and commission_cents = 800 and percent = 20 and counts_until = first_paid_on + interval '12 months',
+  '20% of what was paid without VAT, in the first 12 months, at the share agreed when the salon joined') from admin_partner_salons() where salon_id = :'novo';
+select pg_temp.check(salons = 1 and earned_cents = 800 and owed_cents = 800, 'the partner is owed 8 €') from admin_partners() where id = :'parceiro';
+insert into partner_payouts (partner_id, amount_cents, receipt) values (:'parceiro', 500, 'FR 1/2026');
+select pg_temp.check(paid_out_cents = 500 and owed_cents = 300 and last_payout_on = current_date, 'a payout lowers what is owed') from admin_partners() where id = :'parceiro';
+do $$ begin perform admin_link_partner(current_setting('t.colega')::uuid, (select id from partners limit 1)); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%ja_convidado%' then raise; end if; end $$;
+select admin_link_partner(:'novo', null);
+select pg_temp.check(count(*) = 0, 'the admin can remove the link') from admin_partner_salons();
+select admin_link_partner(:'novo', :'parceiro');
+select pg_temp.check(percent = 50 and source = 'admin', 'and link it again by hand, at the current share') from admin_partner_salons() where salon_id = :'novo';
+select pg_temp.check(count(*) filter (where action = 'parceiro_criado') = 1 and count(*) filter (where action = 'parceiro_pagamento') = 1
+  and count(*) filter (where action = 'parceiro_salao_removido') = 1, 'every change is in the audit log') from admin_audit_recent(500);
+do $$ begin delete from partners where code = 'quiro-ana'; raise exception 'SHOULD HAVE FAILED'; exception when foreign_key_violation then null; end $$;
+update partners set active = false where id = :'parceiro';
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.check(partner_code_name('quiro-ana') is null, 'an inactive partner code no longer works');
+reset role;
+delete from salons where id = :'novo';
+select pg_temp.check(count(*) = 0, 'deleting the salon removes its link') from partner_referrals;
 \echo All database checks passed
