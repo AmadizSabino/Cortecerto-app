@@ -2,6 +2,8 @@
  * "Traga um colega" (migration 0034): a salon shares cortecerto.pt/?convite=<its slug>. The code is
  * kept in this browser until the new salon is created, then recorded with set_referrer. When the
  * new salon pays its first month, the admin gives both salons one month free.
+ * Partners (migration 0053) share cortecerto.pt/?ref=<their code>: kept the same way, recorded with
+ * use_invite_code, which takes either kind of code.
  */
 
 const KEY = 'cc-convite'
@@ -10,9 +12,10 @@ const KEEP_MS = 30 * 86_400_000
 
 export const cleanCode = (v: string | null | undefined) => (v ?? '').toLowerCase().trim().replace(/[^a-z0-9-]/g, '').slice(0, 40)
 
-/** Keeps ?convite= from the address, on any page. */
+/** Keeps ?convite= (a salon) or ?ref= (a partner, migration 0053) from the address, on any page. */
 export function captureInvite(search = location.search, now = Date.now()) {
-  const code = cleanCode(new URLSearchParams(search).get('convite'))
+  const q = new URLSearchParams(search)
+  const code = cleanCode(q.get('ref') ?? q.get('convite'))
   if (!code) return
   try { localStorage.setItem(KEY, JSON.stringify({ code, at: now })) } catch { /* no storage */ }
 }

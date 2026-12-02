@@ -13,6 +13,7 @@ import { AdminProspects } from './admin/Prospects'
 import { AdminSecurity, MfaPrompt } from './admin/AdminSecurity'
 import { AdminSite } from './admin/AdminSite'
 import { AdminOps } from './admin/AdminOps'
+import { AdminPartners } from './admin/AdminPartners'
 import { DocTags } from './admin/Documents'
 import { docDetail, documentRows } from '../lib/money'
 import { AdminHelp, type AdminTab } from './admin/AdminHelp'
@@ -112,7 +113,7 @@ export default function AdminPage() {
     <main className="page wide">
       <header className="row"><h1>Administração</h1><span className="row" style={{ gap: 14 }}><Link to="/painel">‹ Painel do salão</Link><button className="link" onClick={() => supabase.auth.signOut().then(() => location.assign('/painel'))}>Sair</button></span></header>
       <div className="chips admin-tabs" role="tablist">
-        {([['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['site', 'Site'], ['contactos', 'Contactos'], ['saloes', `Salões (${salons.length})`], ['sistema', 'Sistema']] as [Tab, string][]).map(([k, label]) => (
+        {([['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['site', 'Site'], ['contactos', 'Contactos'], ['parceiros', 'Parceiros'], ['saloes', `Salões (${salons.length})`], ['sistema', 'Sistema']] as [Tab, string][]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`chip${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
@@ -130,6 +131,7 @@ export default function AdminPage() {
       {tab === 'dinheiro' && <AdminMoney salons={salons} onOpen={openSalon} onChanged={load} />}
       {tab === 'site' && <AdminSite onOpen={openSalon} />}
       {tab === 'contactos' && <AdminProspects salons={salons} onOpen={openSalon} />}
+      {tab === 'parceiros' && <AdminPartners salons={salons} onOpen={openSalon} />}
       {tab === 'sistema' && <AdminSecurity />}
       {tab === 'sistema' && <AdminOps />}
       {tab === 'sistema' && dash && <AdminSystem data={dash} />}

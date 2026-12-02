@@ -16,6 +16,11 @@ describe('salon invites', () => {
     expect(savedInvite(2000)).toBeNull()
   })
 
+  it('keeps a partner code from ?ref= the same way', () => {
+    captureInvite('?ref=Ana-Quiro&src=p-ana-quiro', 1000)
+    expect(savedInvite(2000)).toBe('ana-quiro')
+  })
+
   it('ignores addresses without an invite', () => {
     captureInvite('?src=instagram', 1000)
     expect(savedInvite(2000)).toBeNull()
