@@ -124,7 +124,8 @@ export function nextOccasion(today: string, type: string): Occasion | null {
   return upcoming(addDays(today, 1), type, 9)[0] ?? null
 }
 
-export function buildBrief(d: MorningData, appUrl: string, now: Date): Brief | null {
+/** `always`: the admin's sample, sent even on a quiet day (never on a closed one). */
+export function buildBrief(d: MorningData, appUrl: string, now: Date, always = false): Brief | null {
   if (!openToday(d)) return null
   const sections: BriefSection[] = []
   const at = salonAt({ name: d.name, type: d.type })
@@ -177,7 +178,7 @@ export function buildBrief(d: MorningData, appUrl: string, now: Date): Brief | n
   }
 
   // Nothing booked, no quiet hours worth a promotion and no date: a post idea alone is not worth an email.
-  if (n === 0 && !quiet.length && !occ && !birthdays.length) return null
+  if (!always && n === 0 && !quiet.length && !occ && !birthdays.length) return null
 
   // 4. A post for today
   const [title, how] = postIdea(d.type, d.today)

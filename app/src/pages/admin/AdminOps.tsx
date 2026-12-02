@@ -81,6 +81,15 @@ export function AdminOps() {
     if (!error) setMorning(next)
     setMsg(error ? { ok: false, text: 'Não foi possível guardar.' } : { ok: true, text: next.ligado ? 'O email da manhã está ligado.' : 'O email da manhã está desligado.' })
   }
+  async function sendMorningSample() {
+    setMsg({ ok: true, text: 'A enviar…' })
+    const { data } = await supabase.auth.getSession()
+    const res = await fetch('/api/admin/morning-sample', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: '{}',
+    }).catch(() => null)
+    const out = await res?.json().catch(() => null) as { status?: string; message?: string } | null
+    setMsg({ ok: out?.status === 'enviado', text: out?.message ?? 'Não foi possível enviar.' })
+  }
   async function saveDigest(next: DigestSettings) {
     const email = next.email.trim()
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg({ ok: false, text: 'Email inválido.' })
@@ -182,6 +191,8 @@ export function AdminOps() {
             <label>Máximo de emails por dia (contando com as dicas)<input inputMode="numeric" value={morning.maximo} onChange={e => setMorning({ ...morning, maximo: e.target.value })} /></label>
             <button onClick={() => saveMorning(morning)}>Guardar</button>
           </div>
+          <button className="btn ghost inline sm" onClick={sendMorningSample}>Enviar um exemplo para mim</button>
+          <p className="muted small">O email de hoje do salão com mais marcações esta semana, para o seu email de entrada.</p>
           <p className="muted small">O plano grátis da Resend envia 100 emails por dia, contando com os avisos de marcações. Os salões com mais marcações recebem primeiro.</p>
         </section>
       )}

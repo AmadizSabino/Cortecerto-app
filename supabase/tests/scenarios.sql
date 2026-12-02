@@ -995,4 +995,5 @@ select stop_morning_emails(:'salon');
 select pg_temp.check(count(*) = 0, 'an owner who said no gets nothing more') from morning_emails_due() where salon_id = :'salon';
 reset role;
 do $$ begin perform claim_morning_email((select id from salons limit 1)); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+do $$ begin perform morning_email_sample(null); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
 \echo All database checks passed

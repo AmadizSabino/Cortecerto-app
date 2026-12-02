@@ -36,7 +36,7 @@ import { track } from './track'
 import { demoRequest } from './demo'
 import { setupDraft } from './setup'
 import { tipsOff, tipsScheduled } from './tips'
-import { morningOff, morningScheduled } from './morning'
+import { morningOff, morningSample, morningScheduled } from './morning'
 import { prerenderedPath, withMeta } from './meta'
 import { opsDaily, opsEveryFiveMinutes } from './ops'
 import { announceBooking, announceOrder, announceRequest, announceVoucher, pushFromPanel, pushKey, pushTest } from './push'
@@ -88,6 +88,7 @@ export default {
     if (url.pathname === '/api/setup-draft') return setupDraft(request, env)
     if (url.pathname === '/api/dicas-off') return tipsOff(url, env)
     if (url.pathname === '/api/manha-off') return morningOff(url, env)
+    if (url.pathname === '/api/admin/morning-sample') return morningSample(request, env)
     if (url.pathname === '/api/manifest') return clientManifest(url)
     if (url.pathname.startsWith('/api/ai/')) return handleAi(request, env, url.pathname.slice('/api/ai/'.length))
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 })

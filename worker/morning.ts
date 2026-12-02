@@ -4,6 +4,7 @@
  * claim_morning_email() records it and returns the salon's data, and app/src/lib/morningBrief.ts
  * turns that into the email by rules (no AI, no cost). Days with nothing worth saying send nothing.
  * GET /api/manha-off?s=<salon>&t=<signature>: the "não quero receber" link in every email.
+ * POST /api/admin/morning-sample { salon? }: the admin's "Enviar um exemplo para mim", to the admin's own email.
  */
 import { buildBrief, type Brief, type MorningData } from '../app/src/lib/morningBrief'
 import { page, stopSignature, type TipsEnv } from './tips'
@@ -71,4 +72,34 @@ export async function morningOff(url: URL, env: TipsEnv): Promise<Response> {
   const r = await rpc(env, 'stop_morning_emails', { p_salon: salon })
   return r.ok ? page('Feito', 'Não vai receber mais o email da manhã. Pode voltar a ligá-lo em Mais › Definições. Os avisos de marcações continuam.')
     : page('Não foi possível agora', 'Tente de novo daqui a pouco.', 502)
+}
+
+const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** POST /api/admin/morning-sample: today's email of one salon, sent to the signed-in admin (morning_email_sample checks it). */
+export async function morningSample(request: Request, env: TipsEnv): Promise<Response> {
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+  if (!env.RESEND_API_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ status: 'sem_email', message: 'O envio de emails ainda não está ligado.' }, 503)
+  const auth = request.headers.get('Authorization') ?? ''
+  if (!/^Bearer [\w.-]+$/.test(auth)) return json({ status: 'erro', message: 'Inicie sessão.' }, 401)
+  let body: { salon?: unknown } = {}
+  try { body = await request.json() } catch { /* no body: the busiest salon */ }
+  const salon = body.salon && UUID.test(String(body.salon)) ? String(body.salon) : null
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/morning_email_sample`, {
+    method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_salon: salon }),
+  })
+  if (!r.ok) return json({ status: 'erro', message: r.status === 404 ? 'Falta a migração 0051.' : 'Só o administrador pode pedir um exemplo.' }, r.status === 404 ? 503 : 403)
+  const data = (await r.json()) as (MorningData & { salon_id: string }) | null
+  if (!data?.owner_email) return json({ status: 'erro', message: 'Não há salões.' }, 404)
+  const appUrl = env.APP_URL || LIVE_URL
+  const brief = buildBrief(data, appUrl, new Date(), true)
+  if (!brief) return json({ status: 'fechado', message: `O ${data.name} está fechado hoje: nesses dias o email não sai.` })
+  const stop = `${appUrl}/api/manha-off?s=${data.salon_id}&t=${await stopSignature(env.SUPABASE_SERVICE_ROLE_KEY, data.salon_id, 'manha')}`
+  const e = morningEmail(brief, data.name, stop)
+  const sent = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.EMAIL_FROM || TEST_SENDER, to: [data.owner_email], ...e, subject: `[Exemplo] ${e.subject}` }),
+  })
+  return sent.ok ? json({ status: 'enviado', message: `Exemplo do ${data.name} enviado para ${data.owner_email}.` }) : json({ status: 'falhou', message: 'O email não saiu. Tente de novo.' }, 502)
 }

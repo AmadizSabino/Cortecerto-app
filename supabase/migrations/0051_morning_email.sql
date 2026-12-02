@@ -46,24 +46,19 @@ $$;
 revoke execute on function morning_emails_due() from public, anon, authenticated;
 grant execute on function morning_emails_due() to service_role;
 
--- Records today's email before it goes (never twice) and returns everything it is built from, as JSON.
+-- Everything the email is built from, as JSON, for one salon on its today. Internal (no grants).
 -- Names are the salon's own data going to the salon's own owner. Prices only for the day's total.
-create function claim_morning_email(p_salon uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare v_email text; v_tz text; v_today date; v_from timestamptz; v_to timestamptz; v_out jsonb;
+create function morning_email_data(p_salon uuid, p_email text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_tz text; v_today date; v_from timestamptz; v_to timestamptz; v_out jsonb;
 begin
-  if coalesce(current_setting('role', true), 'none') <> 'service_role' then raise exception 'sem_permissao'; end if;
-  if not exists (select 1 from morning_emails_due() d where d.salon_id = p_salon) then return null; end if;
-  select coalesce(b.email, u.email::text), s.timezone into v_email, v_tz
-    from salons s join auth.users u on u.id = s.owner_id left join salon_billing b on b.salon_id = s.id where s.id = p_salon;
-  if v_email is null then return null; end if;
+  select timezone into v_tz from salons where id = p_salon;
+  if v_tz is null then return null; end if;
   v_today := (now() at time zone v_tz)::date;
-  insert into morning_emails (salon_id, day, email) values (p_salon, v_today, v_email) on conflict do nothing;
-  if not found then return null; end if;
   v_from := v_today::timestamp at time zone v_tz;
   v_to := (v_today + 8)::timestamp at time zone v_tz;
   select jsonb_build_object(
-    'owner_email', v_email, 'name', s.name, 'slug', s.slug, 'type', s.type::text, 'timezone', v_tz, 'today', v_today,
+    'owner_email', p_email, 'name', s.name, 'slug', s.slug, 'type', s.type::text, 'timezone', v_tz, 'today', v_today,
     'hours', coalesce((select jsonb_agg(jsonb_build_object('weekday', h.weekday, 'opens', h.opens, 'closes', h.closes)) from opening_hours h where h.salon_id = s.id), '[]'),
     'pro_hours', coalesce((select jsonb_agg(jsonb_build_object('professional_id', h.professional_id, 'weekday', h.weekday, 'opens', h.opens, 'closes', h.closes)) from professional_hours h where h.salon_id = s.id), '[]'),
     'pros', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.name) from professionals p where p.salon_id = s.id and p.active), '[]'),
@@ -82,8 +77,42 @@ begin
   ) into v_out from salons s where s.id = p_salon;
   return v_out;
 end $$;
+revoke execute on function morning_email_data(uuid, text) from public, anon, authenticated;
+
+-- Records today's email before it goes (never twice) and returns what it is built from.
+create function claim_morning_email(p_salon uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_email text; v_tz text;
+begin
+  if coalesce(current_setting('role', true), 'none') <> 'service_role' then raise exception 'sem_permissao'; end if;
+  if not exists (select 1 from morning_emails_due() d where d.salon_id = p_salon) then return null; end if;
+  select coalesce(b.email, u.email::text), s.timezone into v_email, v_tz
+    from salons s join auth.users u on u.id = s.owner_id left join salon_billing b on b.salon_id = s.id where s.id = p_salon;
+  if v_email is null then return null; end if;
+  insert into morning_emails (salon_id, day, email) values (p_salon, (now() at time zone v_tz)::date, v_email) on conflict do nothing;
+  if not found then return null; end if;
+  return morning_email_data(p_salon, v_email);
+end $$;
 revoke execute on function claim_morning_email(uuid) from public, anon, authenticated;
 grant execute on function claim_morning_email(uuid) to service_role;
+
+-- /admin › Sistema › "Enviar um exemplo para mim": today's email of one salon (by default the one with the
+-- most bookings this week), addressed to the admin's own login email. Records nothing.
+create function morning_email_sample(p_salon uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_salon uuid := p_salon; v_email text;
+begin
+  if not is_platform_admin() then raise exception 'sem_permissao'; end if;
+  select email::text into v_email from auth.users where id = auth.uid();
+  if v_salon is null then
+    select s.id into v_salon from salons s
+    order by (select count(*) from bookings b where b.salon_id = s.id and b.status <> 'cancelada'
+      and b.starts_at between now() - interval '1 day' and now() + interval '7 days') desc, s.created_at limit 1;
+  end if;
+  return morning_email_data(v_salon, v_email) || jsonb_build_object('salon_id', v_salon);
+end $$;
+revoke execute on function morning_email_sample(uuid) from public, anon;
+grant execute on function morning_email_sample(uuid) to authenticated;
 
 -- 'sem_nada': the Worker found nothing worth saying today (closed, or nothing booked and no idea), so no email went.
 create function morning_email_result(p_salon uuid, p_status text) returns void
