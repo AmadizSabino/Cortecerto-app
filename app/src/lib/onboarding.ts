@@ -1,4 +1,4 @@
-export type SalonType = 'barbearia' | 'cabeleireiro' | 'unhas' | 'depilacao' | 'estetica' | 'sobrancelhas' | 'maquilhagem' | 'massagem' | 'spa'
+export type SalonType = 'barbearia' | 'cabeleireiro' | 'unhas' | 'depilacao' | 'estetica' | 'sobrancelhas' | 'maquilhagem' | 'massagem' | 'spa' | 'quiropraxia' | 'osteopatia' | 'fisioterapia'
 
 export const SALON_TYPES: { id: SalonType; label: string }[] = [
   { id: 'barbearia', label: 'Barbearia' },
@@ -10,7 +10,17 @@ export const SALON_TYPES: { id: SalonType; label: string }[] = [
   { id: 'maquilhagem', label: 'Maquilhagem' },
   { id: 'massagem', label: 'Massagem' },
   { id: 'spa', label: 'Spa' },
+  { id: 'quiropraxia', label: 'Quiropraxia' },
+  { id: 'osteopatia', label: 'Osteopatia' },
+  { id: 'fisioterapia', label: 'Fisioterapia' },
 ]
+
+/**
+ * Therapies (migration 0052): chiropractic, osteopathy, physiotherapy. Scheduling only: no before/after
+ * photos and no clinical notes in the app (health data, GDPR art. 9); those stay in the practice's own system.
+ */
+export const THERAPY_TYPES: SalonType[] = ['quiropraxia', 'osteopatia', 'fisioterapia']
+export const isTherapy = (type: string | null | undefined) => (THERAPY_TYPES as string[]).includes(type ?? '')
 
 export interface DraftService { name: string; duration_min: number; price_cents: number }
 
@@ -61,6 +71,21 @@ export const SUGGESTED_SERVICES: Record<SalonType, DraftService[]> = {
     { name: 'Massagem com pedras quentes', duration_min: 60, price_cents: 5000 },
     { name: 'Ritual a dois', duration_min: 90, price_cents: 12000 },
   ],
+  quiropraxia: [
+    { name: 'Primeira consulta', duration_min: 45, price_cents: 5000 },
+    { name: 'Sessão de quiropraxia', duration_min: 30, price_cents: 4000 },
+    { name: 'Sessão de manutenção', duration_min: 20, price_cents: 3500 },
+  ],
+  osteopatia: [
+    { name: 'Primeira consulta', duration_min: 60, price_cents: 5500 },
+    { name: 'Sessão de osteopatia', duration_min: 45, price_cents: 4500 },
+    { name: 'Sessão de seguimento', duration_min: 30, price_cents: 4000 },
+  ],
+  fisioterapia: [
+    { name: 'Avaliação inicial', duration_min: 60, price_cents: 4500 },
+    { name: 'Sessão de fisioterapia', duration_min: 45, price_cents: 3500 },
+    { name: 'Fisioterapia desportiva', duration_min: 45, price_cents: 4000 },
+  ],
 }
 
 /** What a salon calls its place of work (salons.place_word, migration 0039). The salon can change it. */
@@ -69,6 +94,7 @@ export type PlaceWord = typeof PLACE_WORDS[number]
 const PLACE_BY_TYPE: Record<SalonType, PlaceWord> = {
   barbearia: 'cadeira', cabeleireiro: 'cadeira', unhas: 'mesa', depilacao: 'cabine', estetica: 'cabine',
   sobrancelhas: 'cadeira', maquilhagem: 'cadeira', massagem: 'sala', spa: 'sala',
+  quiropraxia: 'marquesa', osteopatia: 'marquesa', fisioterapia: 'sala',
 }
 /** The salon's own word, or the usual one for its type. */
 export function placeWord(salon: { type: string; place_word?: string | null }): PlaceWord {

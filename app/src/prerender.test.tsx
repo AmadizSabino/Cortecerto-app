@@ -12,7 +12,7 @@ it('renders the home page to HTML for crawlers, with no browser APIs', () => {
 })
 
 it('renders each sector page with its own words and sign-up link', () => {
-  expect(pages).toHaveLength(9)
+  expect(pages).toHaveLength(12)
   for (const p of pages) {
     const html = render(p.id)
     expect(html, p.id).toContain(`/painel?conta=nova&amp;setor=${p.id}`)

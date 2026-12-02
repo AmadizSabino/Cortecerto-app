@@ -77,6 +77,16 @@ export const HELP: HelpTopic[] = [
     tip: 'Em "Todos os vales" vê quais vieram das redes e quais do poster. Publique duas semanas antes do Natal, do Dia da Mãe e do Dia do Pai.',
   },
   {
+    id: 'terapias', group: 'Começar', title: 'Quiropraxia, osteopatia e fisioterapia', screen: '/definicoes', need: 'definicoes', words: 'quiropraxia quiroprático osteopatia osteopata fisioterapia fisioterapeuta clínica paciente marquesa sessão rgpd saúde ficha clínica',
+    steps: [
+      'Ao criar a conta, escolha Quiropraxia, Osteopatia ou Fisioterapia. Já criou como Massagem? Abra Definições › Perfil do negócio e toque no seu tipo em "Área principal".',
+      'A app sugere a primeira consulta e as sessões de seguimento. Mude a duração e o preço de cada uma: o preço é sempre seu.',
+      'Em Mais › Salas e equipamentos, junte as marquesas ou salas, para nunca ficarem dois pacientes na mesma à mesma hora.',
+      'No fim de cada sessão, marque logo a próxima em Hoje › "Próxima visita". Para um plano de várias sessões, venda um pack em Mais › Pacotes.',
+    ],
+    tip: 'A CorteCerto guarda só o que é preciso para marcar: nome, telemóvel e a hora. Não escreva diagnósticos nem dados de saúde nas notas: esses ficam no seu sistema clínico (RGPD).',
+  },
+  {
     id: 'salas', group: 'Gestão do salão', title: 'Cabines, salas e máquinas partilhadas', screen: '/salas', need: 'salas', words: 'sala cabine equipamento máquina laser marquesa recurso sobreposição',
     steps: [
       'Abra Mais > Salas e equipamentos.',

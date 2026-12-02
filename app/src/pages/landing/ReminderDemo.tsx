@@ -12,6 +12,7 @@ const KINDS: { label: string; salon: string; client: string; services: string[] 
   { label: 'Massagens', salon: 'Mãos de Seda', client: 'Pedro', services: ['Massagem 30 min', 'Massagem relaxante 60 min', 'Drenagem linfática'] },
   { label: 'Spa', salon: 'Spa Alfama', client: 'Carla', services: ['Ritual de relaxamento', 'Massagem com pedras', 'Ritual a dois'] },
   { label: 'Sobrancelhas', salon: 'Olhar Studio', client: 'Beatriz', services: ['Design de sobrancelhas', 'Manutenção de pestanas', 'Laminação'] },
+  { label: 'Terapias', salon: 'Clínica Coluna', client: 'Rui', services: ['Sessão de quiropraxia', 'Sessão de osteopatia', 'Sessão de fisioterapia'] },
 ]
 const TIMES = ['10:00', '14:30', '18:30']
 const TZ = 'Europe/Lisbon'

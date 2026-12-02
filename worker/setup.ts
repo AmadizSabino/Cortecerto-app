@@ -15,7 +15,7 @@
 
 import { clientKeys, count, DEFAULT_MODEL, log, overDaily, type AiEnv, type Usage } from './ai'
 
-export const SALON_TYPES = ['barbearia', 'cabeleireiro', 'unhas', 'depilacao', 'estetica', 'sobrancelhas', 'maquilhagem', 'massagem', 'spa'] as const
+export const SALON_TYPES = ['barbearia', 'cabeleireiro', 'unhas', 'depilacao', 'estetica', 'sobrancelhas', 'maquilhagem', 'massagem', 'spa', 'quiropraxia', 'osteopatia', 'fisioterapia'] as const
 export type SalonType = typeof SALON_TYPES[number]
 
 export interface DraftService { name: string; duration_min: number; price_cents: number | null }
@@ -108,7 +108,7 @@ export function pageText(html: string): string {
   return text.replace(/\s/g, '').length < 40 ? '' : text.slice(0, 12000)
 }
 
-const SYSTEM = `Ajudas a montar a página de marcações de um salão em Portugal (barbearia, cabeleireiro, unhas, estética, massagem, spa...).
+const SYSTEM = `Ajudas a montar a página de marcações de um salão em Portugal (barbearia, cabeleireiro, unhas, estética, massagem, spa, quiropraxia, osteopatia, fisioterapia...).
 Recebes uma foto (tabela de preços, cartão, montra, captura do Instagram, do Google ou do site), um texto, ou o texto de uma página.
 Lê só o que lá está. Nunca inventes preços: se um preço não aparece, deixa-o a null. Podes estimar a duração de cada serviço pelo que é normal no setor.
 Nomes de serviços curtos, em português de Portugal, com maiúscula só no início (ex.: "Corte + barba"). Junta serviços repetidos.

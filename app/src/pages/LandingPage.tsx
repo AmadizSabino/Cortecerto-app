@@ -398,7 +398,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           {ind
             ? <h1>{ind.title[0]} <span>{ind.title[1]}</span></h1>
             : <h1>A agenda que trabalha <span>enquanto cuida dos seus clientes.</span></h1>}
-          <p className="lp-lead">{ind ? ind.lead : 'Marcações online a qualquer hora, lembretes do WhatsApp do seu negócio e menos faltas. Para barbearias, cabeleireiros, unhas, estética, depilação, massagens e spas.'}</p>
+          <p className="lp-lead">{ind ? ind.lead : 'Marcações online a qualquer hora, lembretes do WhatsApp do seu negócio e menos faltas. Para barbearias, cabeleireiros, unhas, estética, depilação, massagens, spas e clínicas de quiropraxia, osteopatia e fisioterapia.'}</p>
           <div className="lp-cta-row">
             <Link to={signup} className="lp-cta lg" id="lp-hero-cta" onClick={() => track('cta', { page: 'site', detail: 'hero' })}>{trial}</Link>
             {!ind ? <a href="#negocio" className="lp-ghost">Escolher o meu negócio ›</a>

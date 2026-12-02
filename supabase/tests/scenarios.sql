@@ -996,4 +996,15 @@ select pg_temp.check(count(*) = 0, 'an owner who said no gets nothing more') fro
 reset role;
 do $$ begin perform claim_morning_email((select id from salons limit 1)); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
 do $$ begin perform morning_email_sample(null); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+-- 0052: therapy types; only the admin changes a salon's type, and it is in the audit log
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin perform admin_set_salon_type((select id from salons limit 1), 'quiropraxia'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin perform admin_set_salon_type((select id from salons limit 1), 'nada'); raise exception 'SHOULD HAVE FAILED'; exception when others then if sqlerrm not like '%tipo_invalido%' then raise; end if; end $$;
+select admin_set_salon_type(:'salon', 'quiropraxia');
+select pg_temp.check(count(*) = 1, 'the type change is in the audit log') from admin_audit_recent(5) where action = 'tipo_negocio' and details->>'depois' = 'quiropraxia';
+reset role;
+select pg_temp.check(type = 'quiropraxia', 'the admin changes the salon type') from salons where id = :'salon';
+update salons set areas = array['osteopatia', 'fisioterapia'] where id = :'salon';
+update salons set type = 'barbearia', areas = '{}' where id = :'salon';
 \echo All database checks passed
