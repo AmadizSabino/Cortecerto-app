@@ -71,7 +71,14 @@ export default function AdminPage() {
   if (session === undefined || (session && admin === undefined)) return <main className="page">A carregar…</main>
   if (!session) return <Navigate to="/painel" replace />
   if (needCode) return <MfaPrompt onDone={checkAdmin} />
-  if (!admin) return <main className="page"><h1>Sem acesso</h1><p className="muted">Esta área é só para a equipa CorteCerto.</p></main>
+  // Often just the wrong account in this browser (e.g. a test account): say which one, and offer to switch.
+  if (!admin) return (
+    <main className="page">
+      <h1>Sem acesso</h1>
+      <p className="muted">Esta área é só para a equipa CorteCerto. Está com sessão iniciada como <b>{session.user.email}</b>, que não é uma conta de administração.</p>
+      <button className="btn" onClick={() => supabase.auth.signOut().then(() => location.assign('/painel'))}>Sair e entrar com outra conta</button>
+    </main>
+  )
 
   const demoIds = new Set(salons.filter(s => s.is_demo).map(s => s.id))
   const rows = new Map<string, AdminSalonRow>((dash?.salons ?? []).map(r => [r.id, r]))
