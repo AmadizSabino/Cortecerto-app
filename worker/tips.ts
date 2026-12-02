@@ -82,7 +82,7 @@ export function tipFor(r: TipClaim, appUrl: string): Tip {
 
 export function tipEmail(r: TipClaim, appUrl: string, stopUrl: string): { subject: string; html: string; text: string } {
   const t = tipFor(r, appUrl)
-  const foot = `Recebe este email porque está a experimentar a CorteCerto com o ${r.salon_name}. Não quer mais dicas? ${stopUrl}`
+  const foot = `Recebe este email porque o ${r.salon_name} usa a CorteCerto. Não quer mais dicas? ${stopUrl}`
   return {
     subject: t.subject,
     text: `${t.title}\n\n${t.lines.join('\n\n')}${t.list ? '\n\n' + t.list.map(l => `- ${l}`).join('\n') : ''}\n\n${t.button[0]}: ${t.button[1]}\n\nFrancisco, CorteCerto\n\n${foot}`,
@@ -93,7 +93,7 @@ export function tipEmail(r: TipClaim, appUrl: string, stopUrl: string): { subjec
   ${t.list ? `<ul style="margin:0 0 10px;padding-left:20px">${t.list.map(l => `<li style="margin:0 0 4px">${esc(l)}</li>`).join('')}</ul>` : ''}
   <p style="margin:20px 0"><a href="${esc(t.button[1])}" style="background:#b5462f;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${esc(t.button[0])}</a></p>
   <p style="margin:0 0 20px">Francisco, CorteCerto</p>
-  <p style="color:#6b655c;font-size:12px">Recebe este email porque está a experimentar a CorteCerto com o ${esc(r.salon_name)}. <a href="${esc(stopUrl)}" style="color:#6b655c">Não quero receber mais dicas</a>.</p>
+  <p style="color:#6b655c;font-size:12px">Recebe este email porque o ${esc(r.salon_name)} usa a CorteCerto. <a href="${esc(stopUrl)}" style="color:#6b655c">Não quero receber mais dicas</a>.</p>
 </div>`,
   }
 }

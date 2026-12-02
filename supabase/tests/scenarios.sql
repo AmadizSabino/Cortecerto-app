@@ -960,4 +960,14 @@ select set_voucher_src(:'v4', 'cartaz');
 reset role;
 select pg_temp.check(src = 'redes', 'an online request keeps where it came from, once') from gift_vouchers where id = :'v4';
 do $$ begin update gift_vouchers set source = 'outro' where source = 'oferta'; raise exception 'SHOULD HAVE FAILED'; exception when check_violation then null; end $$;
+-- 0050: salons that pay from the start also get the first week's tips, not the end-of-trial ones
+update salons set subscription = 'ativa', tips_email = true, created_at = now() - interval '3 days' where id = :'salon';
+delete from trial_emails where salon_id = :'salon';
+set role service_role;
+select pg_temp.check(count(*) = 1 and bool_and(kind = 'dia3'), 'a salon paying from day 1 still gets the day-3 tip') from trial_emails_due() where salon_id = :'salon';
+reset role;
+update salons set created_at = now() - interval '21 days' where id = :'salon';
+set role service_role;
+select pg_temp.check(count(*) = 0, 'but not the end-of-trial emails') from trial_emails_due() where salon_id = :'salon';
+reset role;
 \echo All database checks passed
