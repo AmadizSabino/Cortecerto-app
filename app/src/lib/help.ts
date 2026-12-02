@@ -127,6 +127,16 @@ export const HELP: HelpTopic[] = [
     tip: 'No iPhone, os avisos só funcionam com a app no ecrã principal (iOS 16.4 ou mais recente). Os valores em euros só aparecem no aviso do dono. Cada pessoa da equipa liga os avisos no seu próprio telemóvel.',
   },
   {
+    id: 'email-manha', group: 'Começar', title: 'O email da manhã: o seu dia num minuto', screen: '/definicoes', need: 'definicoes', words: 'email manhã resumo dia agenda horas calmas promoção datas post ideia desligar',
+    steps: [
+      'Todas as manhãs, antes de abrir, o dono recebe "O seu dia" por email: as marcações de hoje, as horas livres e quem faz anos.',
+      'Também mostra as horas calmas da semana. Toque em "Criar a promoção" e o formulário abre já preenchido com esse dia e essas horas.',
+      'Quando se aproxima uma data (Natal, Dia da Mãe, um feriado), traz uma ideia de campanha, e todos os dias uma ideia de post.',
+      'Nos dias em que está fechado não é enviado. Para desligar, abra Mais › Definições › Email da manhã, ou use o link no fim do email.',
+    ],
+    tip: 'Vai só para o email do dono, por isso pode trazer o valor previsto do dia. É feito com os dados do salão, sem IA e sem custo.',
+  },
+  {
     id: 'entrar', group: 'Começar', title: 'Entrar na conta e mudar a palavra-passe', screen: '/palavra-passe', need: 'agenda', words: 'login sessão esqueci password',
     steps: [
       'Abra a app ou o endereço do painel e escreva o email e a palavra-passe.',

@@ -39,6 +39,7 @@ export default function SettingsPage() {
   const [exporting, setExporting] = useState('')
   const [teamMember, setTeamMember] = useState(false)
   const [themeState, setThemeState] = useState<'' | 'saving' | 'saved' | 'error'>('')
+  const [morning, setMorning] = useState<{ on: boolean; state: '' | 'saved' | 'error' }>({ on: true, state: '' })
 
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session)) }, [])
 
@@ -48,6 +49,7 @@ export default function SettingsPage() {
     const s = mine.salon
     setSalon(s)
     if (!s || mine.role !== 'dono') return
+    setMorning({ on: s.morning_email !== false, state: '' })
     setProfile(s.areas ? { type: s.type as SalonType, areas: s.areas, booking_mode: s.booking_mode ?? 'ambos', work_place: s.work_place ?? 'salao' } : null)
     setInfo({ name: s.name, whatsapp: s.whatsapp ?? '', mbway: s.mbway_number ?? '', deposit: centsToText(s.deposit_cents), theme: s.theme, change: s.client_change_hours == null ? '' : String(s.client_change_hours), repeat: String(s.repeat_max ?? 6), address: s.address ?? '', news: s.news ?? '', review: s.google_review_url ?? '', place: s.place_word ?? '' })
     const [sv, hr] = await Promise.all([
@@ -89,6 +91,13 @@ export default function SettingsPage() {
     setThemeState('saving')
     const { data, error } = await supabase.from('salons').update({ theme }).eq('id', salon!.id).select('theme')
     setThemeState(!error && data?.length ? 'saved' : 'error')
+  }
+
+  /** The morning email (migration 0051) is saved as soon as it is ticked. */
+  async function chooseMorning(on: boolean) {
+    setMorning({ on, state: '' })
+    const { data, error } = await supabase.from('salons').update({ morning_email: on }).eq('id', salon!.id).select('id')
+    setMorning({ on: error || !data?.length ? !on : on, state: error || !data?.length ? 'error' : 'saved' })
   }
 
   async function save() {
@@ -221,6 +230,14 @@ export default function SettingsPage() {
       <div className="sticky-cta" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom))' }}><button className="btn" style={{ marginTop: 0 }} onClick={save} disabled={saving}>{saving ? 'A guardar…' : 'Guardar alterações'}</button></div>
       <h2>Avisos no telemóvel</h2>
       <PushToggle />
+
+      {salon && 'morning_email' in salon && <>
+        <h2>Email da manhã</h2>
+        <label className="check"><input type="checkbox" checked={morning.on} onChange={e => chooseMorning(e.target.checked)} />Receber "O seu dia" por email todas as manhãs</label>
+        <p className="muted small">A agenda de hoje, as horas calmas da semana com uma promoção pronta a criar, as datas que se aproximam e uma ideia de post. Nos dias fechados não é enviado.</p>
+        {morning.state === 'saved' && <p className="ok small">{morning.on ? 'Vai receber o email da manhã.' : 'Não vai receber o email da manhã.'}</p>}
+        {morning.state === 'error' && <p className="error small">Não foi possível guardar.</p>}
+      </>}
 
       <h2>Assinatura</h2>
       <p className="muted"><Link to="/assinatura">Ver o período grátis e a assinatura</Link></p>

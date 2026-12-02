@@ -12,6 +12,7 @@ export interface Salon {
   whatsapp: string | null; mbway_number: string | null
   deposit_cents: number; theme: string; timezone: string
   client_change_hours?: number | null // migration 0007
+  morning_email?: boolean // migration 0051: the owner's email every morning, "O seu dia"
   repeat_max?: number // migration 0046: visits a client may add at once by repeating a booking; 0 = off
   is_demo?: boolean // migration 0028: a demo salon; its booking page never saves bookings
   address?: string | null; news?: string | null; google_review_url?: string | null // migration 0016

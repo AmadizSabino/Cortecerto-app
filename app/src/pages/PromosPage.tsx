@@ -18,6 +18,7 @@ import { themeById, themeStyle } from '../lib/themes'
 import { formatPhone, waLink, waNumber } from '../lib/whatsapp'
 import HelpLink from '../HelpLink'
 import { publicOrigin } from '../lib/publicOrigin'
+import { quietFromLink } from '../lib/morningBrief'
 
 interface Form {
   id?: string; title: string; kind: Promo['kind']; value: string; gift: string
@@ -31,6 +32,13 @@ const toForm = (p: Promo): Form => ({
   from: p.time_from?.slice(0, 5) ?? '', to: p.time_to?.slice(0, 5) ?? '', starts: p.starts_on, ends: p.ends_on ?? '',
   message: p.message, image: p.image_path, active: p.active,
 })
+
+const formFromQuiet = (q: Pick<Quiet, 'date' | 'weekday' | 'period' | 'from' | 'to'>, today: string): Form => {
+  const name = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][q.weekday]
+  return { ...blank(today), title: `${q.period === 'manhã' ? 'Manhã' : q.period === 'tarde' ? 'Tarde' : 'Fim do dia'} de ${name} -15%`, value: '15', weekdays: [q.weekday], from: q.from, to: q.to, ends: q.date }
+}
+const formFromOccasion = (o: Occasion, today: string): Form =>
+  ({ ...blank(today), title: o.name === 'Black Friday' ? 'Black Friday' : `${o.name}: ${o.idea}`.slice(0, 80), ends: o.date, message: '' })
 
 interface Result { bookings: number; revenue: number }
 interface Consented { key: string; name: string; phone: string }
@@ -114,6 +122,17 @@ export default function PromosPage() {
   const today = dateInTz(new Date(), tz)
   const dates = useMemo(() => salon ? upcoming(today, salon.type, 75) : [], [salon, today])
   const quiet = useMemo(() => quietPeriods({ today, pros: proIds, hours, tz, now: new Date(), busy: busy7 }), [today, proIds, hours, tz, busy7])
+  // From the morning email (worker/morning.ts): ?horas=<date>,<from>,<to> or ?data=<date> opens the promotion form, filled in.
+  const [fromLink, setFromLink] = useState(() => new URLSearchParams(window.location.search))
+  useEffect(() => {
+    if (!salon || missing || (!fromLink.has('horas') && !fromLink.has('data'))) return
+    const q = quietFromLink(fromLink.get('horas'))
+    const o = fromLink.has('data') ? dates.find(x => x.date === fromLink.get('data')) : undefined
+    if (q) setForm(formFromQuiet(q, today))
+    else if (o) setForm(formFromOccasion(o, today))
+    setFromLink(new URLSearchParams())
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [salon, missing, fromLink, dates, today])
   const doneKey = salon ? `cortecerto-social-${salon.id}-${weekKey(today)}` : ''
   useEffect(() => {
     if (!doneKey) return
@@ -143,8 +162,7 @@ export default function PromosPage() {
     })
   }
   function fromQuiet(q: Quiet) {
-    const name = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][q.weekday]
-    setForm({ ...blank(today), title: `${q.period === 'manhã' ? 'Manhã' : q.period === 'tarde' ? 'Tarde' : 'Fim do dia'} de ${name} -15%`, value: '15', weekdays: [q.weekday], from: q.from, to: q.to, ends: q.date })
+    setForm(formFromQuiet(q, today))
     setError(''); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   async function askIdeas() {
@@ -159,7 +177,7 @@ export default function PromosPage() {
   }
 
   function fromOccasion(o: Occasion) {
-    setForm({ ...blank(today), title: o.name === 'Black Friday' ? 'Black Friday' : `${o.name}: ${o.idea}`.slice(0, 80), ends: o.date, message: '' })
+    setForm(formFromOccasion(o, today))
     setError(''); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
