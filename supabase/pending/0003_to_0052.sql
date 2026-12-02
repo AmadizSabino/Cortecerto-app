@@ -5451,7 +5451,7 @@ grant execute on function stop_morning_emails(uuid) to service_role;
 -- 0052: three more kinds of business, for therapists who know their trade by its own name
 -- (Francisco, 2026-12-02: a chiropractor does not look for "Massagem").
 --   quiropraxia, osteopatia, fisioterapia   new salon types; they work like massagem (rooms, gaps, packs)
---   salons.areas                            may name them too
+--   salons.areas                            may name them too (and spa, which 0039 left out)
 --   admin_set_salon_type()                  the admin changes a salon's type, written to the audit log
 --
 -- Scheduling only: the app keeps no clinical records (health data, GDPR art. 9). The sector pages and help
@@ -5463,7 +5463,7 @@ alter type salon_type add value if not exists 'fisioterapia';
 
 alter table salons drop constraint if exists salons_areas_check;
 alter table salons add constraint salons_areas_check check (areas <@ array['barbearia', 'cabeleireiro', 'unhas', 'depilacao', 'estetica',
-  'sobrancelhas', 'maquilhagem', 'massagem', 'quiropraxia', 'osteopatia', 'fisioterapia']);
+  'sobrancelhas', 'maquilhagem', 'massagem', 'spa', 'quiropraxia', 'osteopatia', 'fisioterapia']);
 
 -- The admin moves a salon to another type (a chiropractor who signed up as Massagem). The type changes the
 -- words and suggestions only; services, prices and bookings stay as they are.
