@@ -18,12 +18,14 @@ export function AdminOps() {
   const [digest, setDigest] = useState<DigestSettings>({ diario: false, email: '' })
   // Trial tips by email (migration 0045); null before the migration.
   const [tips, setTips] = useState<boolean | null>(null)
+  // Owners' morning email "O seu dia" (migration 0051); null before the migration.
+  const [morning, setMorning] = useState<{ ligado: boolean; maximo: string } | null>(null)
   const [prices, setPrices] = useState<Record<string, { entrada: string; saida: string; imagem: string }>>({})
   const [budget, setBudget] = useState({ orcamento: '10', taxa: '0,87' })
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
 
   async function load() {
-    const [o, st] = await Promise.all([supabase.rpc('admin_ops'), supabase.from('platform_settings').select('key,value').in('key', ['ia', 'resumo', 'dicas'])])
+    const [o, st] = await Promise.all([supabase.rpc('admin_ops'), supabase.from('platform_settings').select('key,value').in('key', ['ia', 'resumo', 'dicas', 'manha'])])
     setOps(o.error ? null : o.data as Ops)
     for (const row of (st.data ?? []) as { key: string; value: Record<string, unknown> }[]) {
       if (row.key === 'ia') {
@@ -33,6 +35,7 @@ export function AdminOps() {
         setPrices(Object.fromEntries(Object.entries(v.precos).map(([m, p]) => [m, { entrada: num(p.entrada), saida: num(p.saida), imagem: num(p.imagem) }])))
       }
       if (row.key === 'dicas') setTips(row.value.ligado !== false)
+      if (row.key === 'manha') setMorning({ ligado: row.value.ligado !== false, maximo: String(row.value.maximo ?? 80) })
       if (row.key === 'resumo') setDigest({ diario: row.value.diario === true, email: String(row.value.email ?? '') })
     }
   }
@@ -70,6 +73,13 @@ export function AdminOps() {
     const { error } = await supabase.from('platform_settings').update({ value: { ligado: on }, updated_at: new Date().toISOString() }).eq('key', 'dicas')
     if (!error) setTips(on)
     setMsg(error ? { ok: false, text: 'Não foi possível guardar.' } : { ok: true, text: on ? 'As dicas por email estão ligadas.' : 'As dicas por email estão desligadas.' })
+  }
+  async function saveMorning(next: { ligado: boolean; maximo: string }) {
+    const maximo = Number(next.maximo)
+    if (!Number.isInteger(maximo) || maximo < 0 || maximo > 1000) return setMsg({ ok: false, text: 'O máximo por dia vai de 0 a 1000.' })
+    const { error } = await supabase.from('platform_settings').update({ value: { ligado: next.ligado, maximo }, updated_at: new Date().toISOString() }).eq('key', 'manha')
+    if (!error) setMorning(next)
+    setMsg(error ? { ok: false, text: 'Não foi possível guardar.' } : { ok: true, text: next.ligado ? 'O email da manhã está ligado.' : 'O email da manhã está desligado.' })
   }
   async function saveDigest(next: DigestSettings) {
     const email = next.email.trim()
@@ -159,6 +169,20 @@ export function AdminOps() {
           <label className="check"><input type="checkbox" checked={tips} onChange={e => saveTips(e.target.checked)} />
             <span>Enviar as dicas dos dias 0, 1, 3, 7, 14, 21 e 27</span></label>
           <p className="muted small">Uma dica curta por email, por volta das 8h: boas-vindas, importar clientes, link no Instagram e no Google, a primeira semana em números, as funções extra, e o fim da experiência com os números do mês. Cada salão recebe cada uma no máximo uma vez e pode deixar de as receber no próprio email. O email do dia 27 não sai quando os lembretes automáticos de pagamento estão ligados.</p>
+        </section>
+      )}
+
+      {morning !== null && (
+        <section className="card">
+          <h2>Email da manhã aos donos ("O seu dia")</h2>
+          <label className="check"><input type="checkbox" checked={morning.ligado} onChange={e => saveMorning({ ...morning, ligado: e.target.checked })} />
+            <span>Enviar todas as manhãs, por volta das 8h, depois das dicas</span></label>
+          <p className="muted small">A agenda de hoje, as horas calmas da semana com uma promoção pronta, a próxima data com uma ideia de campanha e uma ideia de post. Feito por regras com os dados de cada salão, sem IA. Não sai nos dias fechados nem quando não há nada útil a dizer, nem para salões de demonstração ou bloqueados. Cada dono pode desligá-lo em Definições ou no próprio email.</p>
+          <div className="row" style={{ alignItems: 'flex-end' }}>
+            <label>Máximo de emails por dia (contando com as dicas)<input inputMode="numeric" value={morning.maximo} onChange={e => setMorning({ ...morning, maximo: e.target.value })} /></label>
+            <button onClick={() => saveMorning(morning)}>Guardar</button>
+          </div>
+          <p className="muted small">O plano grátis da Resend envia 100 emails por dia, contando com os avisos de marcações. Os salões com mais marcações recebem primeiro.</p>
         </section>
       )}
 

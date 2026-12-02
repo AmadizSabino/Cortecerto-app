@@ -99,9 +99,9 @@ export function tipEmail(r: TipClaim, appUrl: string, stopUrl: string): { subjec
 }
 
 /** A short signature so only the email's own link can switch the tips off for a salon. */
-export async function stopSignature(secret: string, salon: string): Promise<string> {
+export async function stopSignature(secret: string, salon: string, scope = 'dicas'): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`dicas:${salon}`)))
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${scope}:${salon}`)))
   return [...sig.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -133,7 +133,7 @@ export async function tipsScheduled(env: TipsEnv): Promise<void> {
   }
 }
 
-const page = (title: string, text: string, status = 200) => new Response(
+export const page = (title: string, text: string, status = 200) => new Response(
   `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:420px;margin:48px auto;padding:0 16px;color:#1d1b18;background:#faf7f2"><h1 style="font-size:22px">${esc(title)}</h1><p>${esc(text)}</p><p><a href="/painel" style="color:#b5462f">Abrir o painel</a></p></body></html>`,
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })

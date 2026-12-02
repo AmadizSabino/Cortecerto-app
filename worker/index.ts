@@ -15,6 +15,7 @@
  * Every 5 minutes (cron trigger): uptime check and AI budget check, with alert emails (see ops.ts).
  * Every morning (cron trigger): automatic payment reminders and the daily summary, each only when switched on in /admin,
  *   and the trial tips by email (see tips.ts, migration 0045). GET /api/dicas-off switches the tips off for a salon.
+ *   Then each owner's morning email "O seu dia" (see morning.ts, migration 0051). GET /api/manha-off switches it off.
  * POST /api/errors — error reports from the app (see errors.ts).
  * POST /api/ai/<feature> — the AI features (see ai.ts): ANTHROPIC_API_KEY, AI_MODEL, GEMINI_API_KEY (or IMAGE_API_URL, IMAGE_API_KEY).
  * Secrets, set in Cloudflare > Workers > cortecerto-app > Settings > Variables:
@@ -35,6 +36,7 @@ import { track } from './track'
 import { demoRequest } from './demo'
 import { setupDraft } from './setup'
 import { tipsOff, tipsScheduled } from './tips'
+import { morningOff, morningScheduled } from './morning'
 import { prerenderedPath, withMeta } from './meta'
 import { opsDaily, opsEveryFiveMinutes } from './ops'
 import { announceBooking, announceOrder, announceRequest, announceVoucher, pushFromPanel, pushKey, pushTest } from './push'
@@ -85,6 +87,7 @@ export default {
     if (url.pathname === '/api/demo-request') return demoRequest(request, env, url.origin)
     if (url.pathname === '/api/setup-draft') return setupDraft(request, env)
     if (url.pathname === '/api/dicas-off') return tipsOff(url, env)
+    if (url.pathname === '/api/manha-off') return morningOff(url, env)
     if (url.pathname === '/api/manifest') return clientManifest(url)
     if (url.pathname.startsWith('/api/ai/')) return handleAi(request, env, url.pathname.slice('/api/ai/'.length))
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 })
@@ -93,7 +96,7 @@ export default {
     return env.ASSETS.fetch(request)
   },
   async scheduled(event: { cron: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
-    if (event.cron === DAILY) ctx.waitUntil(Promise.all([remindScheduled(env), tipsScheduled(env), opsDaily(env), forgetClients(env)]))
+    if (event.cron === DAILY) ctx.waitUntil(Promise.all([remindScheduled(env), tipsScheduled(env).then(() => morningScheduled(env)), opsDaily(env), forgetClients(env)]))
     else ctx.waitUntil(opsEveryFiveMinutes(env))
   },
 }
