@@ -34,7 +34,7 @@ export default function WeekStory({ sample, img }: { sample: [string, string, st
     <div className="ws">
       <ol className="ws-steps">
         {STEPS.map((x, i) => (
-          <li key={x.title} ref={refFor(i)} className={i === active ? 'on' : ''}>
+          <li key={x.title} ref={refFor(i)} className={i === active ? 'ws-on' : ''}>
             <p className="ws-when">{x.when}</p>
             <h3>{x.title}</h3>
             <p>{x.text}</p>
@@ -69,7 +69,7 @@ export default function WeekStory({ sample, img }: { sample: [string, string, st
           </div>
         </div>
         <div className="ws-dots">
-          {STEPS.map((x, i) => <button key={x.title} type="button" aria-label={x.title} aria-pressed={i === active} className={i === active ? 'on' : ''} onClick={() => setActive(i)} />)}
+          {STEPS.map((x, i) => <button key={x.title} type="button" aria-label={x.title} aria-pressed={i === active} className={i === active ? 'ws-on' : ''} onClick={() => setActive(i)} />)}
         </div>
       </div>
     </div>
