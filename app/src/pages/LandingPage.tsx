@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { DEMO_SALONS, demoLink, PLAN } from '../lib/plan'
@@ -407,7 +407,8 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
     const t = setInterval(() => setTick(n => n + 1), 3200)
     return () => clearInterval(t)
   }, [ind])
-  if (signedIn) return <Navigate to="/painel" replace />
+  // Signed-in owners see the site too (typing the address should land here); the menu takes them to their panel.
+  // The installed app opens on /painel (manifest start_url), so it is not affected.
   const trial = `Experimentar ${PLAN.trialDays} dias grátis`
   const booking = ind?.booking ?? HOME_BOOKINGS[tick % HOME_BOOKINGS.length]
   // Try-on and cut suggestions are for hair, beards, nails and brows.
@@ -423,7 +424,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
             <a href="#perguntas">Perguntas</a>
           </nav>
           <div className="lp-nav-actions">
-            <Link to="/painel" className="lp-login">Entrar</Link>
+            <Link to="/painel" className="lp-login">{signedIn ? 'O meu painel' : 'Entrar'}</Link>
             <Link to={signup} className="lp-cta sm lp-nav-cta" onClick={() => track('cta', { page: 'site', detail: 'menu' })}>Começar grátis</Link>
           </div>
         </div>
