@@ -727,6 +727,12 @@
 /* On a phone the choices come first and the post would be off screen: it stays pinned under the
    menu in a compact form (picture beside the caption) while the visitor taps through the choices. */
 @media (max-width: 860px) {
+  /* Same for the reminder demo: the WhatsApp message stays in view while the choices change it. */
+  .rd:not(.pd) .rd-out { order: -1; position: sticky; top: 60px; z-index: 3; background: var(--paper); padding: 8px 0 10px; gap: 8px; box-shadow: 0 12px 16px -14px rgba(29,27,24,.35); }
+  .rd:not(.pd) .rd-head { padding: 8px 12px; }
+  .rd:not(.pd) .rd-msg { margin: 10px 12px 12px; padding: 10px 12px 20px; font-size: .85rem; line-height: 1.4; max-height: 11.5em; overflow: hidden; }
+  .rd:not(.pd) .rd-how { display: none; }
+  .rd:not(.pd) .lp-cta.wa { padding: 10px 14px; font-size: .95rem; }
   .pd .rd-out { order: -1; position: sticky; top: 60px; z-index: 3; background: var(--paper); padding: 8px 0 10px; gap: 8px; box-shadow: 0 12px 16px -14px rgba(29,27,24,.35); }
   .pd-post { display: grid; grid-template-columns: 118px minmax(0, 1fr); max-width: none; width: 100%; border-radius: 16px; box-shadow: none; }
   .pd-head, .pd-tags { display: none; }
