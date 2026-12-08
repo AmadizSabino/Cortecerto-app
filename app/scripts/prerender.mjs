@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 const dist = resolve('dist')
-const { render, pages } = await import(pathToFileURL(resolve('dist-ssr/prerender.js')).href)
+const { render, pages, homeFaq } = await import(pathToFileURL(resolve('dist-ssr/prerender.js')).href)
 const shell = readFileSync(resolve(dist, 'index.html'), 'utf8')
 if (!shell.includes('<div id="root"></div>')) throw new Error('index.html has no empty #root')
 
@@ -25,10 +25,15 @@ const ORIGIN = 'https://cortecerto.pt'
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 /** The shell with the page rendered inside #root, its own address for search engines and, for sectors, its own texts. */
-function build(body, { path, title, description, image }) {
+/** The page's "Perguntas" as schema.org FAQPage, so Google and AI assistants read them as answers. */
+const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })
+// JSON inside <script>: "<" escaped so no text can close the tag.
+const ldTag = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`
+
+function build(body, { path, title, description, image, faq }) {
   let html = shell
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
-    .replace('</head>', `<link rel="canonical" href="${ORIGIN}${path}" />${image ? `<link rel="preload" as="image" href="${image}" fetchpriority="high" />` : ''}<script type="application/ld+json">${JSON.stringify({ ...ld, url: ORIGIN + path })}</script></head>`)
+    .replace('</head>', `<link rel="canonical" href="${ORIGIN}${path}" />${image ? `<link rel="preload" as="image" href="${image}" fetchpriority="high" />` : ''}${ldTag({ ...ld, url: ORIGIN + path })}${faq?.length ? ldTag(faqLd(faq)) : ''}</head>`)
   if (title) {
     html = html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -42,11 +47,11 @@ function build(body, { path, title, description, image }) {
 }
 
 // "/" -> dist/landing.html (served at /landing); "/unhas" -> dist/setor/unhas.html (served at /setor/unhas). See worker/meta.ts.
-const home = build(render(), { path: '/' })
+const home = build(render(), { path: '/', faq: homeFaq })
 writeFileSync(resolve(dist, 'landing.html'), home)
 mkdirSync(resolve(dist, 'setor'), { recursive: true })
 for (const p of pages) {
-  const html = build(render(p.id), { path: `/${p.id}`, title: p.title, description: p.description, image: `/setores/${p.id}.webp` })
+  const html = build(render(p.id), { path: `/${p.id}`, title: p.title, description: p.description, image: `/setores/${p.id}.webp`, faq: p.faq })
   if (!html.includes(`<title>${esc(p.title)}</title>`)) throw new Error(`prerender: no title for ${p.id}`)
   writeFileSync(resolve(dist, 'setor', `${p.id}.html`), html)
 }

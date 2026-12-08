@@ -10,4 +10,9 @@
   <url><loc>https://cortecerto.pt/spa</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://cortecerto.pt/sobrancelhas</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://cortecerto.pt/varios-servicos</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cortecerto.pt/quiropraxia</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cortecerto.pt/osteopatia</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cortecerto.pt/fisioterapia</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cortecerto.pt/privacidade</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://cortecerto.pt/termos</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
 </urlset>
