@@ -142,7 +142,7 @@ const WITH_VAT = Math.round(PLAN.priceCents * (1 + PLAN.vatRate))
  * "Quanto lhe custam as cadeiras vazias?": two tabs, empty hours and no-shows. Sliders in, the month's
  * loss out, counting up to the new value (still for visitors who turn motion off).
  */
-function CostCalculator({ signup, start, place }: { signup: string; start: { perWeek: number; avg: number }; place: string }) {
+function CostCalculator({ signup, start, place }: { signup: string; start: { perWeek: number; avg: number }; place?: string }) {
   const [tab, setTab] = useState<'vazias' | 'faltas'>('vazias')
   const [pros, setPros] = useState('2')
   const [empty, setEmpty] = useState('6')
@@ -173,7 +173,7 @@ function CostCalculator({ signup, start, place }: { signup: string; start: { per
         <div className="lp-calc-inputs">
           {tab === 'vazias' ? <>
             {slider('Profissionais', pros, setPros, 1, 8)}
-            {slider(`Horas com a ${place} vazia, por semana e por profissional`, empty, setEmpty, 0, 20, ' h')}
+            {slider(place ? `Horas com a ${place} vazia, por semana e por profissional` : 'Horas vazias por semana, por profissional', empty, setEmpty, 0, 20, ' h')}
             {slider('Quanto rende uma hora de trabalho', hour, setHour, 10, 80, ' €')}
           </> : <>
             {slider('Faltas por semana', perWeek, setPerWeek, 0, 15)}
@@ -498,7 +498,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           <h2>Quanto lhe custam {ind && ind.place !== 'lugar' ? `as ${ind.place}s vazias` : 'as horas vazias'}?</h2>
           <p className="lp-sub">Uma hora vazia não se recupera, seja por falta de marcações ou por um cliente que não aparece. Ponha os seus números e veja o que perde por mês.</p>
         </div>
-        <CostCalculator key={ind?.id ?? 'inicio'} signup={signup} start={ind?.calc ?? { perWeek: 3, avg: 20 }} place={ind && ind.place !== 'lugar' ? ind.place : 'cadeira'} />
+        <CostCalculator key={ind?.id ?? 'inicio'} signup={signup} start={ind?.calc ?? { perWeek: 3, avg: 20 }} place={ind && ind.place !== 'lugar' ? ind.place : undefined} />
       </section>
 
       <section className="lp-section" id="como-funciona">
