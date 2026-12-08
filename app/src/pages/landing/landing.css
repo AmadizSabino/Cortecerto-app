@@ -717,12 +717,26 @@
 }
 @media (max-width: 860px) {
   .ws { grid-template-columns: 1fr; padding: 24px 18px; }
-  .ws-side { position: sticky; top: 8px; order: -1; z-index: 2; }
+  .ws-side { position: sticky; top: 64px; order: -1; z-index: 2; }
   .ws-screen { height: 330px; }
   .ws-phone { border-radius: 28px; padding: 8px; }
   .ws-steps li { min-height: 60vh; }
   .ws-post-pic { height: 120px; }
   .ws-dots { display: none; }
+}
+/* On a phone the choices come first and the post would be off screen: it stays pinned under the
+   menu in a compact form (picture beside the caption) while the visitor taps through the choices. */
+@media (max-width: 860px) {
+  .pd .rd-out { order: -1; position: sticky; top: 60px; z-index: 3; background: var(--paper); padding: 8px 0 10px; gap: 8px; box-shadow: 0 12px 16px -14px rgba(29,27,24,.35); }
+  .pd-post { display: grid; grid-template-columns: 118px minmax(0, 1fr); max-width: none; width: 100%; border-radius: 16px; box-shadow: none; }
+  .pd-head, .pd-tags { display: none; }
+  .pd-pic { aspect-ratio: auto; height: 118px; }
+  .pd-badge { top: 8px; left: 8px; font-size: .8rem; padding: 4px 7px; border-radius: 7px; }
+  .pd-title { left: 8px; right: 8px; bottom: 8px; font-size: 1rem; }
+  .pd-title small { display: none; }
+  .pd-caption { padding: 8px 10px; font-size: .82rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; align-self: center; }
+  .pd .lp-cta-row { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .pd .lp-cta-row > * { flex: 1; width: auto; padding: 10px 8px; font-size: .9rem; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pd-post *, .ws *, .lp-calc-out * { animation: none !important; transition: none !important; }
