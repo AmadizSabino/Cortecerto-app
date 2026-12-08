@@ -1,0 +1,37 @@
+# CorteCerto
+
+> Software de marcações online e agenda para salões e espaços de beleza e bem-estar em Portugal: barbearias, cabeleireiros, unhas, estética, depilação e laser, massagens, spas, sobrancelhas e pestanas, e clínicas de quiropraxia, osteopatia e fisioterapia. Em português de Portugal.
+
+## O essencial
+
+- Os clientes marcam numa página web do salão, a partir de um link ou de um QR, sem instalar nada e sem criar conta.
+- Lembretes por WhatsApp a partir do número do próprio salão: a CorteCerto prepara a lista e o texto de cada mensagem, e o salão envia com um toque. Não há custo por mensagem.
+- Fila de espera, agenda da equipa, salas e equipamentos, packs de sessões, vales de oferta, marcações ao domicílio e vários salões na mesma conta.
+- Ferramentas de IA incluídas: ideias e legendas para promoções nas horas mais calmas da agenda, imagens com a marca do salão para Instagram, Facebook e Estado do WhatsApp, e antes e depois para cabelo, barba, unhas e sobrancelhas.
+- Funciona no telemóvel, no tablet e no computador.
+- Dados na União Europeia (Frankfurt), de acordo com o RGPD; o salão pode exportar os seus dados para Excel a qualquer momento.
+
+## Preço
+
+- 19,90 € + IVA por mês por salão, com tudo incluído (sem limites de marcações, clientes ou profissionais).
+- Cada salão extra na mesma conta: 9,90 € + IVA por mês.
+- 30 dias grátis, sem cartão. Sem fidelização.
+- A CorteCerto não emite faturas aos clientes do salão; o salão continua a usar o seu programa de faturação certificado.
+
+## Páginas
+
+- [Página inicial](https://cortecerto.pt/)
+- [Barbearias](https://cortecerto.pt/barbearias)
+- [Cabeleireiros](https://cortecerto.pt/cabeleireiros)
+- [Unhas](https://cortecerto.pt/unhas)
+- [Estética](https://cortecerto.pt/estetica)
+- [Depilação e laser](https://cortecerto.pt/depilacao)
+- [Massagens](https://cortecerto.pt/massagens)
+- [Spas](https://cortecerto.pt/spa)
+- [Sobrancelhas e pestanas](https://cortecerto.pt/sobrancelhas)
+- [Quiropraxia](https://cortecerto.pt/quiropraxia)
+- [Osteopatia](https://cortecerto.pt/osteopatia)
+- [Fisioterapia](https://cortecerto.pt/fisioterapia)
+- [Vários serviços](https://cortecerto.pt/varios-servicos)
+- [Termos de utilização](https://cortecerto.pt/termos)
+- [Política de privacidade](https://cortecerto.pt/privacidade)

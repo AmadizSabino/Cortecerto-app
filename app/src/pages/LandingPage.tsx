@@ -116,7 +116,7 @@ const AI_MORE: [string, string, string][] = [
 ]
 
 /** The questions that decide a sign-up come first; the first FAQ_OPEN are open. */
-const FAQ: [string, string][] = [
+export const FAQ: [string, string][] = [
   ['E se não me trouxer marcações?', `Se no primeiro mês pago a sua página não receber pelo menos ${PLAN.guaranteeOnline} marcações online feitas pelos clientes (sem contar marcações de teste nem as que o salão regista), o segundo mês é grátis. Basta pedir por WhatsApp ou email no fim desse mês: confirmamos na agenda e acrescentamos 30 dias à assinatura.`],
   ['As mensagens de WhatsApp têm custo?', 'Não. As mensagens saem do WhatsApp do próprio salão, como se as escrevesse à mão. A CorteCerto não cobra nada por mensagem.'],
   ['Tenho de dar o cartão para experimentar?', `Não. Cria o salão só com o email. Ao fim dos ${PLAN.trialDays} dias decide se continua: nada é cobrado sozinho.`],
