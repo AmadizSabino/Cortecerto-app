@@ -15,3 +15,14 @@ export function parseNumber(v: string): number {
   const t = v.trim().replace(',', '.')
   return /^\d{1,4}(\.\d{1,2})?$/.test(t) ? Number(t) : NaN
 }
+
+/**
+ * "Quanto lhe custam as horas vazias?": what the empty hours of every professional are worth a month,
+ * and what filling one in four with promotions for the quiet times brings back against the plan.
+ */
+export function emptyHoursCost(pros: number, hoursPerWeekEach: number, hourCents: number, planCents: number) {
+  const ok = [pros, hoursPerWeekEach, hourCents].every(n => Number.isFinite(n) && n >= 0)
+  const lost = ok ? Math.round(pros * hoursPerWeekEach * hourCents * WEEKS_PER_MONTH) : 0
+  const won = Math.round(lost / 4)
+  return { lostCents: lost, wonCents: won, paysFor: planCents > 0 ? won / planCents : 0 }
+}

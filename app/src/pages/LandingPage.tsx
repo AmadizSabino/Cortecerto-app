@@ -4,7 +4,7 @@ import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { DEMO_SALONS, demoLink, PLAN } from '../lib/plan'
 import { GRACE_DAYS } from '../lib/billing'
-import { noShowCost, parseNumber } from '../lib/landing'
+import { emptyHoursCost, noShowCost, parseNumber } from '../lib/landing'
 import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
 import { INDUSTRIES, industryById, industryPath, saveSector, savedSector, signupFor, type Industry, type IndustryId, type Palette } from '../lib/industries'
@@ -12,6 +12,9 @@ import Icon, { WhatsAppIcon } from '../components/Icon'
 import AskFounder from '../components/AskFounder'
 import { MockAssistant, MockChat, Shot } from './landing/Mockups'
 import ReminderDemo from './landing/ReminderDemo'
+import PostDemo from './landing/PostDemo'
+import WeekStory from './landing/WeekStory'
+import { useCountUp, useReducedMotion } from './landing/motion'
 import './landing/landing.css'
 
 /** The sector's colours on the page: the landing CSS reads these variables (landing.css). */
@@ -135,32 +138,60 @@ const FAQ_OPEN = 3
 
 const WITH_VAT = Math.round(PLAN.priceCents * (1 + PLAN.vatRate))
 
-/** "Quanto lhe custam as faltas?": two numbers in, the month's loss out. */
-function NoShowCalculator({ signup, start }: { signup: string; start: { perWeek: number; avg: number } }) {
+/**
+ * "Quanto lhe custam as cadeiras vazias?": two tabs, empty hours and no-shows. Sliders in, the month's
+ * loss out, counting up to the new value (still for visitors who turn motion off).
+ */
+function CostCalculator({ signup, start, place }: { signup: string; start: { perWeek: number; avg: number }; place?: string }) {
+  const [tab, setTab] = useState<'vazias' | 'faltas'>('vazias')
+  const [pros, setPros] = useState('2')
+  const [empty, setEmpty] = useState('6')
+  const [hour, setHour] = useState(String(Math.max(10, start.avg + 5)))
   const [perWeek, setPerWeek] = useState(String(start.perWeek))
   const [avg, setAvg] = useState(String(start.avg))
-  const used = () => track('calculadora', { page: 'site', key: 'calculadora' })
-  const r = noShowCost(parseNumber(perWeek), Math.round(parseNumber(avg) * 100), WITH_VAT)
-  const valid = !isNaN(parseNumber(perWeek)) && !isNaN(parseNumber(avg))
+  const reduce = useReducedMotion()
+  const usedRef = useRef(false)
+  const used = () => { if (!usedRef.current) { usedRef.current = true; track('calculadora', { page: 'site', key: 'calculadora' }) } }
+  const e = emptyHoursCost(parseNumber(pros), parseNumber(empty), Math.round(parseNumber(hour) * 100), WITH_VAT)
+  const n = noShowCost(parseNumber(perWeek), Math.round(parseNumber(avg) * 100), WITH_VAT)
+  const lost = tab === 'vazias' ? e.lostCents : n.lostCents
+  const back = tab === 'vazias' ? e.wonCents : n.savedCents
+  const paysFor = tab === 'vazias' ? e.paysFor : n.paysFor
+  const shown = useCountUp(lost, reduce)
+  const slider = (label: string, value: string, set: (v: string) => void, min: number, max: number, unit = '') => (
+    <label className="lp-slider"><span className="lp-slider-top">{label}<output>{value}{unit}</output></span>
+      <input type="range" min={min} max={max} step={1} value={value} onChange={ev => { set(ev.target.value); used() }} /></label>
+  )
+  const pays = paysFor >= 2 ? `, ${Math.floor(paysFor)} vezes o que custa a CorteCerto (${euros(WITH_VAT)} com IVA).` : paysFor >= 1 ? `, mais do que o que custa a CorteCerto (${euros(WITH_VAT)} com IVA).` : '.'
   return (
-    <div className="lp-calc">
-      <div className="lp-calc-inputs">
-        <label className="lp-slider"><span className="lp-slider-top">Faltas por semana<output>{perWeek}</output></span>
-          <input type="range" min={0} max={15} step={1} value={perWeek} onChange={e => { setPerWeek(e.target.value); used() }} /></label>
-        <label className="lp-slider"><span className="lp-slider-top">Preço médio de um serviço<output>{avg} €</output></span>
-          <input type="range" min={5} max={80} step={1} value={avg} onChange={e => { setAvg(e.target.value); used() }} /></label>
-        <p className="lp-small-print">Arraste para os números do seu negócio. Fica só no seu ecrã, não guardamos nada.</p>
+    <>
+      <div className="lp-calc-tabs" role="tablist" aria-label="O que calcular">
+        <button type="button" role="tab" aria-selected={tab === 'vazias'} className={tab === 'vazias' ? 'sel' : ''} onClick={() => setTab('vazias')}>Horas vazias</button>
+        <button type="button" role="tab" aria-selected={tab === 'faltas'} className={tab === 'faltas' ? 'sel' : ''} onClick={() => setTab('faltas')}>Faltas</button>
       </div>
-      <div className="lp-calc-out" aria-live="polite">
-        {valid ? <>
-          <p>Por mês, as faltas custam-lhe cerca de</p>
-          <p className="lp-calc-big huge">{euros(r.lostCents)}</p>
-          <p className="lp-calc-year">ou {euros(r.lostCents * 12)} por ano.</p>
-          <p>Se os lembretes e a troca de horário evitarem metade, recupera <strong>{euros(r.savedCents)}</strong> por mês{r.paysFor >= 1 ? `, ${r.paysFor >= 2 ? `${Math.floor(r.paysFor)} vezes` : 'mais do que'} o que custa a CorteCerto (${euros(WITH_VAT)} com IVA).` : '.'}</p>
-          <Link to={signup} className="lp-cta" onClick={() => track('cta', { page: 'site', detail: 'calculadora' })}>Quero recuperar este dinheiro</Link>
-        </> : <p>Escreva dois números, por exemplo 3 faltas e 15 €.</p>}
+      <div className="lp-calc">
+        <div className="lp-calc-inputs">
+          {tab === 'vazias' ? <>
+            {slider('Profissionais', pros, setPros, 1, 8)}
+            {slider(place ? `Horas com a ${place} vazia, por semana e por profissional` : 'Horas vazias por semana, por profissional', empty, setEmpty, 0, 20, ' h')}
+            {slider('Quanto rende uma hora de trabalho', hour, setHour, 10, 80, ' €')}
+          </> : <>
+            {slider('Faltas por semana', perWeek, setPerWeek, 0, 15)}
+            {slider('Preço médio de um serviço', avg, setAvg, 5, 80, ' €')}
+          </>}
+          <p className="lp-small-print">Arraste para os números do seu negócio. Fica só no seu ecrã, não guardamos nada.</p>
+        </div>
+        <div className="lp-calc-out" aria-live="polite">
+          <p>{tab === 'vazias' ? 'Por mês, as horas vazias valem cerca de' : 'Por mês, as faltas custam-lhe cerca de'}</p>
+          <p className="lp-calc-big huge">{euros(Math.round(shown))}</p>
+          <p className="lp-calc-year">ou {euros(lost * 12)} por ano.</p>
+          <p>{tab === 'vazias'
+            ? <>Se as promoções para as horas calmas encherem uma em cada quatro, recupera <strong>{euros(back)}</strong> por mês{pays}</>
+            : <>Se os lembretes e a troca de horário evitarem metade, recupera <strong>{euros(back)}</strong> por mês{pays}</>}</p>
+          <Link to={signup} className="lp-cta" onClick={() => track('cta', { page: 'site', detail: tab === 'vazias' ? 'calculadora-vazias' : 'calculadora' })}>{tab === 'vazias' ? 'Quero encher essas horas' : 'Quero recuperar este dinheiro'}</Link>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -189,6 +220,16 @@ function DemoRequest() {
       {state && state !== 'a_enviar' && !state.ok && <p className="lp-demo-error">{state.text}</p>}
       <p className="lp-small-print">Usamos estes dados só para combinar a demonstração.</p>
     </form>
+  )
+}
+
+/** The sign-up, repeated after the sections that make people want it, not only at the end. */
+function CtaBand({ signup, trial, where }: { signup: string; trial: string; where: string }) {
+  return (
+    <div className="lp-band">
+      <p><b>Comece hoje. Os primeiros {PLAN.trialDays} dias são por nossa conta.</b><span>Sem cartão. Fazemos a configuração consigo, se preferir.</span></p>
+      <Link to={signup} className="lp-cta" onClick={() => track('cta', { page: 'site', detail: where })}>{trial}</Link>
+    </div>
   )
 }
 
@@ -421,6 +462,17 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
 
       {ind && <SectorPains ind={ind} />}
 
+      <section className="lp-section lp-demo-try" id="post">
+        <div className="lp-head">
+          <p className="lp-kicker">Experimente aqui · o seu gestor de redes sociais</p>
+          <h2>O seu post da semana, feito em segundos.</h2>
+          <p className="lp-sub">Escolha o dia que costuma estar mais calmo. A CorteCerto escreve a promoção, faz a imagem com a cara do seu negócio e deixa-a pronta a publicar.</p>
+        </div>
+        <PostDemo initial={ind?.demo} signup={signup} />
+      </section>
+
+      <CtaBand signup={signup} trial={trial} where="depois-post" />
+
       <section className="lp-section lp-demo-try" id="experimentar">
         <div className="lp-head">
           <p className="lp-kicker">Experimente aqui</p>
@@ -430,13 +482,23 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <ReminderDemo initial={ind?.demo} />
       </section>
 
+      <section className="lp-section lp-week" id="semana">
+        <div className="lp-head">
+          <p className="lp-kicker">Uma semana com a CorteCerto</p>
+          <h2>Enquanto trabalha, a agenda trabalha consigo.</h2>
+        </div>
+        <WeekStory sample={ind?.sample ?? ['Salão Central', 'Marta', 'Corte e brushing']} img={ind && ind.id !== 'varios-servicos' ? ind.id : 'cabeleireiros'} />
+      </section>
+
+      <CtaBand signup={signup} trial={trial} where="depois-semana" />
+
       <section className="lp-section lp-problem">
         <div className="lp-head">
           <p className="lp-kicker">A conta que ninguém faz</p>
-          <h2>Quanto lhe custam as faltas?</h2>
-          <p className="lp-sub">Uma {ind && ind.place !== 'lugar' ? `${ind.place} vazia` : 'hora vazia'} não se recupera. Ponha os seus números e veja o que perde por mês.</p>
+          <h2>Quanto lhe custam {ind && ind.place !== 'lugar' ? `as ${ind.place}s vazias` : 'as horas vazias'}?</h2>
+          <p className="lp-sub">Uma hora vazia não se recupera, seja por falta de marcações ou por um cliente que não aparece. Ponha os seus números e veja o que perde por mês.</p>
         </div>
-        <NoShowCalculator key={ind?.id ?? 'inicio'} signup={signup} start={ind?.calc ?? { perWeek: 3, avg: 20 }} />
+        <CostCalculator key={ind?.id ?? 'inicio'} signup={signup} start={ind?.calc ?? { perWeek: 3, avg: 20 }} place={ind && ind.place !== 'lugar' ? ind.place : undefined} />
       </section>
 
       <section className="lp-section" id="como-funciona">
@@ -601,7 +663,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
       </section>
 
       <AskFounder page="site" where="flutuante" floating />
-      <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><Link to={signup} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
+      <div className={`lp-sticky ${pastHero ? 'show' : ''}`}><p className="lp-sticky-text">CorteCerto · {price} + IVA por mês · {PLAN.trialDays} dias grátis, sem cartão</p><Link to={signup} className="lp-cta block" onClick={() => track('cta', { page: 'site', detail: 'fixo' })}>{trial}</Link></div>
 
       <footer className="lp-foot">
         <div>
