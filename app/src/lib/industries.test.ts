@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { INDUSTRIES, INDUSTRY_IDS, signupFor } from './industries'
 import { SALON_TYPES } from './onboarding'
-import { prerenderedPath, SECTOR_PAGES } from '../../../worker/meta'
+import { prerenderedPath, SECTOR_PAGES, SITE_PAGES } from '../../../worker/meta'
+import { SITE_PAGE_IDS, SITE_PAGES as SITE_CONTENT } from './sitePages'
 
 /** WCAG relative luminance and contrast ratio. */
 function lum(hex: string): number {
@@ -56,6 +57,19 @@ describe('sector pages', () => {
     expect(prerenderedPath('/s/unhas')).toBeNull()
     const wrangler = readFileSync(resolve(__dirname, '../../../wrangler.jsonc'), 'utf8')
     for (const id of INDUSTRY_IDS) expect(wrangler).toContain(`"/${id}"`)
+    expect(SITE_PAGES).toEqual([...SITE_PAGE_IDS])
+    expect(prerenderedPath('/preco')).toBe('/pagina/preco')
+    for (const id of SITE_PAGE_IDS) expect(wrangler).toContain(`"/${id}"`)
+  })
+
+  it('site pages have short titles and descriptions and invent no numbers', () => {
+    for (const p of SITE_CONTENT) {
+      expect(p.meta.title.length).toBeLessThanOrEqual(65)
+      expect(p.meta.description.length).toBeLessThanOrEqual(170)
+    }
+    const text = JSON.stringify(SITE_CONTENT).toLowerCase()
+    expect(text).not.toMatch(/\d+ ?%/)
+    expect(text).not.toMatch(/autom[aá]tic[oa]s? (lembrete|mensage)|lembretes? autom[aá]tic/)
   })
 
   it('carries the sector into the sign-up link', () => {

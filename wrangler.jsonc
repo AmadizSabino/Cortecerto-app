@@ -46,6 +46,8 @@
     // /painel and /app also go first so that old addresses redirect to cortecerto.pt there as well.
     "run_worker_first": ["/api/*", "/", "/s/*", "/painel*", "/app*",
       // The page of each kind of business (worker/meta.ts SECTOR_PAGES), served pre-rendered.
-      "/barbearias", "/cabeleireiros", "/unhas", "/estetica", "/depilacao", "/massagens", "/spa", "/sobrancelhas", "/quiropraxia", "/osteopatia", "/fisioterapia", "/varios-servicos"]
+      "/barbearias", "/cabeleireiros", "/unhas", "/estetica", "/depilacao", "/massagens", "/spa", "/sobrancelhas", "/quiropraxia", "/osteopatia", "/fisioterapia", "/varios-servicos",
+      // The site's own pages (worker/meta.ts SITE_PAGES), served pre-rendered.
+      "/marcacoes-online", "/sinal-mbway", "/lembretes-whatsapp", "/redes-sociais", "/preco", "/quem-somos"]
   }
 }

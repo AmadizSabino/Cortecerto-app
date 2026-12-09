@@ -7,6 +7,8 @@ import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import LandingPage, { FAQ } from './pages/LandingPage'
 import { INDUSTRIES, type IndustryId } from './lib/industries'
+import SitePage from './pages/SitePage'
+import { SITE_PAGES } from './lib/sitePages'
 
 export function render(id?: IndustryId): string {
   return renderToString(<StaticRouter location={id ? `/${id}` : '/'}><LandingPage industry={id} /></StaticRouter>)
@@ -17,3 +19,7 @@ export const pages = INDUSTRIES.map(i => ({ id: i.id, title: i.meta.title, descr
 
 /** The questions shown on the home page, for search engines' question-and-answer results. */
 export const homeFaq = FAQ
+
+/** The feature, price and "who we are" pages (lib/sitePages.ts). */
+export const sitePages = SITE_PAGES.map(p => ({ id: p.id, title: p.meta.title, description: p.meta.description, faq: p.faq,
+  html: () => renderToString(<StaticRouter location={`/${p.id}`}><SitePage page={p} /></StaticRouter>) }))

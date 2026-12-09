@@ -58,12 +58,17 @@ async function page(request: Request, env: MetaEnv): Promise<Response> {
 /** Pages for each kind of business (app/src/lib/industries.ts INDUSTRY_IDS; a test keeps the two lists equal). */
 export const SECTOR_PAGES = ['barbearias', 'cabeleireiros', 'unhas', 'estetica', 'depilacao', 'massagens', 'spa', 'sobrancelhas', 'quiropraxia', 'osteopatia', 'fisioterapia', 'varios-servicos']
 const SECTOR = new RegExp(`^/(${SECTOR_PAGES.join('|')})/?$`)
+/** The site's own pages (app/src/lib/sitePages.ts SITE_PAGE_IDS; a test keeps the two lists equal). */
+export const SITE_PAGES = ['marcacoes-online', 'sinal-mbway', 'lembretes-whatsapp', 'redes-sociais', 'preco', 'quem-somos']
+const SITE = new RegExp(`^/(${SITE_PAGES.join('|')})/?$`)
 
 /** The pre-rendered file for a public site path: "/" -> /landing, "/unhas" -> /setor/unhas. Null for app routes. */
 export function prerenderedPath(pathname: string): string | null {
   if (pathname === '/') return '/landing'
   const m = SECTOR.exec(pathname)
-  return m ? `/setor/${m[1]}` : null
+  if (m) return `/setor/${m[1]}`
+  const p = SITE.exec(pathname)
+  return p ? `/pagina/${p[1]}` : null
 }
 
 /** Serves the app's page with its preview tags filled in. */
