@@ -35,7 +35,7 @@ it('counts MRR, trials and trial conversion', () => {
     salon({ id: 't', subscription: 'experimental', trial_ends_at: ago(-5), paid_until: null, created_at: ago(25) }),
     salon({ id: 'u', subscription: 'experimental', trial_ends_at: ago(3), paid_until: null }),
   ], now)
-  expect(k).toMatchObject({ salons: 3, paying: 1, mrrCents: 1990, trial: 1, trialsEnding7: 1, unpaid: 1, locked: 0, bookings30: 75 })
+  expect(k).toMatchObject({ salons: 3, paying: 1, mrrCents: 1990, trial: 1, trialsEnding7: 1, unpaid: 1, locked: 1, bookings30: 75 }) // a trial that ended is read-only at once (0054)
   expect(k.trialConversion).toBe(0.5)
 })
 
@@ -48,7 +48,7 @@ it('lists what needs attention, urgent first', () => {
   const list = attention([
     salon({ id: 'a', name: 'Parada', created_at: ago(20), last_sign_in_at: ago(20) }),
     salon({ id: 'b', name: 'Fim', subscription: 'experimental', paid_until: null, trial_ends_at: ago(-2), created_at: ago(28) }),
-    salon({ id: 'c', name: 'Devedor', subscription: 'experimental', paid_until: null, trial_ends_at: ago(4) }),
+    salon({ id: 'c', name: 'Devedor', subscription: 'em_atraso', paid_until: ago(4) }),
     salon({ id: 'd', name: 'Bloqueado', subscription: 'experimental', paid_until: null, trial_ends_at: ago(20) }),
   ], now)
   expect(list.slice(0, 3).map(a => a.salon).sort()).toEqual(['Bloqueado', 'Devedor', 'Fim'])
