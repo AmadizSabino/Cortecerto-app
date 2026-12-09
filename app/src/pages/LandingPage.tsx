@@ -7,6 +7,7 @@ import { READ_ONLY_DAYS } from '../lib/billing'
 import { emptyHoursCost, noShowCost, parseNumber } from '../lib/landing'
 import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
+import { SITE_PAGES } from '../lib/sitePages'
 import { INDUSTRIES, industryById, industryPath, saveSector, savedSector, signupFor, type Industry, type IndustryId, type Palette } from '../lib/industries'
 import Icon, { WhatsAppIcon } from '../components/Icon'
 import AskFounder from '../components/AskFounder'
@@ -419,8 +420,9 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
         <div className="lp-nav">
           <Link to="/" className="lp-brand"><img src="/icon.svg" alt="" width={30} height={30} />CorteCerto</Link>
           <nav className="lp-nav-links" aria-label="Secções">
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#preco">Preço</a>
+            <Link to="/marcacoes-online">Funcionalidades</Link>
+            <Link to="/preco">Preço</Link>
+            <Link to="/quem-somos">Quem somos</Link>
             <a href="#perguntas">Perguntas</a>
           </nav>
           <div className="lp-nav-actions">
@@ -671,7 +673,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
           <span className="lp-brand"><img src="/icon.svg" alt="" width={24} height={24} />CorteCerto</span>
           <small>{COMPANY_DETAILS.name} · NIPC {COMPANY_DETAILS.nipc} · {COMPANY_DETAILS.city}, Portugal</small>
         </div>
-        <nav><Link to="/app">Instalar a app</Link>{LEGAL_DOCS.map(d => <Link key={d.id} to={d.path}>{d.title}</Link>)}</nav>
+        <nav>{SITE_PAGES.map(p => <Link key={p.id} to={`/${p.id}`}>{p.label}</Link>)}<Link to="/app">Instalar a app</Link>{LEGAL_DOCS.map(d => <Link key={d.id} to={d.path}>{d.title}</Link>)}</nav>
       </footer>
     </div>
   )

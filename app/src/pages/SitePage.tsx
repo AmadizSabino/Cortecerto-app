@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { demoLink, PLAN } from '../lib/plan'
-import { signupFor } from '../lib/industries'
+import { INDUSTRIES, signupFor } from '../lib/industries'
 import { euros } from '../lib/supabase'
 import { track } from '../lib/track'
 import { FOUNDER } from '../lib/landingContent'
@@ -94,7 +94,11 @@ export default function SitePage({ page }: { page: Page }) {
         <div className="lp-head"><h2>Veja também</h2></div>
         <ul className="lp-points">
           {SITE_PAGES.filter(p => p.id !== page.id).map(p => <li key={p.id}><Check /><Link to={`/${p.id}`}>{p.label}</Link></li>)}
-          <li><Check /><Link to="/">Página inicial e os setores</Link></li>
+          <li><Check /><Link to="/">Página inicial</Link></li>
+        </ul>
+        <div className="lp-head" style={{ marginTop: 28 }}><h2>Para o seu tipo de negócio</h2></div>
+        <ul className="lp-points">
+          {INDUSTRIES.map(i => <li key={i.id}><Check /><Link to={`/${i.id}`}>{i.name}</Link></li>)}
         </ul>
       </section>
 
