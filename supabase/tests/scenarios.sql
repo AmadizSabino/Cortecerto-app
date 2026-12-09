@@ -1078,4 +1078,14 @@ select pg_temp.check(salon_locked(:'salon') and not salon_paused(:'salon'), 'a p
 update salons set paid_until = now() - interval '45 days' where id = :'salon';
 select pg_temp.check(salon_paused(:'salon'), 'and pauses 30 days after that');
 update salons set paid_until = now() + interval '1 month' where id = :'salon';
+-- 0055: demo salons always look busy ------------------------------------------------------
+insert into salons (owner_id, slug, name, type, is_demo, subscription, paid_until) values ('00000000-0000-0000-0000-00000000000a', 'demo-teste', 'Demo', 'barbearia', true, 'ativa', '2100-01-01') returning id as demo \gset
+insert into services (salon_id, name, duration_min, price_cents) values (:'demo', 'Corte', 30, 1200);
+insert into professionals (salon_id, name) values (:'demo', 'Zé');
+insert into opening_hours (salon_id, weekday, opens, closes) select :'demo', wd, '09:00', '19:00' from generate_series(1, 6) wd;
+select pg_temp.check(refresh_demo_bookings() > 0, 'the demo salon gets sample bookings');
+select pg_temp.check(count(*) > 0 and bool_and(demo) and bool_and(extract(dow from starts_at at time zone 'Europe/Lisbon') <> 0), 'all marked demo, none on a closed day') from bookings where salon_id = :'demo';
+select pg_temp.check(count(*) > 0, 'and some still to come') from bookings where salon_id = :'demo' and starts_at > now();
+select pg_temp.check(not exists (select 1 from bookings b join salons s on s.id = b.salon_id where b.demo and not s.is_demo), 'real salons are untouched');
+delete from salons where id = :'demo';
 \echo All database checks passed
