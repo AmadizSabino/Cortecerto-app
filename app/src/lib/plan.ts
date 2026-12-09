@@ -21,7 +21,7 @@ export const PLAN = {
 }
 
 /** A salon whose booking page the landing page shows as an example ("Ver um exemplo"). */
-export const EXAMPLE_SLUG = 'barba-e-beer'
+export const EXAMPLE_SLUG = 'demo-barbearia'
 
 /**
  * Demo booking pages (UX audit CC-01): a visitor can try a whole booking. Opened with ?demo=1, so nothing
@@ -29,9 +29,19 @@ export const EXAMPLE_SLUG = 'barba-e-beer'
  * fallback for sectors without their own demo salon. Change a slug here once a sector has a proper demo salon.
  */
 export const DEMO_SALONS: Record<string, string> = {
-  inicio: 'barba-e-beer',
-  barbearias: 'barba-e-beer',
-  cabeleireiros: 'sofias-cabeleireiro',
-  massagens: 'salao-massagens-divinas',
+  // Demo salons (is_demo, paid until 2100, owned by the admin): they never lock, unlike the pilots that were used before.
+  inicio: 'demo-barbearia',
+  barbearias: 'demo-barbearia',
+  cabeleireiros: 'demo-cabeleireiro',
+  unhas: 'demo-unhas',
+  estetica: 'demo-estetica',
+  depilacao: 'demo-depilacao',
+  massagens: 'demo-massagens',
+  spa: 'demo-spa',
+  sobrancelhas: 'demo-sobrancelhas',
+  quiropraxia: 'demo-quiropraxia',
+  osteopatia: 'demo-osteopatia',
+  fisioterapia: 'demo-fisioterapia',
+  'varios-servicos': 'demo-varios',
 }
 export const demoLink = (sector?: string) => `/s/${DEMO_SALONS[sector ?? 'inicio'] ?? DEMO_SALONS.inicio}?demo=1&src=site-demo`
