@@ -48,6 +48,8 @@ import ReferralPage from './pages/ReferralPage'
 import TryPage from './pages/TryPage'
 import ImportPage from './pages/ImportPage'
 import { LEGAL_DOCS } from './lib/legal'
+import SitePage from './pages/SitePage'
+import { SITE_PAGES } from './lib/sitePages'
 
 export default function App() {
   const tabs = usePanelTabs()
@@ -105,6 +107,7 @@ export default function App() {
         <Route path="/palavra-passe" element={<PasswordPage />} />
         <Route path="/f/:slug" element={<QueueJoinPage />} />
         {LEGAL_DOCS.map(d => <Route key={d.id} path={d.path} element={<LegalPage doc={d} />} />)}
+        {SITE_PAGES.map(p => <Route key={p.id} path={`/${p.id}`} element={<SitePage page={p} />} />)}
         <Route path="*" element={<main className="page"><h1>Página não encontrada</h1></main>} />
       </Routes>
       {tabs && <TabBar />}

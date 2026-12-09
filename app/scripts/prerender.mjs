@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 const dist = resolve('dist')
-const { render, pages, homeFaq } = await import(pathToFileURL(resolve('dist-ssr/prerender.js')).href)
+const { render, pages, homeFaq, sitePages } = await import(pathToFileURL(resolve('dist-ssr/prerender.js')).href)
 const shell = readFileSync(resolve(dist, 'index.html'), 'utf8')
 if (!shell.includes('<div id="root"></div>')) throw new Error('index.html has no empty #root')
 
@@ -55,5 +55,12 @@ for (const p of pages) {
   if (!html.includes(`<title>${esc(p.title)}</title>`)) throw new Error(`prerender: no title for ${p.id}`)
   writeFileSync(resolve(dist, 'setor', `${p.id}.html`), html)
 }
+// "/preco" -> dist/pagina/preco.html (served at /pagina/preco). See worker/meta.ts.
+mkdirSync(resolve(dist, 'pagina'), { recursive: true })
+for (const p of sitePages) {
+  const html = build(p.html(), { path: `/${p.id}`, title: p.title, description: p.description, faq: p.faq })
+  if (!html.includes(`<title>${esc(p.title)}</title>`)) throw new Error(`prerender: no title for ${p.id}`)
+  writeFileSync(resolve(dist, 'pagina', `${p.id}.html`), html)
+}
 rmSync(resolve('dist-ssr'), { recursive: true, force: true })
-console.log(`prerender: dist/landing.html (${Math.round(home.length / 1024)} KB) and ${pages.length} sector pages in dist/setor/`)
+console.log(`prerender: dist/landing.html (${Math.round(home.length / 1024)} KB), ${pages.length} sector pages in dist/setor/ and ${sitePages.length} pages in dist/pagina/`)
