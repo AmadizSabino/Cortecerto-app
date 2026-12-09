@@ -66,7 +66,8 @@ export function nextPaidUntil(s: BillingFields): Date | null {
 }
 
 export const REMINDER_LABEL: Record<string, string> = {
-  gratis_7: 'Grátis acaba em 7 dias', gratis_3: 'Grátis acaba em 3 dias', gratis_0: 'Grátis terminou',
+  gratis_7: 'Grátis acaba em 7 dias', gratis_3: 'Grátis acaba em 3 dias', gratis_1: 'Grátis acaba amanhã', gratis_0: 'Grátis terminou',
+  leitura_10: 'Só leitura há 10 dias', leitura_20: 'Só leitura há 20 dias', pausa_3: 'Pausa daqui a 3 dias', pausa_1: 'Pausa amanhã',
   atraso_5: 'Fatura com 5 dias de atraso', atraso_10: 'Fatura com 10 dias de atraso',
 }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { euros, supabase } from '../lib/supabase'
 import { COMPANY_DETAILS, LEGAL_DOCS } from '../lib/legal'
 import { DEMO_SALONS, demoLink, PLAN } from '../lib/plan'
-import { GRACE_DAYS } from '../lib/billing'
+import { READ_ONLY_DAYS } from '../lib/billing'
 import { emptyHoursCost, noShowCost, parseNumber } from '../lib/landing'
 import { track } from '../lib/track'
 import { FOUNDER, FOUNDERS, TESTIMONIALS } from '../lib/landingContent'
@@ -629,7 +629,7 @@ export default function LandingPage({ industry }: { industry?: IndustryId }) {
             <ol>
               <li>Avisamos antes de acabar. Nada é cobrado sozinho, porque não pedimos cartão.</li>
               <li>Se quiser continuar, paga {price} + IVA por MB Way ou transferência e recebe a fatura no painel.</li>
-              <li>Se não pagar, o painel fica só de leitura {GRACE_DAYS} dias depois. Os seus dados continuam lá e pode sempre exportá-los.</li>
+              <li>Se não pagar, o painel fica só de leitura durante {READ_ONLY_DAYS} dias e depois em pausa. Os seus dados continuam lá e pode sempre exportá-los.</li>
             </ol>
           </div>
         </div>

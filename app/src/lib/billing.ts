@@ -34,25 +34,40 @@ export function needsNotice(b: BillingState): boolean {
   return (b.kind === 'experimental' && b.daysLeft <= 7) || b.kind === 'terminou' || b.kind === 'em_atraso' || b.kind === 'cancelada'
 }
 
-/** Days after the money was due before the account becomes read-only (migration 0023). */
+/** Days after a paid period ends before the account becomes read-only (migration 0023). The trial has none (0054). */
 export const GRACE_DAYS = 14
+/** Days read-only before the account is paused (migration 0054). */
+export const READ_ONLY_DAYS = 30
 
 export type LockState = { locked: true } | { locked: false; daysToLock: number | null }
 
+/** Mirrors salon_lock_at() in the database: when the account becomes read-only, or null. */
+export function lockAt(s: BillingFields): number | null {
+  if (!s.subscription || !s.trial_ends_at) return null
+  if (s.subscription === 'experimental') return new Date(s.trial_ends_at).getTime()
+  if (s.subscription === 'cancelada') return new Date(s.paid_until ?? s.trial_ends_at).getTime()
+  if (s.subscription === 'ativa') return s.paid_until ? new Date(s.paid_until).getTime() + GRACE_DAYS * DAY : null
+  return new Date(s.paid_until ?? s.trial_ends_at).getTime() + GRACE_DAYS * DAY
+}
+
 /**
- * Mirrors salon_locked() in the database: read-only 14 days after the trial or
- * the paid period ends; a cancelled salon when its paid period ends.
- * daysToLock is set while the salon is in those 14 days.
+ * Mirrors salon_locked(): read-only as soon as the trial ends, 14 days after a paid period ends,
+ * or when a cancelled salon's paid period ends. daysToLock counts down the 14 days.
  */
 export function lockState(s: BillingFields, now = new Date()): LockState {
-  if (!s.subscription || !s.trial_ends_at) return { locked: false, daysToLock: null }
-  const due = s.subscription === 'experimental' ? s.trial_ends_at
-    : s.subscription === 'ativa' ? s.paid_until ?? null
-    : s.paid_until ?? s.trial_ends_at
-  if (!due) return { locked: false, daysToLock: null }
-  const lockAt = new Date(due).getTime() + (s.subscription === 'cancelada' ? 0 : GRACE_DAYS * DAY)
-  if (now.getTime() > lockAt) return { locked: true }
-  return { locked: false, daysToLock: now.getTime() > new Date(due).getTime() ? Math.ceil((lockAt - now.getTime()) / DAY) : null }
+  const at = lockAt(s)
+  if (at === null) return { locked: false, daysToLock: null }
+  if (now.getTime() > at) return { locked: true }
+  const due = s.subscription === 'experimental' ? at : at - GRACE_DAYS * DAY
+  return { locked: false, daysToLock: s.subscription !== 'experimental' && s.subscription !== 'cancelada' && now.getTime() > due ? Math.ceil((at - now.getTime()) / DAY) : null }
+}
+
+/** Mirrors salon_paused(): 30 days after becoming read-only, only the subscription page opens. */
+export function pauseState(s: BillingFields, now = new Date()): { paused: boolean; pausesOn: Date | null; daysToPause: number | null } {
+  const at = lockAt(s)
+  if (at === null) return { paused: false, pausesOn: null, daysToPause: null }
+  const pause = at + READ_ONLY_DAYS * DAY
+  return { paused: now.getTime() > pause, pausesOn: new Date(pause), daysToPause: now.getTime() > at && now.getTime() <= pause ? Math.ceil((pause - now.getTime()) / DAY) : null }
 }
 
 /** What the panel says when the database refuses a change because the account is read-only. */

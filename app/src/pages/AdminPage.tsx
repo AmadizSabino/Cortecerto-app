@@ -265,7 +265,7 @@ function SalonAdmin({ salon, onChanged }: { salon: AdminSalon; onChanged: () => 
       </div>
       <p className="muted small">{lockState(salon).locked
         ? 'Conta só de leitura e marcações online em pausa. Para desbloquear: Estado "Ativa" e "Pago até" numa data futura.'
-        : 'Sem pagamento, a conta fica só de leitura 14 dias depois do fim do período grátis ou do "Pago até".'}</p>
+        : 'Sem pagamento, a conta fica só de leitura logo no fim do período grátis, ou 14 dias depois do "Pago até", e em pausa 30 dias mais tarde.'}</p>
       <button className="btn" onClick={savePlan}>Guardar assinatura</button>
       {planMsg && <p className={planMsg.ok ? 'ok' : 'error'}>{planMsg.text}</p>}
 
