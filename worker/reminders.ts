@@ -23,10 +23,11 @@ export interface ReminderClaim {
   payments: { mbway?: string; iban?: string; titular?: string; nota?: string }
   doc_kind?: 'fatura' | 'pedido' | null
   price_cents?: number | null // migration 0040
+  pause_on?: string | null // migration 0054
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const KINDS = ['gratis_7', 'gratis_3', 'gratis_0', 'atraso_5', 'atraso_10']
+const KINDS = ['gratis_7', 'gratis_3', 'gratis_1', 'gratis_0', 'leitura_10', 'leitura_20', 'pausa_3', 'pausa_1', 'atraso_5', 'atraso_10']
 const TEST_SENDER = 'CorteCerto <onboarding@resend.dev>'
 const LIVE_URL = 'https://cortecerto.pt'
 /** "24,48 € (19,90 € + IVA)": the salon's own price (migration 0040: 9,90 € for an extra salon on the same account). */
@@ -42,17 +43,31 @@ const euros = (c: number) => new Intl.NumberFormat('pt-PT', { style: 'currency',
 /** The email for one reminder, in European Portuguese. */
 export function reminderEmail(r: ReminderClaim, appUrl: string): { subject: string; html: string; text: string } {
   const late = r.kind.startsWith('atraso')
+  // Trial: before the end, read-only after it (gratis_0, leitura_*), about to pause (pausa_*). Migration 0054.
+  const readOnly = r.kind === 'gratis_0' || r.kind.startsWith('leitura')
+  const pausing = r.kind.startsWith('pausa')
+  const when = (d: string | null | undefined) => d ? day(d) : ''
   const subject = late
     ? `${r.doc_kind === 'pedido' ? 'Pedido de pagamento' : 'Fatura'} ${r.invoice_number} por pagar: ${r.salon_name}`
-    : r.kind === 'gratis_0' ? `O período grátis do ${r.salon_name} terminou` : `O período grátis do ${r.salon_name} acaba a ${day(r.trial_ends_at)}`
+    : pausing ? `A conta do ${r.salon_name} fica em pausa ${r.kind === 'pausa_1' ? 'amanhã' : `a ${when(r.pause_on)}`}`
+    : r.kind === 'gratis_0' ? `O período grátis do ${r.salon_name} terminou`
+    : readOnly ? `A conta do ${r.salon_name} está só de leitura`
+    : `O período grátis do ${r.salon_name} acaba a ${day(r.trial_ends_at)}`
   const doc = r.doc_kind === 'pedido' ? 'O pedido de pagamento' : 'A fatura'
+  const price = priceText(r.price_cents ?? undefined)
   const lines = late
     ? [`${doc} ${r.invoice_number} de ${euros(r.amount_cents ?? 0)}, ${r.doc_kind === 'pedido' ? 'emitido' : 'emitida'} a ${day(r.issued_on!)}, venceu a ${day(r.due_on!)} e ainda não recebemos o pagamento.`,
        'Se já pagou, ignore este email, ou responda com o comprovativo para atualizarmos.']
-    : r.kind === 'gratis_0'
-      ? [`O período grátis terminou a ${day(r.trial_ends_at)}. Para continuar a usar a CorteCerto, a assinatura custa ${priceText(r.price_cents ?? undefined)} por mês.`]
-      : [`O período grátis acaba a ${day(r.trial_ends_at)}. Para continuar sem interrupções, a assinatura custa ${priceText(r.price_cents ?? undefined)} por mês.`]
-  if (r.lock_on) lines.push(`Sem pagamento, a conta fica só de leitura a ${day(r.lock_on)} e as marcações online ficam em pausa. Nada se perde: tudo volta assim que o pagamento chegar.`)
+    : pausing
+      ? [`A conta está só de leitura desde ${day(r.trial_ends_at)}. ${r.pause_on ? `A ${day(r.pause_on)}` : 'Em breve'} fica em pausa: o painel só abre a assinatura e a exportação dos dados, e a página de marcações fica desligada.`,
+         `Os seus dados ficam guardados. Para continuar, a assinatura custa ${price} por mês.`]
+    : readOnly
+      ? [`O período grátis terminou a ${day(r.trial_ends_at)}. A conta está só de leitura: vê tudo, mas não altera nada, e as marcações online estão em pausa. Tudo volta ao normal assim que o pagamento chegar.`,
+         `A assinatura custa ${price} por mês.`]
+      : [`O período grátis acaba a ${day(r.trial_ends_at)}. Para continuar sem interrupções, a assinatura custa ${price} por mês.`]
+  if (late && r.lock_on) lines.push(`Sem pagamento, a conta fica só de leitura a ${day(r.lock_on)} e as marcações online ficam em pausa. Nada se perde: tudo volta assim que o pagamento chegar.`)
+  if (!late && !readOnly && !pausing) lines.push(`Sem pagamento, a partir de ${day(r.trial_ends_at)} a conta fica só de leitura e as marcações online ficam em pausa${r.pause_on ? `; a ${day(r.pause_on)} fica em pausa` : ''}. Nada se perde: tudo volta assim que o pagamento chegar.`)
+  if (readOnly && r.pause_on) lines.push(`Sem pagamento, a ${day(r.pause_on)} a conta fica em pausa e o painel só abre a assinatura e a exportação dos dados.`)
   const p = r.payments ?? {}
   const pay = [
     p.mbway && `MB Way: ${p.mbway}`,
@@ -66,7 +81,7 @@ export function reminderEmail(r: ReminderClaim, appUrl: string): { subject: stri
     text: `${r.salon_name}\n\n${lines.join('\n\n')}\n\nComo pagar:\n${how.join('\n')}\n\nVer a assinatura: ${panel}\n\nObrigado,\nCorteCerto`,
     html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;color:#1d1b18">
   <p style="color:#6b655c;margin:0 0 4px">${esc(r.salon_name)}</p>
-  <h1 style="font-size:20px;margin:0 0 16px">${esc(late ? (r.doc_kind === 'pedido' ? 'Pagamento em atraso' : 'Fatura por pagar') : r.kind === 'gratis_0' ? 'O período grátis terminou' : 'O período grátis está a acabar')}</h1>
+  <h1 style="font-size:20px;margin:0 0 16px">${esc(late ? (r.doc_kind === 'pedido' ? 'Pagamento em atraso' : 'Fatura por pagar') : pausing ? 'A conta vai ficar em pausa' : r.kind === 'gratis_0' ? 'O período grátis terminou' : readOnly ? 'A conta está só de leitura' : 'O período grátis está a acabar')}</h1>
   ${lines.map(l => `<p style="margin:0 0 10px">${esc(l)}</p>`).join('\n  ')}
   <p style="margin:16px 0 4px"><b>Como pagar</b></p>
   ${how.map(l => `<p style="margin:0 0 4px">${esc(l)}</p>`).join('\n  ')}

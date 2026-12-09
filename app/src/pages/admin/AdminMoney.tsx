@@ -153,7 +153,7 @@ export function AdminMoney({ salons, onOpen, onChanged }: { salons: SalonLite[];
         <p className="muted small">{auto
           ? 'Ligado: os lembretes saem sozinhos por volta das 8h. Pode continuar a enviá-los aqui.'
           : 'Desligado: só saem quando carregar em Enviar. Ligue quando quiser que saiam sozinhos.'}</p>
-        <p className="muted small">Saem 7, 3 e 0 dias antes do fim do período grátis, e 5 e 10 dias depois do vencimento de uma fatura por pagar, sempre antes do bloqueio aos 14 dias.</p>
+        <p className="muted small">Período grátis: 7, 3 e 1 dias antes do fim, no dia em que termina (a conta fica só de leitura), aos 10 e 20 dias de só leitura, e 3 dias e 1 dia antes da pausa (30 dias depois). Faturas: 5 e 10 dias depois do vencimento, antes do bloqueio aos 14 dias.</p>
         {due.length === 0 && <p className="muted">Nenhum lembrete para enviar hoje.</p>}
         <ul className="todo">
           {due.map(d => {

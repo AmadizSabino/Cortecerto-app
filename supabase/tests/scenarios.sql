@@ -1060,4 +1060,22 @@ select pg_temp.check(partner_code_name('quiro-ana') is null, 'an inactive partne
 reset role;
 delete from salons where id = :'novo';
 select pg_temp.check(count(*) = 0, 'deleting the salon removes its link') from partner_referrals;
+-- 0054: end of trial: read-only at once, paused 30 days later, reminders on the way ----------
+update salons set subscription = 'experimental', paid_until = null, trial_ends_at = now() + interval '1 day' - interval '1 minute' where id = :'salon';
+select pg_temp.check(not salon_locked(:'salon') and not salon_paused(:'salon'), 'during the trial nothing is limited');
+select pg_temp.check(exists (select 1 from reminders_due() where salon_id = :'salon' and kind = 'gratis_1'), 'the day before, the owner is told it ends tomorrow');
+update salons set trial_ends_at = now() - interval '1 day' where id = :'salon';
+select pg_temp.check(salon_locked(:'salon') and not salon_paused(:'salon'), 'right after the trial the salon is read-only');
+select pg_temp.check(exists (select 1 from reminders_due() where salon_id = :'salon' and kind = 'gratis_0'), 'and the owner is told the trial ended');
+update salons set trial_ends_at = now() - interval '27 days 12 hours' where id = :'salon';
+select pg_temp.check(exists (select 1 from reminders_due() where salon_id = :'salon' and kind = 'pausa_3'), '3 days before the pause, a warning');
+update salons set trial_ends_at = now() - interval '31 days' where id = :'salon';
+select pg_temp.check(salon_paused(:'salon'), '30 days later the account is paused');
+update salons set subscription = 'ativa', paid_until = now() + interval '1 month' where id = :'salon';
+select pg_temp.check(not salon_locked(:'salon') and not salon_paused(:'salon'), 'paying reopens it');
+update salons set paid_until = now() - interval '20 days' where id = :'salon';
+select pg_temp.check(salon_locked(:'salon') and not salon_paused(:'salon'), 'a paid salon keeps the 14 days, then read-only');
+update salons set paid_until = now() - interval '45 days' where id = :'salon';
+select pg_temp.check(salon_paused(:'salon'), 'and pauses 30 days after that');
+update salons set paid_until = now() + interval '1 month' where id = :'salon';
 \echo All database checks passed
