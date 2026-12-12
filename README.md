@@ -12,6 +12,8 @@
   <img src="screenshots/home-visit-booking.png" width="200" alt="Home visit booking">
 </p>
 
+Architecture, policy and decisions: [`docs/architecture/`](docs/architecture/README.md).
+
 ## The problem
 
 Small salons in Portugal still take most bookings by phone, Instagram DM and WhatsApp. That means no-shows with no deposit, clients who drift away unnoticed, and no simple way to bring them back. The international tools are built for larger chains, charge per staff member, and don't support MB Way or Portuguese-language flows.

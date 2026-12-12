@@ -24,6 +24,7 @@
  */
 
 import { ownerAssistant } from './assistant'
+import { BUDGET_MESSAGE, overBudget } from './budget'
 
 export interface AiEnv {
   SUPABASE_URL: string
@@ -195,6 +196,13 @@ export async function handleAi(request: Request, env: AiEnv, name: string): Prom
     return json({ status: 'limite', left, message: feature.who === 'client'
       ? 'Este salão já usou todas as experiências com IA deste mês. No salão mostram-lhe como fica.'
       : `Já usou as ${feature.monthly} deste mês. No dia 1 o contador recomeça.` })
+  }
+
+  // Hard stop on the month's AI spending (worker/budget.ts, decision CC-D2).
+  const audience = feature.who === 'client' ? 'public' : 'salon'
+  if (await overBudget(env, audience)) {
+    await log(env, salonId, name, 'limite', userId, undefined, client)
+    return json({ status: 'limite', left, message: BUDGET_MESSAGE[audience] })
   }
 
   try {

@@ -14,6 +14,7 @@
  */
 
 import { clientKeys, count, DEFAULT_MODEL, log, overDaily, type AiEnv, type Usage } from './ai'
+import { overBudget } from './budget'
 
 export const SALON_TYPES = ['barbearia', 'cabeleireiro', 'unhas', 'depilacao', 'estetica', 'sobrancelhas', 'maquilhagem', 'massagem', 'spa', 'quiropraxia', 'osteopatia', 'fisioterapia'] as const
 export type SalonType = typeof SALON_TYPES[number]
@@ -53,6 +54,12 @@ export async function setupDraft(request: Request, env: AiEnv): Promise<Response
     || await count(env, `ai_requests?select=id&feature=eq.${FEATURE}&status=eq.feito&created_at=gte.${since}`) >= PER_DAY_TOTAL) {
     await log(env, '', FEATURE, 'limite', null, undefined, client)
     return json({ status: 'limite', message: 'Já fez várias tentativas hoje. Crie o salão à mão, ou tente de novo amanhã.' })
+  }
+
+  // Hard stop on the month's AI spending (worker/budget.ts, decision CC-D2): this is a public feature.
+  if (await overBudget(env, 'public')) {
+    await log(env, '', FEATURE, 'limite', null, undefined, client)
+    return json({ status: 'limite', message: 'Esta funcionalidade está em pausa até ao início do próximo mês. Pode criar o salão à mão em 3 minutos.' })
   }
 
   let page = ''
