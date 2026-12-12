@@ -3,7 +3,8 @@
  * before the paid launch. To publish a new version of the terms or the data
  * processing agreement, change its text and its `version` (the date): every
  * salon owner is then asked to accept again.
- * The registered office address is still to add (see COMPANY).
+ * Registered office: the full address is given on request (decision CC-D5, 12 Dec 2026); the
+ * privacy policy says so. It is never written in the code.
  */
 
 export type LegalId = 'termos' | 'tratamento_dados' | 'privacidade'
@@ -20,7 +21,7 @@ export interface LegalDoc {
   sections: LegalSection[]
 }
 
-// Registered office address still to add (DL 7/2004, art. 10): Francisco is choosing a domiciliação address.
+// Registered office: the city only; the full address is available on request (privacy policy, section 1).
 /** CorteCerto's company, as it appears on payment requests and in the legal texts. */
 export const COMPANY_DETAILS = { name: 'Amadiz Sabino Consulting, Lda.', nipc: '510900801', city: 'Setúbal', email: 'admin@cortecerto.pt' }
 const COMPANY = `${COMPANY_DETAILS.name}, NIPC ${COMPANY_DETAILS.nipc}, com sede em ${COMPANY_DETAILS.city}, email ${COMPANY_DETAILS.email}`
@@ -117,12 +118,13 @@ export const PRIVACY: LegalDoc = {
   path: '/privacidade',
   title: 'Política de privacidade',
   withArticle: 'a política de privacidade',
-  version: '2026-11-26',
-  intro: 'Esta política explica que dados são tratados quando marca uma visita através da CorteCerto ou quando um salão usa a aplicação.',
+  version: '2026-12-12',
+  intro: 'Esta política explica que dados são tratados quando marca uma visita através da CorteCerto, quando um salão usa a aplicação e quando nos contacta ou experimenta a CorteCerto no site.',
   sections: [
     { heading: '1. Quem é responsável', paragraphs: [
       'Quando marca uma visita, o responsável pelos seus dados é o salão onde marcou. A CorteCerto trata esses dados por conta do salão, como subcontratante.',
-      `Para os dados das contas dos salões (email e dados do negócio), a responsável é ${COMPANY}.`,
+      `Para os dados das contas dos salões (email e dados do negócio) e para os contactos feitos no site, a responsável é ${COMPANY}.`,
+      `A morada completa da sede está disponível a pedido, por email para ${COMPANY_DETAILS.email}.`,
     ] },
     { heading: '2. Que dados e para quê', paragraphs: [
       'Para marcar: nome, telemóvel, serviço, profissional, dia e hora. Servem para o salão gerir a marcação e contactá-lo sobre ela. Base legal: a execução do serviço que pediu.',
@@ -145,6 +147,12 @@ export const PRIVACY: LegalDoc = {
     { heading: '6. Armazenamento no seu browser', paragraphs: [
       'Se escolher um estilo para a página de marcação, essa escolha fica guardada apenas no seu browser. A CorteCerto não usa cookies de publicidade nem de análise.',
       'Para saber quantas pessoas visitam o site e as páginas de marcação, contamos visitas e cliques sem cookies e sem dados pessoais: guardamos a página, o site de onde veio (por exemplo Instagram), o tipo de aparelho e um código que muda todos os dias e não identifica ninguém. O endereço IP não é guardado. A origem da visita fica no browser só enquanto a aba estiver aberta. Se o browser pedir para não ser seguido (Do Not Track), nada é contado.',
+    ] },
+    { heading: '7. Se nos contactar ou experimentar a CorteCerto no site', paragraphs: [
+      `Quando pede uma demonstração, pede que lhe liguemos, nos escreve uma pergunta ou deixa uma sugestão, guardamos o que indicar (nome, nome do salão, telemóvel, email se o der, cidade e a mensagem) na nossa lista de contactos e recebemos um email com o pedido. Servem para lhe responder e acompanhar o contacto. Base legal: as diligências que pediu antes de uma eventual adesão e o nosso interesse legítimo em responder. A responsável é ${COMPANY}.`,
+      'Também podemos registar na mesma lista salões que contactamos por iniciativa nossa, com dados públicos do negócio (nome, cidade, página de Instagram ou site). Se for o seu caso, pode pedir que deixemos de o contactar e que apaguemos esses dados.',
+      'Em "Veja o seu salão em 1 minuto", a fotografia, o texto ou o conteúdo da página que indicar são enviados à Anthropic, só para ler a tabela de preços e preparar um rascunho do salão. A CorteCerto não guarda a fotografia nem o texto; o rascunho só fica guardado se criar a conta. Para limitar o número de tentativas por dia, guardamos durante 2 dias um código do aparelho e da ligação, que não permite saber quem é.',
+      `Pode pedir acesso, correção ou apagamento destes dados, ou opor-se a ser contactado, por email para ${COMPANY_DETAILS.email}. Tem também o direito de apresentar queixa à CNPD, em www.cnpd.pt.`,
     ] },
   ],
 }
